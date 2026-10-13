@@ -1,0 +1,33 @@
+[
+  {
+    "task_id": "d71be72aa25c3eab8eea47a0e60382e2",
+    "task": "Find technical specs for the latest MacBook Air on Apple.",
+    "website": "https://www.apple.com/macbook-air/specs/",
+    "difficulty": "easy"
+  },
+  {
+    "task_id": "b6d10e9bd19b4009a02dea0e98f4e1ae",
+    "task": "Check the current standings for MLS on Fox Sports.",
+    "website": "https://www.foxsports.com/soccer/mls/standings",
+    "difficulty": "easy"
+  },
+  {
+    "task_id": "ade4c09ad3fdb1607209750924cd232f",
+    "task": "Compare available plans for the AeroAPI on FlightAware.",
+    "website": "https://www.flightaware.com/",
+    "difficulty": "easy"
+  },
+  {
+    "task_id": "1b867afecf072cb877ebfa4069263746",
+    "task": "Display the figure comparing unemployment trends among women in Illinois and Michigan.",
+    "website": "https://www.americashealthrankings.org/",
+    "difficulty": "hard"
+  },
+  {
+    "task_id": "fb7b4f784cfde003e2548fdf4e8d6b4f",
+    "task": "Open the page with an overview of the submission of releases on Discogs.",
+    "website": "https://www.discogs.com/",
+    "difficulty": "easy",
+    "note": "Known Cloudflare block in the latest local run"
+  }
+]

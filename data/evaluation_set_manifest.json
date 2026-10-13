@@ -1,0 +1,26 @@
+{
+  "selection_status": "fixed",
+  "random_seed": 20261009,
+  "source": "data/task_list.json",
+  "metadata_origin": "https://raw.githubusercontent.com/browserbase/stagehand/2785d0d1/packages/evals/datasets/onlineMind2Web/onlineMind2Web.jsonl",
+  "source_task_count": 300,
+  "source_difficulty_counts": {
+    "medium": 143,
+    "easy": 83,
+    "hard": 74
+  },
+  "selected_task_count": 90,
+  "selected_difficulty_counts": {
+    "easy": 30,
+    "medium": 30,
+    "hard": 30
+  },
+  "pilot_task_ids": [
+    "3621b099326c7aebd2e2dac6be3b52d1",
+    "bb314cb80f0f8489135cbf59074d11e2",
+    "a48e2f1ee8d87eaeea56fe5e730427e6",
+    "05483c50cc9b04c8ac44c574758fb2bd",
+    "f05e87c5b92d9869e08806103c1c15a1"
+  ],
+  "evaluation_set_sha256": "69189c9f836be9b8346d33eca7effaa0e8086b8e4127148380c4ae1fb0c78471"
+}

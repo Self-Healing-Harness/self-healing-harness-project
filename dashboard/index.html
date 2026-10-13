@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Live progress dashboard for the Self-Healing Harness project">
+  <title>Self-Healing Harness · Project Console</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Project dashboard home">
+      <span class="brand-mark">SH</span>
+      <span><strong>Self-Healing Harness</strong><small>PROJECT CONSOLE</small></span>
+    </a>
+    <nav class="dashboard-nav" aria-label="Dashboard views">
+      <a href="/" data-view="overview" class="nav-overview">Overview</a>
+      <a href="/?view=runs" data-view="runs" class="nav-runs">Runs</a>
+    </nav>
+    <div class="live-state"><span class="pulse"></span> LIVE <span id="updated">connecting…</span></div>
+  </header>
+
+  <main id="top">
+    <section class="runs-view" aria-labelledby="runs-title">
+      <div class="runs-heading">
+        <div><p class="eyebrow">BASELINE EXECUTION CENTER</p><h1 id="runs-title">Live &amp; past<br><em>agent runs.</em></h1></div>
+        <a href="/" data-view="overview" class="back-link">← Project overview</a>
+      </div>
+
+      <div class="run-layout">
+        <section class="run-panel control-panel">
+          <div class="panel-title"><span>01</span><h2>Phase 1 · SeeAct readiness</h2><strong id="ready-badge">CHECKING</strong></div>
+          <div id="readiness-checks" class="readiness-checks"></div>
+          <label class="task-picker">ONLINE-MIND2WEB TASK<select id="run-task"></select></label>
+          <button id="start-run" class="run-button" type="button" disabled>Run SeeAct baseline task</button>
+          <p class="cost-warning">This makes real OpenAI API calls. Start only when you are ready.</p>
+        </section>
+        <section class="run-panel live-panel">
+          <div class="panel-title"><span>02</span><h2>Live run</h2><strong id="run-state">IDLE</strong></div>
+          <div class="live-meta"><span id="live-task">No active task</span><span id="live-time">—</span></div>
+          <pre id="run-output">Waiting for a baseline run…</pre>
+        </section>
+      </div>
+
+      <div class="section-heading"><div><span>03</span><h2>Past runs</h2></div><p>Trajectories, screenshots, and judgments</p></div>
+      <section id="past-runs" class="past-runs"></section>
+    </section>
+
+    <section class="hero">
+      <div>
+        <p class="eyebrow">RESEARCH &amp; IMPLEMENTATION TRACKER</p>
+        <h1>Build agents that<br><em>repair themselves.</em></h1>
+        <p class="intro">A live view of what exists, what is blocked, and the shortest path to the next working milestone.</p>
+      </div>
+      <div class="progress-orbit" aria-label="Overall project progress">
+        <svg viewBox="0 0 140 140" role="img">
+          <circle class="orbit-bg" cx="70" cy="70" r="58"></circle>
+          <circle id="progress-ring" class="orbit-value" cx="70" cy="70" r="58"></circle>
+        </svg>
+        <div><strong id="overall-percent">—</strong><span>COMPLETE</span></div>
+      </div>
+    </section>
+
+    <section class="metric-grid" aria-label="Project metrics">
+      <article class="metric"><span>CHECKLIST</span><strong id="checklist-metric">—</strong><small>items complete</small></article>
+      <article class="metric"><span>RUNNABLE TASKS</span><strong id="tasks-metric">—</strong><small id="tasks-detail">of benchmark</small></article>
+      <article class="metric"><span>TRAJECTORIES</span><strong id="runs-metric">—</strong><small>agent runs saved</small></article>
+      <article class="metric"><span>PASS RATE</span><strong id="pass-metric">—</strong><small id="pass-detail">not measured</small></article>
+    </section>
+
+    <div class="section-heading"><div><span>01</span><h2>Experimental conditions</h2></div><p>One control · two self-healing methods</p></div>
+    <section id="methods" class="methods" aria-live="polite"></section>
+    <section class="recovery-policy" aria-labelledby="recovery-title">
+      <div class="recovery-header"><div><span>CONDITION 2 POLICY</span><h3 id="recovery-title">Response recovery from each diagnosed cause</h3><p>Each response targets what can actually remove the blocker and includes a stop rule.</p></div><button id="copy-recovery" class="outline-copy" type="button">COPY POLICY</button></div>
+      <div id="recovery-rules" class="recovery-rules"></div>
+    </section>
+
+    <div class="section-heading research-heading"><div><span>02</span><h2>Research &amp; design options</h2></div><button id="copy-research" class="outline-copy" type="button">COPY FULL OUTLINE</button></div>
+    <section id="research" class="research" aria-live="polite">
+      <article class="baseline-explainer">
+        <span>WHY SEEACT IS THE SELECTED BASELINE</span>
+        <div><strong>SeeAct is the task agent.</strong><p>It is a published generalist web agent built around multimodal planning and visual grounding, and it already appears in Online-Mind2Web comparisons.</p></div>
+        <div><strong>No healing is the control.</strong><p>We freeze the SeeAct version and configuration, run each task once, and preserve the original trajectory without harness recovery.</p></div>
+        <div><strong>The current custom runner is only a prototype.</strong><p>Playwright provides browser actions and GPT-4o-mini chooses actions from screenshots, but this runner is retained only for harness smoke tests.</p></div>
+      </article>
+      <div class="research-column"><div class="research-title"><span>QUESTION 1</span><h3>Which baseline should we consider?</h3></div><div id="baseline-options" class="option-list"></div></div>
+      <div class="research-column"><div class="research-title"><span>QUESTION 2</span><h3>Which self-healing method should we implement?</h3></div><div id="healing-options" class="option-list"></div></div>
+      <article class="research-recommendation"><span>RECOMMENDED STUDY DESIGN</span><p id="research-recommendation"></p></article>
+    </section>
+
+    <div class="section-heading"><div><span>03</span><h2>Execution roadmap</h2></div><p>Defined in README.md</p></div>
+    <section id="phases" class="phases" aria-live="polite"></section>
+
+    <div class="section-heading"><div><span>04</span><h2>Phase verification</h2></div><p>Automated evidence + human sign-off</p></div>
+    <section id="verification" class="verification" aria-live="polite"></section>
+
+    <div class="two-column">
+      <section>
+        <div class="section-heading compact"><div><span>05</span><h2>Needs attention</h2></div></div>
+        <div id="blockers" class="stack"></div>
+      </section>
+      <section>
+        <div class="section-heading compact"><div><span>06</span><h2>Next actions</h2></div></div>
+        <ol id="next-steps" class="next-steps"></ol>
+      </section>
+    </div>
+
+    <div class="section-heading"><div><span>07</span><h2>Implementation footprint</h2></div><p>Non-empty Python modules</p></div>
+    <section id="implementation" class="implementation"></section>
+
+    <footer>
+      <span>SELF-HEALING HARNESS</span>
+      <p>Project data refreshes every 30 minutes · Live runs update while active</p>
+      <button id="refresh" type="button">↻ Refresh now</button>
+    </footer>
+  </main>
+
+  <dialog id="step-modal" class="step-modal" aria-labelledby="step-modal-title">
+    <div class="step-modal-head">
+      <div><span id="step-modal-kicker">TRAJECTORY STEP</span><h2 id="step-modal-title">Step details</h2></div>
+      <div class="step-modal-controls">
+        <button id="step-modal-previous" class="step-modal-nav" type="button" aria-label="View previous trajectory step">← <span>PREVIOUS</span></button>
+        <span id="step-modal-position" class="step-modal-position" aria-live="polite"></span>
+        <button id="step-modal-next" class="step-modal-nav" type="button" aria-label="View next trajectory step"><span>NEXT</span> →</button>
+        <button id="step-modal-close" type="button" aria-label="Close step overlay">CLOSE ×</button>
+      </div>
+    </div>
+    <div id="step-modal-body" class="step-modal-body"></div>
+  </dialog>
+
+  <template id="phase-template">
+    <article class="phase-card">
+      <div class="phase-top"><span class="phase-number"></span><span class="phase-status"></span></div>
+      <h3></h3>
+      <div class="bar"><i></i></div>
+      <p class="phase-count"></p>
+      <ul></ul>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+results/
+vendor/
+.env
+__pycache__/
+*.egg-info/
+*.pyc
+.venv/
+dist/
+build/
+.pytest_cache/
+*.ipynb_checkpoints/

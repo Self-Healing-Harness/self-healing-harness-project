@@ -1,0 +1,83 @@
+{
+  "1": {
+    "objective": "Integrate SeeAct and run one no-healing task end-to-end with a WebJudge pass/fail result.",
+    "automated": [
+      {
+        "id": "seeact-integration",
+        "label": "Pinned SeeAct integration exists",
+        "proves": "The selected baseline is reproducible and the project can launch it through its own wrapper.",
+        "pass_condition": "SeeAct 0.2.9.0 and commit 2434627… are pinned in the wrapper and setup script."
+      },
+      {
+        "id": "seeact-adapter",
+        "label": "SeeAct output adapter produces Online-Mind2Web v2 trajectories",
+        "proves": "SeeAct actions, reasoning, URLs, and screenshots are saved in the format consumed by WebJudge.",
+        "pass_condition": "The v2 adapter and its automated tests exist and declare the online-mind2web-v2 schema."
+      },
+      {
+        "id": "single-seeact-run",
+        "label": "One no-healing SeeAct task has a trajectory and WebJudge pass/fail result",
+        "proves": "The complete baseline workflow works: SeeAct runs, evidence is saved, and WebJudge returns a boolean outcome.",
+        "pass_condition": "The result identifies pinned SeeAct, v2 schema, baseline_no_healing, healing=false, screenshots, and a boolean WebJudge result. The task may pass or fail."
+      }
+    ],
+    "human": []
+  },
+  "2": {
+    "objective": "Prove the balanced 90-task set and its 5-task pilot are valid before the full baseline run.",
+    "automated": [
+      {"id": "evaluation-set", "label": "Fixed evaluation set contains exactly 90 unique tasks"},
+      {"id": "balanced-split", "label": "Evaluation set has 30 easy, 30 medium, and 30 hard tasks"},
+      {"id": "pilot-set", "label": "Pilot set contains exactly 5 tasks drawn from the fixed 90"},
+      {"id": "pilot-trajectories", "label": "All 5 pilot tasks have saved trajectories"},
+      {"id": "pilot-evaluations", "label": "All 5 pilot tasks have WebJudge evaluations"},
+      {"id": "baseline-90", "label": "All 90 fixed tasks have baseline trajectories"},
+      {"id": "evaluated-90", "label": "All 90 fixed tasks have baseline evaluations"},
+      {"id": "classifications", "label": "Failure classification artifact exists"}
+    ],
+    "human": [
+      {"id": "pilot-review", "label": "Inspect all 5 pilot trajectories and judgments", "instructions": "Review every pilot task screenshot-by-screenshot. Confirm actions, saved output, and pass/fail judgments are credible before running the other 85 tasks."},
+      {"id": "selection-review", "label": "Inspect the fixed 90-task selection", "instructions": "Confirm there are no duplicates, each difficulty has exactly 30 tasks, and the pilot task IDs are included in the fixed set."},
+      {"id": "classification-audit", "label": "Audit a sample of failure classifications", "instructions": "After the 90-task run, review at least 5 examples from each failure category against screenshots and action histories."}
+    ]
+  },
+  "3": {
+    "objective": "Prove deterministic cause-aware recovery improves SeeAct without uncontrolled retries or regressions.",
+    "automated": [
+      {"id": "cause-recovery", "label": "Recovery and stop rules exist for all four failure causes"},
+      {"id": "cause-recovery-tests", "label": "Automated tests cover every recovery and stop rule"},
+      {"id": "phase3-results", "label": "Deterministic recovery experiment results artifact exists"},
+      {"id": "regression-data", "label": "Results include recovery, stop, and regression counts by cause"}
+    ],
+    "human": [
+      {"id": "repair-replay", "label": "Replay representative recovered tasks", "instructions": "Inspect examples from each cause and verify the diagnosed cause, response, and stop rule match the evidence."},
+      {"id": "regression-review", "label": "Review baseline regressions", "instructions": "Inspect every task that passed with no healing but failed with deterministic recovery."}
+    ]
+  },
+  "4": {
+    "objective": "Prove the LLM-assisted meta-harness adds valid, bounded harness repairs beyond deterministic recovery.",
+    "automated": [
+      {"id": "meta-harness", "label": "Meta-harness boundary and validated repair loop are implemented"},
+      {"id": "meta-harness-tests", "label": "Tests cover mocked proposals, validation, abstention, and retry limits"},
+      {"id": "phase4-results", "label": "Meta-harness experiment results artifact exists"},
+      {"id": "cost-tracking", "label": "Results record repair source, tokens, API calls, cost, and regressions"}
+    ],
+    "human": [
+      {"id": "proposal-review", "label": "Inspect accepted and rejected meta-harness repairs", "instructions": "Review examples across failure causes and confirm validation rejects unsafe or irrelevant harness changes."},
+      {"id": "cost-review", "label": "Review meta-harness value versus cost", "instructions": "Confirm reported costs match usage logs and condition 3 adds meaningful gains beyond condition 2."}
+    ]
+  },
+  "5": {
+    "objective": "Prove the final findings are supported by reproducible evidence.",
+    "automated": [
+      {"id": "final-report", "label": "Final report artifact exists"},
+      {"id": "comparison-data", "label": "Report data compares all three conditions"},
+      {"id": "failure-breakdown", "label": "Results include all four failure categories"},
+      {"id": "reproducibility", "label": "Reproduction commands and configuration are documented"}
+    ],
+    "human": [
+      {"id": "claim-audit", "label": "Trace key claims back to raw results", "instructions": "Choose each headline claim and confirm it can be reproduced from experiment output."},
+      {"id": "report-review", "label": "Complete final report review", "instructions": "Check limitations, unresolved failures, cost tradeoffs, and future work before sign-off."}
+    ]
+  }
+}

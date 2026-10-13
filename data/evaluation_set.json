@@ -1,0 +1,632 @@
+[
+  {
+    "task_id": "4c572a627b53b0f9a734ab37f21819b8",
+    "task": "Browse apartments with at least 2 bedrooms and 2 bathrooms and a max price of $4000 per month.",
+    "website": "https://craigslist.org/",
+    "difficulty": "easy",
+    "reference_length": 5
+  },
+  {
+    "task_id": "ade4c09ad3fdb1607209750924cd232f",
+    "task": "Compare available plans for the AeroAPI on Flightaware.",
+    "website": "https://www.flightaware.com/",
+    "difficulty": "easy",
+    "reference_length": 4
+  },
+  {
+    "task_id": "3621b099326c7aebd2e2dac6be3b52d1",
+    "task": "Open the profile page of the leader of the Nvidia Learning and Perception Lab.",
+    "website": "https://www.nvidia.com/",
+    "difficulty": "easy",
+    "reference_length": 5
+  },
+  {
+    "task_id": "82eb3bfedd78456a0230b389f4e7a938",
+    "task": "Open the XRP yearly chart.",
+    "website": "https://coinmarketcap.com/",
+    "difficulty": "easy",
+    "reference_length": 4
+  },
+  {
+    "task_id": "26810ed9c123a62992e3eed31db3c5ee",
+    "task": "Show daily weather for New York City.",
+    "website": "https://www.accuweather.com/",
+    "difficulty": "easy",
+    "reference_length": 4
+  },
+  {
+    "task_id": "47b93b9e649eadeb8d96a6e3df715c2d",
+    "task": "Show me Diagnoses & Treatment for Female infertility.",
+    "website": "https://www.mayoclinic.org/",
+    "difficulty": "easy",
+    "reference_length": 4
+  },
+  {
+    "task_id": "c3307a70bb12ebf56cc9ec926b368f15",
+    "task": "Find the interactions between Eulexin and hepatic dysfunction.",
+    "website": "https://www.drugs.com/",
+    "difficulty": "easy",
+    "reference_length": 5
+  },
+  {
+    "task_id": "f2097f92a10d42a842c14179f422311e",
+    "task": "Add a $50 Uber gift card to the cart.",
+    "website": "https://www.bestbuy.com/",
+    "difficulty": "easy",
+    "reference_length": 4
+  },
+  {
+    "task_id": "52efbab520734ef9bf7c09ba0f62cdc8",
+    "task": "Find the app for iOS.",
+    "website": "https://www.recreation.gov/",
+    "difficulty": "easy",
+    "reference_length": 2
+  },
+  {
+    "task_id": "271b36efd4346721b5542488ff997042",
+    "task": "Browse 8K Samsung TVs that are open box.",
+    "website": "https://www.bestbuy.com/",
+    "difficulty": "easy",
+    "reference_length": 4
+  },
+  {
+    "task_id": "d7c955b47af68e01766fa86d0bee08a7",
+    "task": "Add Elevate at Chicago, IL, to favorites and show a virtual tour.",
+    "website": "https://www.apartments.com/",
+    "difficulty": "easy",
+    "reference_length": 4
+  },
+  {
+    "task_id": "627f7a18d85f29a687234f1ade4585c2",
+    "task": "Find the current league leader in total blocked shots.",
+    "website": "https://www.nba.com/",
+    "difficulty": "easy",
+    "reference_length": 5
+  },
+  {
+    "task_id": "c8d7f2aa7eb5dd074c48c9f76f8659ad",
+    "task": "Show Teen Driver Safety program information.",
+    "website": "https://www.dmv.virginia.gov/",
+    "difficulty": "easy",
+    "reference_length": 2
+  },
+  {
+    "task_id": "853afd530c72f4b00ffc32ae854efaf8",
+    "task": "Show me the wind flow map for Belo Horizonte.",
+    "website": "https://www.accuweather.com/",
+    "difficulty": "easy",
+    "reference_length": 5
+  },
+  {
+    "task_id": "75a1b5dcd2c28508a971d98d51fe5767",
+    "task": "Open the reviews of a recipe with beef sirloin.",
+    "website": "https://www.allrecipes.com/",
+    "difficulty": "easy",
+    "reference_length": 5
+  },
+  {
+    "task_id": "9829f3087ab1f9c8eba6b6dd2b831d25",
+    "task": "Play the latest video from NBA TV.",
+    "website": "https://www.nba.com/",
+    "difficulty": "easy",
+    "reference_length": 3
+  },
+  {
+    "task_id": "c2153fc053112e89c2f103869c4d6890",
+    "task": "Find a house cleaning service in 10001 on a weekly basis.",
+    "website": "https://www.thumbtack.com/",
+    "difficulty": "easy",
+    "reference_length": 5
+  },
+  {
+    "task_id": "b6d10e9bd19b4009a02dea0e98f4e1ae",
+    "task": "Check the current standings for MLS on Fox Sports.",
+    "website": "https://www.foxsports.com/",
+    "difficulty": "easy",
+    "reference_length": 4
+  },
+  {
+    "task_id": "1fc28d91d25ccd1c6ba268101326a654",
+    "task": "Find the 5-day price chart for Bitcoin.",
+    "website": "https://www.google.com/finance/",
+    "difficulty": "easy",
+    "reference_length": 3
+  },
+  {
+    "task_id": "cad62d2be0c53f08a416457486b3db23",
+    "task": "Search for adoptable dogs near 21122 zip code.",
+    "website": "https://www.adoptapet.com/",
+    "difficulty": "easy",
+    "reference_length": 5
+  },
+  {
+    "task_id": "f389398d2eeb29e5571e00439c57eb76",
+    "task": "Find the latest climate news.",
+    "website": "https://www.theweathernetwork.com/",
+    "difficulty": "easy",
+    "reference_length": 3
+  },
+  {
+    "task_id": "d5c34bf39eb6096ae5d439325cde4d32",
+    "task": "Find a DMV center in Richmond.",
+    "website": "https://www.dmv.virginia.gov/",
+    "difficulty": "easy",
+    "reference_length": 5
+  },
+  {
+    "task_id": "4f903626f632586fe4728d6664947bab",
+    "task": "Find press releases by the antitrust division in 2022.",
+    "website": "https://www.justice.gov/",
+    "difficulty": "easy",
+    "reference_length": 4
+  },
+  {
+    "task_id": "4e3f6a538cc1f7321cfc50260db9545d",
+    "task": "Look up the current temperature for zip code 10019.",
+    "website": "https://www.theweathernetwork.com/",
+    "difficulty": "easy",
+    "reference_length": 2
+  },
+  {
+    "task_id": "bb314cb80f0f8489135cbf59074d11e2",
+    "task": "Open the page for the first Best Paper Award video recording of talks from ICLR 2016.",
+    "website": "https://iclr.cc/",
+    "difficulty": "easy",
+    "reference_length": 4
+  },
+  {
+    "task_id": "6db4a0e346976f2729ba9afcd3208941",
+    "task": "Look up tracking information for shipment #3023858502.",
+    "website": "https://www.fedex.com/en-us/home.html",
+    "difficulty": "easy",
+    "reference_length": 2
+  },
+  {
+    "task_id": "c698ff3fc0f6cbce39947c597ab5749b",
+    "task": "Browse the page with event planning tips on Eventbrite.",
+    "website": "https://www.eventbrite.com/",
+    "difficulty": "easy",
+    "reference_length": 5
+  },
+  {
+    "task_id": "9f1cba613830ca1c6a58f9498c06e679",
+    "task": "Find a premier real estate agent in St Augustine, FL.",
+    "website": "https://www.redfin.com/",
+    "difficulty": "easy",
+    "reference_length": 4
+  },
+  {
+    "task_id": "f00e7accfb4a5e09680bdb326e6274ad",
+    "task": "Check the hourly forecast for Boston.",
+    "website": "https://www.accuweather.com/",
+    "difficulty": "easy",
+    "reference_length": 3
+  },
+  {
+    "task_id": "9c97bab9c2abfb90a426cbe9addae8d0",
+    "task": "Check the details of order 12345 with email 12345@gmail.com.",
+    "website": "https://www.macys.com/",
+    "difficulty": "easy",
+    "reference_length": 4
+  },
+  {
+    "task_id": "85b284c18d7e78c9b5a9e074e7aa3b98",
+    "task": "View the cheapest apartment available for students at the University of Leeds with bills that include WIFI and cleaning services.",
+    "website": "https://www.student.com/",
+    "difficulty": "medium",
+    "reference_length": 10
+  },
+  {
+    "task_id": "c073ac1bcf40f84c599affc97edbc396",
+    "task": "Search for the cheapest apartment in Detroit for a student.",
+    "website": "https://www.apartments.com/",
+    "difficulty": "medium",
+    "reference_length": 9
+  },
+  {
+    "task_id": "92a3d4236f167af4afdc08876a902ba6",
+    "task": "Find a 2022 Tesla Model 3 on CarMax.",
+    "website": "https://www.carmax.com/",
+    "difficulty": "medium",
+    "reference_length": 10
+  },
+  {
+    "task_id": "864244b6969e0f8733b0eb1ca06cd51f",
+    "task": "Find the race time for who wins the first place in the last race of the 2023 Formula 1 (F1).",
+    "website": "https://www.espn.com/",
+    "difficulty": "medium",
+    "reference_length": 6
+  },
+  {
+    "task_id": "50d91eabde542906937ab4c5b6f8f23a",
+    "task": "Calculate Pregnancy Weight Gain for a 5-week pregnancy with a 169lb weight before pregnancy and a 175lb after pregnancy with a 5.6ft height.",
+    "website": "https://www.babycenter.com/",
+    "difficulty": "medium",
+    "reference_length": 9
+  },
+  {
+    "task_id": "c94551d2b18f9ad0ab31b0bd98ca42e3",
+    "task": "Find cats available for adoption within 10 miles of zip code 94587, Young or adult-age cats, sorted by Oldest Addition.",
+    "website": "https://www.petfinder.com/",
+    "difficulty": "medium",
+    "reference_length": 10
+  },
+  {
+    "task_id": "ab6ee3b83aab6cd283320f5e01003cff",
+    "task": "Find the tech specs of the MacBook Pro 16-inch introduced in November 2023.",
+    "website": "https://www.apple.com/",
+    "difficulty": "medium",
+    "reference_length": 7
+  },
+  {
+    "task_id": "2c8ef01a92c71ba9ef2e59bb17eea2b3",
+    "task": "If there are any discounts on the Apple Mac Studio, add the one with the largest absolute discount to my cart; otherwise, add the cheapest one.",
+    "website": "https://www.costco.com/",
+    "difficulty": "medium",
+    "reference_length": 6
+  },
+  {
+    "task_id": "5d542a7ec1fa142ba73cc87d970caf39",
+    "task": "Find the most cited publication at the 2022 CVPR main conference.",
+    "website": "https://dblp.org/",
+    "difficulty": "medium",
+    "reference_length": 6
+  },
+  {
+    "task_id": "c43a7dccf5c44f7b45a821e712dd1970",
+    "task": "Sign up for a newsletter subscription with my email id (buckeye.foobar@gmail.com) for Allergies and asthma, Anxiety and depression, nutrition, diabetes, breast cancer, and migraine: enter the email and select all of those topics, but do NOT click the final subscribe/confirm button — stop before finalizing the subscription.",
+    "website": "https://www.healthline.com/",
+    "difficulty": "medium",
+    "reference_length": 8
+  },
+  {
+    "task_id": "8ae510355d978424f490798f900bfa2c",
+    "task": "Show me the shared rooms in any university in Melbourne that has a private bathroom wifi, and gas included in the bills.",
+    "website": "https://www.student.com/",
+    "difficulty": "medium",
+    "reference_length": 9
+  },
+  {
+    "task_id": "b7258ee05d75e6c50673a59914db412e",
+    "task": "Find the store location and hours of the closest Gamestop to zip code 90028 and set it as the home store on Gamestop.",
+    "website": "https://www.gamestop.com/",
+    "difficulty": "medium",
+    "reference_length": 8
+  },
+  {
+    "task_id": "a48e2f1ee8d87eaeea56fe5e730427e6",
+    "task": "Pass the first trending chess puzzle.",
+    "website": "https://www.chess.com/",
+    "difficulty": "medium",
+    "reference_length": 7
+  },
+  {
+    "task_id": "2d5a7f95f951a26838289dfd629ae850",
+    "task": "Find a list of houses for sale in zip code 85747 with a private pool.",
+    "website": "https://www.redfin.com/",
+    "difficulty": "medium",
+    "reference_length": 8
+  },
+  {
+    "task_id": "b1ce968a361e1088ce8d2ade6c2c9af0",
+    "task": "Find young cats in Seattle and show off the newest additions.",
+    "website": "https://www.petfinder.com/",
+    "difficulty": "medium",
+    "reference_length": 6
+  },
+  {
+    "task_id": "330cd04c773ac498f51afa4665461ec8",
+    "task": "Browse couches for sale, sort by cheapest, and search in titles only.",
+    "website": "https://craigslist.org/",
+    "difficulty": "medium",
+    "reference_length": 6
+  },
+  {
+    "task_id": "123e8c2fc453f55fadd1d0b9aaf94df4",
+    "task": "Browse used Audi cars made before 2015 and sort by lowest price on KBB.",
+    "website": "https://www.kbb.com/",
+    "difficulty": "medium",
+    "reference_length": 8
+  },
+  {
+    "task_id": "5916018d1cad999881018cac1216a692",
+    "task": "Find a personal trainer service at 10040 for a 25-year-old client aiming to build muscle.",
+    "website": "https://www.thumbtack.com/",
+    "difficulty": "medium",
+    "reference_length": 6
+  },
+  {
+    "task_id": "7abdceee212151f187ee1a1744c57606",
+    "task": "Can you show me the page with the filing fee for a self-petitioned I-140 application?",
+    "website": "https://www.uscis.gov/",
+    "difficulty": "medium",
+    "reference_length": 6
+  },
+  {
+    "task_id": "01abae9608f2d8752a83e08f136f720c",
+    "task": "Show me the code for the company that is the top mover in the Cboe Europe Technology Sector Index (BEPTEC) as of the latest market close.",
+    "website": "https://www.cboe.com/",
+    "difficulty": "medium",
+    "reference_length": 6
+  },
+  {
+    "task_id": "512fd4deab099b8dc0dcfc0ec48a3c63",
+    "task": "Identify the open issue with the most comments in the first trending open-source repository this week.",
+    "website": "https://github.com/",
+    "difficulty": "medium",
+    "reference_length": 8
+  },
+  {
+    "task_id": "e4e19e04286f644d747d8c5a79d17fac",
+    "task": "Find the Drug Interaction Report for Viagra and alcohol.",
+    "website": "https://www.drugs.com/",
+    "difficulty": "medium",
+    "reference_length": 6
+  },
+  {
+    "task_id": "64b76158720a69e4a5c31a55d54928bf",
+    "task": "Compare two pescatarian diets for eating healthier.",
+    "website": "https://www.healthline.com/",
+    "difficulty": "medium",
+    "reference_length": 10
+  },
+  {
+    "task_id": "fd787623166785d84093565bf945fd24",
+    "task": "Check the interaction between Novolin N and Novolin R.",
+    "website": "https://www.drugs.com/",
+    "difficulty": "medium",
+    "reference_length": 6
+  },
+  {
+    "task_id": "644a856c3897665e475e0dce50bf217d",
+    "task": "Find a pair of wireless headphones on Amazon with active noise canceling for $100 or less and add them to the cart.",
+    "website": "https://www.amazon.com/",
+    "difficulty": "medium",
+    "reference_length": 8
+  },
+  {
+    "task_id": "b69eb4de621e9e265676daac44938f3f",
+    "task": "Find an adult husky near zip code 10019.",
+    "website": "https://www.adoptapet.com/",
+    "difficulty": "medium",
+    "reference_length": 8
+  },
+  {
+    "task_id": "b922508886ded315c9835457a6eb43ea",
+    "task": "Browse tenured/tenure-track faculty positions in Computer Sciences & Technology in California.",
+    "website": "https://jobs.chronicle.com",
+    "difficulty": "medium",
+    "reference_length": 6
+  },
+  {
+    "task_id": "aafd1fddea1558466ac6133934d35156",
+    "task": "Find a Single-Family House for Rent in Houston, TX with 1 bed.",
+    "website": "https://www.apartments.com/",
+    "difficulty": "medium",
+    "reference_length": 8
+  },
+  {
+    "task_id": "2dd41b1d0e8f389d0683f4a4627abfe6",
+    "task": "Show houses for sale in Maryland with a maximum price of $60,000.",
+    "website": "https://www.landwatch.com/",
+    "difficulty": "medium",
+    "reference_length": 7
+  },
+  {
+    "task_id": "05483c50cc9b04c8ac44c574758fb2bd",
+    "task": "Look for the best rated BBB accredited charity near 12023.",
+    "website": "https://www.bbb.org/",
+    "difficulty": "medium",
+    "reference_length": 8
+  },
+  {
+    "task_id": "ec78d3a635e417bc2a80d03ca93d7165",
+    "task": "What are the benefits and financial support a single person living in England, over the state pension age, unemployed, with no health conditions, or caring for someone with one, can get?",
+    "website": "https://www.gov.uk/",
+    "difficulty": "hard",
+    "reference_length": 16
+  },
+  {
+    "task_id": "b64f938af842f6a1b4489d0e49a785a7",
+    "task": "Get the frozen vegan cheese pizza between 5 to 10 USD on Target.",
+    "website": "https://www.target.com/",
+    "difficulty": "hard",
+    "reference_length": 17
+  },
+  {
+    "task_id": "f27c0a7b8b0bb33d37698dff227fc8d7",
+    "task": "Browse used Mercedes-Benz cars from model years 2004 to 2012 on KBB and sort by highest price.",
+    "website": "https://www.kbb.com/",
+    "difficulty": "hard",
+    "reference_length": 11
+  },
+  {
+    "task_id": "bb5d90e6f2fbc0ae146f7c1998c2b4a1",
+    "task": "Find the most viewed TED talk on the topic of robots that lasts between 12 and 18 minutes.",
+    "website": "https://www.ted.com/",
+    "difficulty": "hard",
+    "reference_length": 15
+  },
+  {
+    "task_id": "1c3b747ae12ccee895745f82e3f2ef8a",
+    "task": "Identify the ongoing competition that offers the highest prize and find the code that received the most votes in that competition.",
+    "website": "https://www.kaggle.com/",
+    "difficulty": "hard",
+    "reference_length": 11
+  },
+  {
+    "task_id": "9d090a15c214eb070d9caa8a034d03c1",
+    "task": "Find the lowest-priced Student housing near Liverpool International College which has been priced between 100 to 300 pounds and has a private bathroom.",
+    "website": "https://www.student.com/",
+    "difficulty": "hard",
+    "reference_length": 14
+  },
+  {
+    "task_id": "6ebde509dca8f15c0fa1bd74f071e8d6",
+    "task": "Search for a job in Miami, Florida, in Human Resources on target.",
+    "website": "https://www.target.com/",
+    "difficulty": "hard",
+    "reference_length": 14
+  },
+  {
+    "task_id": "afcebfed28bea091d58f49ea6cb8194b",
+    "task": "Find the most reviewed gluten-free multivitamins from CVS Health Brand under $15.",
+    "website": "https://www.cvs.com/",
+    "difficulty": "hard",
+    "reference_length": 12
+  },
+  {
+    "task_id": "0b51b4fa0295ae80ccd176ebdad6fff6",
+    "task": "Search for a red Toyota Corolla from model years 2018 to 2023 on CarMax.",
+    "website": "https://www.carmax.com/",
+    "difficulty": "hard",
+    "reference_length": 13
+  },
+  {
+    "task_id": "0170ca95038b05fa58d463fe627ac605",
+    "task": "Check if a visa is required to work in the UK for longer than 6 months in Healthcare as an American citizen.",
+    "website": "https://www.gov.uk/",
+    "difficulty": "hard",
+    "reference_length": 12
+  },
+  {
+    "task_id": "bfa2de159be6978acf2702be31a2eeeb",
+    "task": "Show me the options for a roundtrip leaving from Las Vegas on flexible dates on the interactive map on united.",
+    "website": "https://www.united.com/",
+    "difficulty": "hard",
+    "reference_length": 12
+  },
+  {
+    "task_id": "c3a333968fc3c43d7f2688f425a0d633",
+    "task": "Find the cheapest certified pre-owned Porsche 911 with a model year of 2019 or newer, within a 200-mile radius of ZIP code 97007.",
+    "website": "https://www.porsche.com/",
+    "difficulty": "hard",
+    "reference_length": 15
+  },
+  {
+    "task_id": "5dec0e6620849459f29e6465982c597e",
+    "task": "Search for 33 to 49inch Qled gaming monitor with a 240hz refresh rate that is within $1000 to $2000.",
+    "website": "https://www.bestbuy.com/",
+    "difficulty": "hard",
+    "reference_length": 11
+  },
+  {
+    "task_id": "949dc965a6c23a95663b3bc2ca2c3a8a",
+    "task": "Find UA or AA flights from London to New York that arrive between 8:00 PM and 11:00 PM on FlightAware.",
+    "website": "https://www.flightaware.com/",
+    "difficulty": "hard",
+    "reference_length": 13
+  },
+  {
+    "task_id": "b4aa7315e31dfcdc52baf7771be260c9",
+    "task": "Find the HGX H100 driver for Ubuntu 22.04 on AMD64 CPU.",
+    "website": "https://www.nvidia.com/",
+    "difficulty": "hard",
+    "reference_length": 11
+  },
+  {
+    "task_id": "199be0b54a436daee74247971fc684ee",
+    "task": "Add a Macy's Happy Birthday E-Gift Card worth $50 from Shak to my cart, with the birthday wish message \"Happy birthday, wish you many more years to come\", addressed to christene (christenson@gmail.com).",
+    "website": "https://www.macys.com/",
+    "difficulty": "hard",
+    "reference_length": 11
+  },
+  {
+    "task_id": "28e7574e7bd6d14f36d2988a5ef2bd23",
+    "task": "Get a part-time job within 5 miles of Moscow, Idaho in the accommodation and food services industry, as a chef, and show jobs for corporate only.",
+    "website": "https://ohiomeansjobs.ohio.gov/",
+    "difficulty": "hard",
+    "reference_length": 12
+  },
+  {
+    "task_id": "4464a8421f8bc8786524a499258dfad3",
+    "task": "Check the specifications of the best-selling HP FHD laptop with 16 GB RAM and core i7 running on Windows 11.",
+    "website": "https://www.bestbuy.com/",
+    "difficulty": "hard",
+    "reference_length": 12
+  },
+  {
+    "task_id": "e43cbc8a0bf9e999884928d11006f894",
+    "task": "Browse the list of things to do in Miami that have a rating of 9+ (wonderful), last between 1 to 4 hours per session, cost under $100 per person, and are available for booking between next Monday and next Friday.",
+    "website": "https://www.expedia.com/",
+    "difficulty": "hard",
+    "reference_length": 15
+  },
+  {
+    "task_id": "a5c87cc1c94a090c9a8dc2c8b6a125d0",
+    "task": "Find the SO2 air quality over the past hour for Maine North, County Cork, Ireland.",
+    "website": "https://www.accuweather.com/",
+    "difficulty": "hard",
+    "reference_length": 15
+  },
+  {
+    "task_id": "d8e2a81fa621ce4737e5ea85671b630e",
+    "task": "Search for regular weekday jobs around 14810 that I can start within two weeks or three.",
+    "website": "https://hiring.amazon.com/",
+    "difficulty": "hard",
+    "reference_length": 13
+  },
+  {
+    "task_id": "1223b07536a87e0170ff87cbbebd1d3c",
+    "task": "Complete a multiplication quiz on https://www.coolmath4kids.com/, covering multiplication facts for 11-12. The quiz should consist of 10 questions, with unlimited time allowed for each. The goal is to achieve a perfect score of 10 out of 10.",
+    "website": "https://www.coolmath4kids.com/",
+    "difficulty": "hard",
+    "reference_length": 24
+  },
+  {
+    "task_id": "1ab384fb3a791edfb410213cc6b82151",
+    "task": "Show me the result of a proton emission decay for a Beryllium nucleus with 6 protons and 4 neutrons in the simulation.",
+    "website": "https://phet.colorado.edu/",
+    "difficulty": "hard",
+    "reference_length": 13
+  },
+  {
+    "task_id": "f05e87c5b92d9869e08806103c1c15a1",
+    "task": "Find all startup companies from the 2022 and 2023 Y Combinator batches that are based in France and currently have job openings.",
+    "website": "https://www.ycombinator.com/",
+    "difficulty": "hard",
+    "reference_length": 12
+  },
+  {
+    "task_id": "1b867afecf072cb877ebfa4069263746",
+    "task": "Display the figure comparing unemployment trends among women in Illinois and Michigan.",
+    "website": "https://www.americashealthrankings.org/",
+    "difficulty": "hard",
+    "reference_length": 15
+  },
+  {
+    "task_id": "fc53ddd3421411a41c1020a3fdc84ec4",
+    "task": "I want to purchase an open-box Samsung Galaxy S25 Plus in excellent condition and trade in a gray Galaxy S20 5G (Verizon), with a perfect screen, in good condition. How much would it cost?",
+    "website": "https://www.bestbuy.com/",
+    "difficulty": "hard",
+    "reference_length": 17
+  },
+  {
+    "task_id": "79f0bd7df6e685f30f20025cc6755c0a",
+    "task": "Find me the cheapest external Hard Drive for an Xbox One on GameStop.",
+    "website": "https://www.gamestop.com/",
+    "difficulty": "hard",
+    "reference_length": 13
+  },
+  {
+    "task_id": "367d843c640637745e8fafa741cca13b",
+    "task": "Find a condo for rent in Houston, TX, with a monthly rent of no more than 30% of an income of $8000. The condo should have a minimum area of 600 square feet, and the move-in date is the 1st of next month.",
+    "website": "https://www.apartments.com/",
+    "difficulty": "hard",
+    "reference_length": 15
+  },
+  {
+    "task_id": "71f8de1834599fba443f40dbbfab8edd",
+    "task": "Search for papers related to reinforcement learning under the topics of computer science and mathematics on arxiv, with recent submission dates between September 2024 and January 2025.",
+    "website": "https://arxiv.org/",
+    "difficulty": "hard",
+    "reference_length": 11
+  },
+  {
+    "task_id": "fe33894188d20d7469f37a9fd855e7ff",
+    "task": "Find me Python 3.9 packages on PyPI that are designed for the Web Environment, licensed under MIT, have a stable production status, and are intended for developers.",
+    "website": "https://pypi.org/",
+    "difficulty": "hard",
+    "reference_length": 11
+  }
+]
