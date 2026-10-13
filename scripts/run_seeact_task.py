@@ -26,7 +26,9 @@ def main() -> None:
         action="store_true",
         help="Evaluate an existing SeeAct trajectory without rerunning the browser agent",
     )
-    parser.add_argument("--headed", action="store_true", help="Show the Chromium window")
+    browser_mode = parser.add_mutually_exclusive_group()
+    browser_mode.add_argument("--headless", action="store_true", help="Hide the Chromium window (headed is the default)")
+    browser_mode.add_argument("--headed", action="store_true", help="Show the Chromium window (default; retained for compatibility)")
     parser.add_argument("--max-steps", type=int, default=None, help="Override the pinned action budget for debugging")
     parser.add_argument("--check", action="store_true", help="Check SeeAct installation without running a task")
     args = parser.parse_args()
@@ -65,6 +67,7 @@ def main() -> None:
     print(f"Task ID: {task_id}")
     print(f"Task:    {description}")
     print(f"Website: {website}")
+    print(f"Browser: {'headless' if args.headless else 'headed (visible)'}")
     print("=" * 64, flush=True)
 
     if args.eval_only:
@@ -78,7 +81,7 @@ def main() -> None:
             parser.error(f"Existing result for {task_id} has no trajectory screenshots")
         print("Using existing SeeAct trajectory; browser agent will not be rerun.", flush=True)
     else:
-        options = {"headless": not args.headed}
+        options = {"headless": args.headless}
         if args.max_steps is not None:
             options["max_steps"] = args.max_steps
         outcome = asyncio.run(run_seeact_task(task_id, description, website, **options))

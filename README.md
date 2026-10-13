@@ -29,6 +29,7 @@ This distribution tells us where self-healing can have the most impact — and w
 | **Browser automation** | Playwright (Python) | Drive the browser, capture screenshots |
 | **Evaluation** | WebJudge (o4-mini) | 3-stage LLM-as-judge, 85.7% human agreement |
 | **Baseline agent** | SeeAct | Selected no-healing control; integration in progress |
+| **Comparison agent** | Browser Use 0.13.11 | OpenRouter-powered secondary baseline using the same configured model |
 | **Prototype runner** | Playwright + GPT-4o-mini | Existing smoke-test agent; not the final experimental baseline |
 | **Repair agent** | Claude via Anthropic API | LLM-assisted meta-harness repair (Phase 4) |
 
@@ -195,6 +196,19 @@ python scripts/run_single_task.py
 
 # Run one frozen SeeAct task and evaluate its trajectory with WebJudge
 python3 scripts/run_seeact_task.py
+
+# Run the same task set with Browser Use via OpenRouter
+python3 scripts/run_browser_use_task.py --task-id <TASK_ID>
+
+# Run the five-task Browser Use pilot
+python3 scripts/run_browser_use_batch.py --task-ids-file data/pilot_task_ids.json --n 5 --resume
+
+# Launch the dashboard to select a harness, difficulty, and batch size
+# (1/5/10/15/30/all). Failed tasks can be classified automatically.
+python3 scripts/project_dashboard.py --open
+
+# Re-run failure classification manually for one failed task
+python3 scripts/classify_failure.py --task-dir results/<TASK_ID>
 
 # If WebJudge is interrupted after the browser run, evaluate the saved trajectory only
 python3 scripts/run_seeact_task.py --task-id <TASK_ID> --eval-only

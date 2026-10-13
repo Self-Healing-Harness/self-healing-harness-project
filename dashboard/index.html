@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Live progress dashboard for the Self-Healing Harness project">
   <title>Self-Healing Harness · Project Console</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261013-seeded-pilot">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -30,11 +30,39 @@
 
       <div class="run-layout">
         <section class="run-panel control-panel">
-          <div class="panel-title"><span>01</span><h2>Phase 1 · SeeAct readiness</h2><strong id="ready-badge">CHECKING</strong></div>
+          <div class="panel-title"><span>01</span><h2>Agent run control</h2><strong id="ready-badge">CHECKING</strong></div>
           <div id="readiness-checks" class="readiness-checks"></div>
-          <label class="task-picker">ONLINE-MIND2WEB TASK<select id="run-task"></select></label>
-          <button id="start-run" class="run-button" type="button" disabled>Run SeeAct baseline task</button>
-          <p class="cost-warning">This makes real OpenAI API calls. Start only when you are ready.</p>
+          <div class="run-form-grid">
+            <label class="task-picker">HARNESS<select id="run-agent"><option value="seeact">SeeAct · primary baseline</option><option value="browser_use">Browser Use · OpenRouter comparison</option></select></label>
+          </div>
+          <fieldset class="difficulty-groups">
+            <legend>TASKS BY DIFFICULTY</legend>
+            <div class="task-presets" aria-label="Task selection presets">
+              <button id="pilot-preset" class="active" type="button">PILOT · 2 EACH</button>
+              <button id="all-tasks-preset" type="button">SELECT ALL · 90</button>
+              <button id="save-task-default" type="button">SAVE CURRENT AS DEFAULT</button>
+              <label class="seed-control"><span>SELECTION SEED</span><input id="run-seed" type="text" value="42" maxlength="80" spellcheck="false" aria-label="Deterministic task selection seed"></label>
+              <small id="task-default-label">DEFAULT: PILOT · SEED 42</small>
+            </div>
+            <label><input class="run-level" data-level="easy" type="checkbox" checked><span><strong>Easy</strong><small>30 available</small></span><select class="run-level-count" data-level="easy" aria-label="Number of easy tasks"><option value="1">1 task</option><option value="2" selected>2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="15">15 tasks</option><option value="30">30 tasks</option><option value="all">All</option></select></label>
+            <label><input class="run-level" data-level="medium" type="checkbox" checked><span><strong>Medium</strong><small>30 available</small></span><select class="run-level-count" data-level="medium" aria-label="Number of medium tasks"><option value="1">1 task</option><option value="2" selected>2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="15">15 tasks</option><option value="30">30 tasks</option><option value="all">All</option></select></label>
+            <label><input class="run-level" data-level="hard" type="checkbox" checked><span><strong>Hard</strong><small>30 available</small></span><select class="run-level-count" data-level="hard" aria-label="Number of hard tasks"><option value="1">1 task</option><option value="2" selected>2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="15">15 tasks</option><option value="30">30 tasks</option><option value="all">All</option></select></label>
+          </fieldset>
+          <div class="run-options single-option">
+            <label><input id="run-resume" type="checkbox" checked><span><strong>Resume safely</strong><small>Skip tasks with saved run + evaluation</small></span></label>
+          </div>
+          <div class="selection-preview"><span>SELECTED BATCH</span><strong id="selection-summary">6 tasks · 2 per difficulty</strong><div id="selection-preview" class="selected-task-list">Loading deterministic task selection…</div></div>
+          <div class="cost-estimate"><div><span>RUN COST · AGENT + WEBJUDGE</span><strong id="cost-estimate">—</strong></div><p id="cost-detail">Classification is not included in this run.</p></div>
+          <div class="model-plan" aria-label="Models used by this run">
+            <label><span>AGENT MODEL</span><select id="agent-model" aria-label="Agent model"></select></label>
+            <label><span>WEBJUDGE MODEL</span><select id="judge-model" aria-label="WebJudge model"></select></label>
+            <label id="classifier-model-row"><span>FAILURE CLASSIFIER</span><select id="classifier-model" aria-label="Failure classifier model"></select></label>
+            <button id="save-model-defaults" type="button">SAVE AS DEFAULTS</button>
+          </div>
+          <div class="classification-estimate"><div><span>SEPARATE CLASSIFICATION COST</span><strong id="classification-cost">—</strong></div><p id="classification-cost-detail">Run classification later from a completed batch.</p></div>
+          <p class="cost-explanation"><strong>Why is this a range?</strong> The run range covers short trajectories through runs with up to 15 agent steps, screenshot scoring, and retries. Classification is estimated separately and only runs when you click its button. <span id="pricing-source">Loading OpenRouter prices…</span></p>
+          <button id="start-run" class="run-button" type="button" disabled>Run 5 tasks with SeeAct</button>
+          <p class="cost-warning">Estimate only. Actual cost varies with trajectory length, screenshots, retries, and current provider pricing.</p>
         </section>
         <section class="run-panel live-panel">
           <div class="panel-title"><span>02</span><h2>Live run</h2><strong id="run-state">IDLE</strong></div>
@@ -43,7 +71,7 @@
         </section>
       </div>
 
-      <div class="section-heading"><div><span>03</span><h2>Past runs</h2></div><p>Trajectories, screenshots, and judgments</p></div>
+      <div class="section-heading runs-history-heading"><div><span>03</span><h2>Past run batches</h2></div><div class="run-history-actions"><button id="expand-runs" type="button">EXPAND ALL TASKS</button><button id="collapse-runs" type="button">COLLAPSE ALL</button></div></div>
       <section id="past-runs" class="past-runs"></section>
     </section>
 
@@ -139,6 +167,6 @@
     </article>
   </template>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=20261013-seeded-pilot"></script>
 </body>
 </html>

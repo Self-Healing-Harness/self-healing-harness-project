@@ -1,4 +1,6 @@
+# Generated run data: trajectories, evaluations, classifications, and batch history
 results/
+experiments/failure_classifications.json
 vendor/
 .env
 __pycache__/

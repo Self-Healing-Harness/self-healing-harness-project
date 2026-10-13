@@ -10,6 +10,20 @@ SEEACT_COMMIT="2434627b196b33d1b0668a418188dd2f348883bb"
 
 echo "=== Self-Healing Harness: Setup ==="
 
+PYTHON_BIN="${PYTHON_BIN:-python3}"
+if ! "$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)'; then
+    if command -v uv >/dev/null 2>&1; then
+        echo "Python 3.11+ not found in the current interpreter; creating .venv with uv..."
+        uv venv --seed --python 3.11 "$PROJECT_ROOT/.venv"
+        PYTHON_BIN="$PROJECT_ROOT/.venv/bin/python"
+    else
+        echo "ERROR: Browser Use requires Python 3.11+. Install it or install uv (https://docs.astral.sh/uv/)." >&2
+        exit 1
+    fi
+fi
+
+echo "Using $($PYTHON_BIN --version) at $PYTHON_BIN"
+
 # Clone Online-Mind2Web if not already present
 if [ ! -d "$VENDOR_DIR/online-mind2web" ]; then
     echo "Cloning Online-Mind2Web..."
@@ -33,7 +47,7 @@ if [ ! -f "$DATA_DIR/task_list.json" ]; then
     LABELS="$VENDOR_DIR/online-mind2web/data/evaluation_results/online_mind2web_evaluation_results/human_label.json"
     if [ -f "$LABELS" ]; then
         echo "Extracting task list from human_label.json..."
-        python3 -c "
+        "$PYTHON_BIN" -c "
 import json, sys
 with open('$LABELS') as f:
     data = json.load(f)
@@ -58,16 +72,16 @@ fi
 
 # Install project in editable mode
 echo "Installing project dependencies..."
-pip install -e "$PROJECT_ROOT[dev]"
+"$PYTHON_BIN" -m pip install -e "$PROJECT_ROOT[dev]"
 
 # Install the pinned SeeAct package without its outdated strict dependency pins.
 # Compatible dependency versions are managed by this project's pyproject.toml.
 echo "Installing pinned SeeAct package..."
-pip install --no-deps -e "$SEEACT_DIR/seeact_package"
+"$PYTHON_BIN" -m pip install --no-deps -e "$SEEACT_DIR/seeact_package"
 
 # Install Playwright browsers
 echo "Installing Playwright Chromium..."
-playwright install chromium
+"$PYTHON_BIN" -m playwright install chromium
 
 # Check environment variables
 echo ""
@@ -88,10 +102,12 @@ fi
 echo ""
 echo "=== Setup complete ==="
 echo ""
-echo "Task list: $(python3 -c "import json; print(len(json.load(open('$DATA_DIR/task_list.json'))))" 2>/dev/null || echo '?') tasks in data/task_list.json"
-python3 "$PROJECT_ROOT/scripts/run_seeact_task.py" --check
+echo "Task list: $($PYTHON_BIN -c "import json; print(len(json.load(open('$DATA_DIR/task_list.json'))))" 2>/dev/null || echo '?') tasks in data/task_list.json"
+"$PYTHON_BIN" "$PROJECT_ROOT/scripts/run_seeact_task.py" --check
+"$PYTHON_BIN" "$PROJECT_ROOT/scripts/run_browser_use_task.py" --check
 echo ""
 echo "Next steps:"
 echo "  python3 scripts/run_seeact_task.py --check    # verify pinned SeeAct"
 echo "  python3 scripts/run_seeact_task.py             # run one baseline task + WebJudge"
+echo "  python3 scripts/run_browser_use_task.py        # run one Browser Use comparison + WebJudge"
 echo "  python3 scripts/run_single_task.py --list      # list available tasks"

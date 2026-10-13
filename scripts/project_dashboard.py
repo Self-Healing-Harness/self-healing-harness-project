@@ -14,7 +14,9 @@ import os
 import re
 import subprocess
 import sys
+import urllib.request
 import webbrowser
+from uuid import uuid4
 from collections import Counter
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -30,8 +32,37 @@ VERIFICATION_FILE = PROJECT_ROOT / "verification" / "phase_checks.json"
 HUMAN_REVIEWS_FILE = PROJECT_ROOT / "verification" / "human_reviews.json"
 RUN_LOCK = Lock()
 RUN_STATE = {
-    "status": "idle", "taskId": None, "startedAt": None, "finishedAt": None,
-    "returnCode": None, "output": [],
+    "status": "idle", "taskId": None, "taskIds": [], "startedAt": None, "finishedAt": None,
+    "returnCode": None, "output": [], "completedTasks": 0, "totalTasks": 0,
+}
+BATCHES_DIR = PROJECT_ROOT / "results" / "batches"
+
+OPENROUTER_MODEL_CHOICES = [
+    {"id": "openai/gpt-4o-mini", "label": "GPT-4o mini"},
+    {"id": "openai/gpt-4.1-mini", "label": "GPT-4.1 mini"},
+    {"id": "google/gemini-2.5-flash", "label": "Gemini 2.5 Flash"},
+    {"id": "anthropic/claude-sonnet-4.5", "label": "Claude Sonnet 4.5"},
+    {"id": "openai/gpt-4.1", "label": "GPT-4.1"},
+]
+OPENAI_MODEL_CHOICES = [
+    {"id": "gpt-4o-mini", "label": "GPT-4o mini"},
+    {"id": "gpt-4.1-mini", "label": "GPT-4.1 mini"},
+    {"id": "gpt-4.1", "label": "GPT-4.1"},
+]
+# Estimated input/output token ranges per task. Screenshot tokens are included
+# in input. Prices themselves come from OpenRouter rather than these constants.
+TOKEN_ESTIMATES = {
+    "agent": {
+        "easy": {"input": (10000, 45000), "output": (1000, 4000)},
+        "medium": {"input": (20000, 75000), "output": (2000, 7000)},
+        "hard": {"input": (30000, 120000), "output": (3000, 10000)},
+    },
+    "judge": {
+        "easy": {"input": (12000, 50000), "output": (1000, 5000)},
+        "medium": {"input": (18000, 80000), "output": (1500, 8000)},
+        "hard": {"input": (25000, 130000), "output": (2000, 12000)},
+    },
+    "classifier": {"input": (4000, 12000), "output": (300, 1000)},
 }
 
 
@@ -41,6 +72,37 @@ def _read_json(path: Path, default):
             return json.load(handle)
     except (OSError, json.JSONDecodeError):
         return default
+
+
+@lru_cache(maxsize=1)
+def _openrouter_pricing() -> dict:
+    """Fetch current per-token model prices from OpenRouter once per server process."""
+    fetched_at = datetime.now(timezone.utc).isoformat()
+    try:
+        request = urllib.request.Request(
+            "https://openrouter.ai/api/v1/models",
+            headers={"Accept": "application/json", "User-Agent": "self-healing-harness/1.0"},
+        )
+        with urllib.request.urlopen(request, timeout=8) as response:
+            payload = json.load(response)
+        prices = {}
+        for model in payload.get("data", []):
+            pricing = model.get("pricing") or {}
+            try:
+                prompt = float(pricing["prompt"])
+                completion = float(pricing["completion"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            prices[model["id"]] = {
+                "name": model.get("name", model["id"]),
+                "promptPerToken": prompt,
+                "completionPerToken": completion,
+                "promptPerMillion": prompt * 1_000_000,
+                "completionPerMillion": completion * 1_000_000,
+            }
+        return {"source": "OpenRouter /api/v1/models", "fetchedAt": fetched_at, "models": prices, "error": None}
+    except Exception as error:
+        return {"source": "OpenRouter /api/v1/models", "fetchedAt": fetched_at, "models": {}, "error": f"{type(error).__name__}: {error}"}
 
 
 def _phase_data() -> list[dict]:
@@ -116,75 +178,320 @@ def _secret_value(name: str) -> str:
 
 
 def _api_credential_compatible() -> bool:
-    key = _secret_value("OPENAI_API_KEY")
+    key = _secret_value("OPENROUTER_API_KEY") or _secret_value("OPENAI_API_KEY")
     # The harness automatically routes sk-or-* credentials through OpenRouter.
     return (key.startswith("sk-or-") or key.startswith("sk-")) and len(key) > 20
 
 
+def _save_model_defaults(models: dict[str, str]) -> None:
+    readiness = _run_readiness()
+    allowed = {item["id"] for item in readiness["modelChoices"]}
+    required = {"agent", "judge", "classifier"}
+    if set(models) != required or any(value not in allowed for value in models.values()):
+        raise ValueError("Select a supported model for the agent, WebJudge, and classifier")
+    env_path = PROJECT_ROOT / ".env"
+    text = env_path.read_text(encoding="utf-8") if env_path.exists() else ""
+    updates = {
+        "SEEACT_MODEL": models["agent"],
+        "BROWSER_USE_MODEL": models["agent"],
+        "AGENT_MODEL": models["agent"],
+        "JUDGE_MODEL": models["judge"],
+        "FAILURE_CLASSIFIER_MODEL": models["classifier"],
+    }
+    for name, value in updates.items():
+        pattern = re.compile(rf"^{re.escape(name)}=.*$", re.MULTILINE)
+        line = f"{name}={value}"
+        text = pattern.sub(line, text) if pattern.search(text) else text.rstrip() + f"\n{line}\n"
+    temporary = env_path.with_suffix(".tmp")
+    temporary.write_text(text.lstrip("\n"), encoding="utf-8")
+    temporary.replace(env_path)
+
+
 def _run_readiness() -> dict:
     tasks = _runnable_tasks()
-    checks = [
+    openrouter = bool(_secret_value("OPENROUTER_API_KEY")) or _secret_value("OPENAI_API_KEY").startswith("sk-or-")
+    default_model = "openai/gpt-4o-mini" if openrouter else "gpt-4o-mini"
+    shared_checks = [
+        {"id": "credential", "label": "OpenAI-compatible API credential configured", "passed": _api_credential_compatible()},
+        {"id": "browser", "label": "Playwright Chromium installed", "passed": _browser_installed()},
+        {"id": "task", "label": "Fixed evaluation tasks available", "passed": bool(tasks)},
+        {"id": "judge", "label": "WebJudge and failure classifier available", "passed": all((PROJECT_ROOT / path).exists() for path in ("src/harness/judge.py", "src/harness/failure_classifier.py"))},
+    ]
+    seeact_checks = [
         {"id": "seeact", "label": "Pinned SeeAct integration available", "passed": (PROJECT_ROOT / "src/baselines/seeact.py").exists()},
         {"id": "runner", "label": "SeeAct task runner available", "passed": (PROJECT_ROOT / "scripts/run_seeact_task.py").exists()},
         {"id": "adapter", "label": "Online-Mind2Web v2 trajectory adapter available", "passed": (PROJECT_ROOT / "src/baselines/seeact_adapter.py").exists()},
-        {"id": "browser", "label": "Playwright Chromium installed", "passed": _browser_installed()},
-        {"id": "task", "label": "Runnable Online-Mind2Web task available", "passed": bool(tasks)},
-        {"id": "judge", "label": "WebJudge available", "passed": (PROJECT_ROOT / "src/harness/judge.py").exists()},
-    ]
-    return {"ready": all(item["passed"] for item in checks), "checks": checks, "tasks": tasks, "agent": "SeeAct"}
-
-
-def _run_task_process(task: dict) -> None:
-    command = [
-        sys.executable, "-u", str(PROJECT_ROOT / "scripts" / "run_seeact_task.py"),
-        "--task-id", task["taskId"], "--task-file", str(PROJECT_ROOT / task["source"]),
     ]
     try:
-        process = subprocess.Popen(
-            command, cwd=PROJECT_ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            text=True, bufsize=1,
-        )
-        assert process.stdout is not None
-        for line in process.stdout:
-            with RUN_LOCK:
-                RUN_STATE["output"] = (RUN_STATE["output"] + [line.rstrip()])[-500:]
-        return_code = process.wait()
-    except Exception as error:
+        import browser_use  # noqa: F401
+        browser_use_installed = True
+        browser_use_label = "Pinned Browser Use package installed"
+    except Exception:
+        browser_use_installed = False
+        browser_use_label = f"Pinned Browser Use package missing in Python {sys.version_info.major}.{sys.version_info.minor} · restart with .venv/bin/python"
+    browser_use_checks = [
+        {"id": "browser-use", "label": browser_use_label, "passed": browser_use_installed},
+        {"id": "browser-use-runner", "label": "Browser Use task runner available", "passed": (PROJECT_ROOT / "scripts/run_browser_use_task.py").exists()},
+    ]
+    harnesses = {
+        "seeact": {"checks": shared_checks + seeact_checks},
+        "browser_use": {"checks": shared_checks + browser_use_checks},
+    }
+    for harness in harnesses.values():
+        harness["ready"] = all(item["passed"] for item in harness["checks"])
+    model_choices = list(OPENROUTER_MODEL_CHOICES if openrouter else OPENAI_MODEL_CHOICES)
+    pricing = _openrouter_pricing()
+    if openrouter:
+        existing_ids = {choice["id"] for choice in model_choices}
+        gemini_3_flash = [
+            {"id": model_id, "label": details["name"].removeprefix("Google: ")}
+            for model_id, details in pricing["models"].items()
+            if model_id.startswith("google/gemini-3")
+            and "flash" in model_id
+            and ":batch" not in model_id
+            and "image" not in model_id
+            and model_id not in existing_ids
+        ]
+        model_choices.extend(sorted(gemini_3_flash, key=lambda item: item["id"], reverse=True))
+    else:
+        pricing = dict(pricing, models=dict(pricing["models"]))
+        for choice in OPENAI_MODEL_CHOICES:
+            qualified = f"openai/{choice['id']}"
+            if qualified in pricing["models"]:
+                pricing["models"][choice["id"]] = pricing["models"][qualified]
+    return {
+        "ready": harnesses["seeact"]["ready"],
+        "checks": harnesses["seeact"]["checks"],
+        "tasks": tasks,
+        "harnesses": harnesses,
+        "models": {
+            "seeact": _secret_value("SEEACT_MODEL") or _secret_value("AGENT_MODEL") or default_model,
+            "browser_use": _secret_value("BROWSER_USE_MODEL") or _secret_value("SEEACT_MODEL") or default_model,
+            "judge": _secret_value("JUDGE_MODEL") or default_model,
+            "classifier": _secret_value("FAILURE_CLASSIFIER_MODEL") or _secret_value("JUDGE_MODEL") or default_model,
+        },
+        "modelChoices": model_choices,
+        "openRouterPricing": pricing,
+        "tokenEstimates": TOKEN_ESTIMATES,
+    }
+
+
+def _result_dir(task_id: str, agent: str) -> Path:
+    return PROJECT_ROOT / "results" / ("browser_use" if agent == "browser_use" else "") / task_id
+
+
+def _balanced_task_order(tasks: list[dict]) -> list[dict]:
+    """Interleave easy, medium, and hard tasks for mixed-difficulty batches."""
+    buckets = {level: [task for task in tasks if task.get("difficulty") == level] for level in ("easy", "medium", "hard")}
+    ordered = []
+    for index in range(max((len(items) for items in buckets.values()), default=0)):
+        ordered.extend(buckets[level][index] for level in ("easy", "medium", "hard") if index < len(buckets[level]))
+    ordered.extend(task for task in tasks if task.get("difficulty") not in buckets)
+    return ordered
+
+
+def _append_run_output(line: str) -> None:
+    with RUN_LOCK:
+        RUN_STATE["output"] = (RUN_STATE["output"] + [line])[-1000:]
+
+
+def _save_batch(batch: dict) -> None:
+    BATCHES_DIR.mkdir(parents=True, exist_ok=True)
+    target = BATCHES_DIR / f"{batch['batchId']}.json"
+    temporary = target.with_suffix(".tmp")
+    temporary.write_text(json.dumps(batch, indent=2, ensure_ascii=False) + "\n")
+    temporary.replace(target)
+
+
+def _run_tasks_process(
+    tasks: list[dict], agent: str = "seeact", resume: bool = True,
+    classify: bool = True, batch_id: str = "", models: dict[str, str] | None = None,
+) -> None:
+    runner = "run_browser_use_task.py" if agent == "browser_use" else "run_seeact_task.py"
+    models = models or {}
+    child_env = os.environ.copy()
+    child_env.update({
+        "SEEACT_MODEL": models.get("agent", ""),
+        "BROWSER_USE_MODEL": models.get("agent", ""),
+        "AGENT_MODEL": models.get("agent", ""),
+        "JUDGE_MODEL": models.get("judge", ""),
+        "FAILURE_CLASSIFIER_MODEL": models.get("classifier", ""),
+    })
+    child_env = {key: value for key, value in child_env.items() if value}
+    failures = 0
+    for index, task in enumerate(tasks, 1):
+        task_id = task["taskId"]
+        task_dir = _result_dir(task_id, agent)
         with RUN_LOCK:
-            RUN_STATE["output"].append(f"Dashboard runner error: {error}")
-        return_code = -1
+            RUN_STATE["taskId"] = task_id
+        _append_run_output(f"\n[{index}/{len(tasks)}] {task['difficulty'].upper()} · {task_id}")
+        evaluation_path = task_dir / "evaluation.json"
+        if resume and (task_dir / "result.json").exists() and evaluation_path.exists():
+            _append_run_output("Existing evaluated run found; skipping agent execution.")
+            return_code = 0
+        else:
+            command = [
+                sys.executable, "-u", str(PROJECT_ROOT / "scripts" / runner),
+                "--task-id", task_id, "--task-file", str(PROJECT_ROOT / task["source"]),
+            ]
+            try:
+                process = subprocess.Popen(
+                    command, cwd=PROJECT_ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                    text=True, bufsize=1, env=child_env,
+                )
+                assert process.stdout is not None
+                for line in process.stdout:
+                    _append_run_output(line.rstrip())
+                return_code = process.wait()
+            except Exception as error:
+                _append_run_output(f"Dashboard runner error: {error}")
+                return_code = -1
+
+        if return_code != 0:
+            failures += 1
+        elif classify and evaluation_path.exists():
+            evaluation = _read_json(evaluation_path, {})
+            classification_path = task_dir / "classification.json"
+            if evaluation.get("pass") is False and not (resume and classification_path.exists()):
+                _append_run_output("WebJudge failed the task; requesting LLM failure classification…")
+                classification = subprocess.run(
+                    [sys.executable, "-u", str(PROJECT_ROOT / "scripts/classify_failure.py"), "--task-dir", str(task_dir)],
+                    cwd=PROJECT_ROOT, capture_output=True, text=True, env=child_env,
+                )
+                if classification.stdout:
+                    for line in classification.stdout.splitlines():
+                        _append_run_output(line)
+                if classification.returncode != 0:
+                    _append_run_output(f"Classification error: {classification.stderr.strip()}")
+            elif evaluation.get("pass") is True:
+                _append_run_output("WebJudge passed the task; failure classification not needed.")
+        with RUN_LOCK:
+            RUN_STATE["completedTasks"] = index
+
+        batch_path = BATCHES_DIR / f"{batch_id}.json"
+        batch = _read_json(batch_path, {})
+        if batch:
+            batch["completedTasks"] = index
+            batch["updatedAt"] = datetime.now(timezone.utc).isoformat()
+            _save_batch(batch)
+
+    final_status = "completed" if failures == 0 else "failed"
     with RUN_LOCK:
         RUN_STATE.update({
-            "status": "completed" if return_code == 0 else "failed",
-            "returnCode": return_code, "finishedAt": datetime.now(timezone.utc).isoformat(),
+            "status": final_status,
+            "returnCode": 0 if failures == 0 else 1, "finishedAt": datetime.now(timezone.utc).isoformat(),
         })
+    batch = _read_json(BATCHES_DIR / f"{batch_id}.json", {})
+    if batch:
+        batch.update({
+            "status": final_status,
+            "completedTasks": len(tasks),
+            "finishedAt": datetime.now(timezone.utc).isoformat(),
+            "updatedAt": datetime.now(timezone.utc).isoformat(),
+        })
+        _save_batch(batch)
 
 
-def _start_task_run(task_id: str) -> dict:
+def _start_task_run(
+    agent: str = "seeact", difficulty: str = "all", count: int | str = 1,
+    resume: bool = True, classify: bool = True, task_id: str | None = None,
+    task_ids: list[str] | None = None, models: dict[str, str] | None = None,
+    seed: str = "42",
+) -> dict:
+    if agent not in {"seeact", "browser_use"}:
+        raise ValueError("Unknown agent; choose seeact or browser_use")
+    seed = str(seed).strip()[:80] or "42"
     readiness = _run_readiness()
-    task = next((item for item in readiness["tasks"] if item["taskId"] == task_id), None)
-    if not readiness["ready"]:
-        raise ValueError("Baseline run is not ready; resolve the failed readiness checks")
-    if task is None:
-        raise ValueError("Unknown or non-runnable task")
+    harness = readiness["harnesses"][agent]
+    selected_models = models or {
+        "agent": readiness["models"][agent],
+        "judge": readiness["models"]["judge"],
+        "classifier": readiness["models"]["classifier"],
+    }
+    allowed_models = {item["id"] for item in readiness["modelChoices"]}
+    if set(selected_models) != {"agent", "judge", "classifier"} or any(model not in allowed_models for model in selected_models.values()):
+        raise ValueError("One or more selected models are not supported by the configured provider")
+    if not harness["ready"]:
+        failed = ", ".join(item["label"] for item in harness["checks"] if not item["passed"])
+        raise ValueError(f"Selected harness is not ready: {failed}")
+    if difficulty not in {"all", "easy", "medium", "hard"}:
+        raise ValueError("Difficulty must be easy, medium, hard, or all")
+    available_tasks = readiness["tasks"]
+    available_by_id = {item["taskId"]: item for item in available_tasks}
+    if task_ids is not None:
+        if not isinstance(task_ids, list) or not task_ids:
+            raise ValueError("Select at least one task")
+        if len(task_ids) != len(set(task_ids)):
+            raise ValueError("Task selection contains duplicates")
+        unknown = [selected_id for selected_id in task_ids if selected_id not in available_by_id]
+        if unknown:
+            raise ValueError(f"Unknown or non-runnable task: {unknown[0]}")
+        tasks = [available_by_id[selected_id] for selected_id in task_ids]
+        selected_levels = list(dict.fromkeys(item["difficulty"] for item in tasks))
+        difficulty = selected_levels[0] if len(selected_levels) == 1 else "mixed"
+        count = len(tasks)
+    elif task_id:
+        tasks = [item for item in available_tasks if item["taskId"] == task_id]
+    else:
+        tasks = available_tasks
+        if difficulty != "all":
+            tasks = [item for item in tasks if item["difficulty"] == difficulty]
+        else:
+            tasks = _balanced_task_order(tasks)
+        if count != "all":
+            count = int(count)
+            if count < 1:
+                raise ValueError("Task count must be at least 1")
+            tasks = tasks[:count]
+    if not tasks:
+        raise ValueError("No runnable tasks match this selection")
+    batch_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:6]
+    started_at = datetime.now(timezone.utc).isoformat()
+    batch = {
+        "batchId": batch_id,
+        "agent": agent,
+        "difficulty": difficulty,
+        "requestedCount": len(tasks),
+        "selectionSeed": seed,
+        "taskIds": [item["taskId"] for item in tasks],
+        "tasks": [{"taskId": item["taskId"], "difficulty": item["difficulty"], "description": item["description"]} for item in tasks],
+        "resume": resume,
+        "classifyFailures": classify,
+        "models": selected_models,
+        "status": "running",
+        "completedTasks": 0,
+        "totalTasks": len(tasks),
+        "startedAt": started_at,
+        "updatedAt": started_at,
+        "finishedAt": None,
+    }
     with RUN_LOCK:
         if RUN_STATE["status"] == "running":
             raise ValueError("A baseline run is already in progress")
+        _save_batch(batch)
         RUN_STATE.update({
-            "status": "running", "taskId": task_id,
-            "startedAt": datetime.now(timezone.utc).isoformat(), "finishedAt": None,
-            "returnCode": None, "output": [f"Starting baseline run for {task_id}…"],
+            "status": "running", "batchId": batch_id, "taskId": tasks[0]["taskId"], "taskIds": [item["taskId"] for item in tasks], "agent": agent,
+            "models": selected_models, "startedAt": started_at, "finishedAt": None,
+            "returnCode": None, "completedTasks": 0, "totalTasks": len(tasks),
+            "output": [
+                f"Starting {agent} batch: {len(tasks)} task(s), difficulty={difficulty}, seed={seed}, resume={resume}, classify_failures={classify}",
+                f"Models: agent={selected_models['agent']} · WebJudge={selected_models['judge']} · classifier={selected_models['classifier'] if classify else 'disabled'}",
+            ],
         })
-    Thread(target=_run_task_process, args=(task,), daemon=True).start()
+    Thread(target=_run_tasks_process, args=(tasks, agent, resume, classify, batch_id, selected_models), daemon=True).start()
     return dict(RUN_STATE)
 
 
 def _past_runs() -> list[dict]:
     runs = []
-    for result_path in (PROJECT_ROOT / "results").glob("*/result.json"):
+    results_root = PROJECT_ROOT / "results"
+    difficulty_by_id = {task["taskId"]: task["difficulty"] for task in _runnable_tasks()}
+    result_paths = list(results_root.glob("*/result.json")) + list(results_root.glob("browser_use/*/result.json"))
+    for result_path in result_paths:
         result = _read_json(result_path, {})
-        task_id = result_path.parent.name
+        task_id = result_path.parent.relative_to(results_root).as_posix()
         evaluation = _read_json(result_path.parent / "evaluation.json", {})
+        classification = _read_json(result_path.parent / "classification.json", {})
         history = result.get("action_history", [])
         model_calls = result.get("model_calls", []) if isinstance(result.get("model_calls", []), list) else []
         screenshots = []
@@ -222,6 +529,8 @@ def _past_runs() -> list[dict]:
         passed = evaluation.get("pass") if isinstance(evaluation.get("pass"), bool) else None
         runs.append({
             "taskId": task_id, "task": result.get("task", ""), "steps": len(history),
+            "benchmarkTaskId": result.get("task_id", result_path.parent.name),
+            "difficulty": difficulty_by_id.get(result.get("task_id", result_path.parent.name), "unknown"),
             "passed": passed, "evaluated": passed is not None,
             "agentStatus": result.get("status", "unknown"),
             "agent": result.get("agent", result.get("agent_name", "unknown")),
@@ -242,8 +551,52 @@ def _past_runs() -> list[dict]:
             "stepDetails": step_details,
             "actions": [step.get("action", "") for step in history if isinstance(step, dict)],
             "reasoning": evaluation.get("reasoning", ""),
+            "classification": classification or None,
         })
     return sorted(runs, key=lambda item: item["updatedAt"], reverse=True)
+
+
+def _past_batches(runs: list[dict]) -> list[dict]:
+    """Group task artifacts by dashboard launch while retaining legacy runs."""
+    run_by_id = {run["taskId"]: run for run in runs}
+    batches = []
+    referenced = set()
+    for path in BATCHES_DIR.glob("*.json") if BATCHES_DIR.exists() else []:
+        batch = _read_json(path, {})
+        if not isinstance(batch, dict) or not batch.get("batchId"):
+            continue
+        prefix = "browser_use/" if batch.get("agent") == "browser_use" else ""
+        run_ids = [prefix + task_id for task_id in batch.get("taskIds", [])]
+        referenced.update(run_ids)
+        available = [run_by_id[run_id] for run_id in run_ids if run_id in run_by_id]
+        batch["runIds"] = run_ids
+        batch["availableTasks"] = len(available)
+        batch["passedTasks"] = sum(run.get("passed") is True for run in available)
+        batch["failedTasks"] = sum(run.get("passed") is False for run in available)
+        batch["classifiedFailures"] = sum(bool(run.get("classification")) for run in available)
+        batches.append(batch)
+
+    legacy_ids = [run_id for run_id in run_by_id if run_id not in referenced]
+    if legacy_ids:
+        dates = [run_by_id[run_id]["updatedAt"] for run_id in legacy_ids]
+        batches.append({
+            "batchId": "legacy-runs",
+            "agent": "mixed",
+            "difficulty": "mixed",
+            "status": "completed",
+            "runIds": legacy_ids,
+            "totalTasks": len(legacy_ids),
+            "completedTasks": len(legacy_ids),
+            "availableTasks": len(legacy_ids),
+            "passedTasks": sum(run_by_id[run_id].get("passed") is True for run_id in legacy_ids),
+            "failedTasks": sum(run_by_id[run_id].get("passed") is False for run_id in legacy_ids),
+            "classifiedFailures": sum(bool(run_by_id[run_id].get("classification")) for run_id in legacy_ids),
+            "startedAt": min(dates),
+            "updatedAt": max(dates),
+            "finishedAt": max(dates),
+            "legacy": True,
+        })
+    return sorted(batches, key=lambda item: item.get("updatedAt", item.get("startedAt", "")), reverse=True)
 
 
 def _task_health() -> dict:
@@ -269,8 +622,8 @@ def _task_health() -> dict:
 
 def _results_health() -> dict:
     results_dir = PROJECT_ROOT / "results"
-    result_files = list(results_dir.glob("*/result.json")) if results_dir.exists() else []
-    eval_files = list(results_dir.glob("*/evaluation.json")) if results_dir.exists() else []
+    result_files = list(results_dir.rglob("result.json")) if results_dir.exists() else []
+    eval_files = list(results_dir.rglob("evaluation.json")) if results_dir.exists() else []
     judgments = [_read_json(path, {}) for path in eval_files]
     passed = sum(item.get("pass") is True for item in judgments)
     failed = sum(item.get("pass") is False for item in judgments)
@@ -777,6 +1130,12 @@ class DashboardHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(DASHBOARD_DIR), **kwargs)
 
+    def end_headers(self) -> None:
+        # Dashboard HTML, CSS, and JS evolve together; stale assets break the run controls.
+        if not urlparse(self.path).path.startswith("/artifacts/"):
+            self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
     def _send_json(self, status: int, data: dict) -> None:
         payload = json.dumps(data).encode("utf-8")
         self.send_response(status)
@@ -796,7 +1155,8 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 self._send_json(200, dict(RUN_STATE))
             return
         if path == "/api/runs":
-            self._send_json(200, {"runs": _past_runs()})
+            runs = _past_runs()
+            self._send_json(200, {"runs": runs, "batches": _past_batches(runs)})
             return
         if path.startswith("/artifacts/results/"):
             requested = (PROJECT_ROOT / path.removeprefix("/artifacts/")).resolve()
@@ -834,18 +1194,59 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 _set_roadmap_item(int(body["phase"]), int(body["itemIndex"]), body.get("done") is True)
                 self._send_json(200, {"saved": True})
                 return
+            if path == "/api/model-defaults":
+                models = {key: str(body[key]) for key in ("agent", "judge", "classifier")}
+                _save_model_defaults(models)
+                self._send_json(200, {"saved": True, "models": models})
+                return
             if path == "/api/start-run":
-                self._send_json(202, _start_task_run(str(body["taskId"])))
+                self._send_json(202, _start_task_run(
+                    agent=str(body.get("agent", "seeact")),
+                    difficulty=str(body.get("difficulty", "all")),
+                    count=body.get("count", 1),
+                    resume=body.get("resume") is not False,
+                    # Dashboard runs stop after Agent + WebJudge. Failure
+                    # classification is an explicit, later batch action.
+                    classify=False,
+                    task_id=str(body["taskId"]) if body.get("taskId") else None,
+                    task_ids=[str(item) for item in body["taskIds"]] if "taskIds" in body else None,
+                    models={key: str(body["models"][key]) for key in ("agent", "judge", "classifier")} if "models" in body else None,
+                    seed=str(body.get("seed", "42")),
+                ))
+                return
+            if path == "/api/classify-run":
+                run_id = str(body["runId"])
+                task_dir = (PROJECT_ROOT / "results" / run_id).resolve()
+                try:
+                    task_dir.relative_to((PROJECT_ROOT / "results").resolve())
+                except ValueError:
+                    raise ValueError("Invalid run ID")
+                from src.harness.failure_classifier import classify_failure
+                readiness = _run_readiness()
+                model = str(body.get("model") or _secret_value("FAILURE_CLASSIFIER_MODEL") or _secret_value("JUDGE_MODEL") or readiness["models"]["classifier"])
+                if model not in {item["id"] for item in readiness["modelChoices"]}:
+                    raise ValueError("Selected classification model is not supported by the configured provider")
+                self._send_json(200, classify_failure(task_dir, model=model))
                 return
             self._send_json(404, {"error": "Not found"})
         except (ValueError, KeyError, TypeError, json.JSONDecodeError) as error:
             self._send_json(400, {"error": str(error)})
+        except Exception as error:
+            self._send_json(500, {"error": f"{type(error).__name__}: {error}"})
 
     def log_message(self, fmt, *args):
         print(f"[dashboard] {self.address_string()} - {fmt % args}")
 
 
 def main() -> None:
+    # Browser Use requires Python 3.11+. If setup created the project virtual
+    # environment, transparently use it even when macOS `python3` is still 3.9.
+    venv_python = PROJECT_ROOT / ".venv" / "bin" / "python"
+    if sys.version_info < (3, 11) and venv_python.exists() and os.environ.get("HARNESS_VENV_REEXEC") != "1":
+        environment = os.environ.copy()
+        environment["HARNESS_VENV_REEXEC"] = "1"
+        os.execve(str(venv_python), [str(venv_python), str(Path(__file__).resolve()), *sys.argv[1:]], environment)
+
     parser = argparse.ArgumentParser(description="Serve the project progress dashboard")
     parser.add_argument("--host", default="127.0.0.1", help="Host to bind (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8080, help="Port to bind (default: 8080)")

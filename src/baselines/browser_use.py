@@ -1,0 +1,110 @@
+"""Browser Use comparison harness for Online-Mind2Web tasks."""
+from __future__ import annotations
+
+from importlib import metadata
+from typing import Any, Optional
+
+from src.baselines.browser_use_adapter import BROWSER_USE_VERSION, save_browser_use_result
+from src.harness.config import (
+    BROWSER_USE_HEADLESS,
+    BROWSER_USE_MODEL,
+    MAX_STEPS,
+    OPENROUTER_API_KEY,
+    RESULTS_DIR,
+    SCREENSHOT_HEIGHT,
+    SCREENSHOT_WIDTH,
+)
+
+
+def browser_use_available() -> tuple[bool, str]:
+    """Report whether the pinned Browser Use package is importable."""
+    try:
+        import browser_use  # noqa: F401
+        version = metadata.version("browser-use")
+        return version == BROWSER_USE_VERSION, version
+    except Exception as error:
+        return False, str(error)
+
+
+async def run_browser_use_task(
+    task_id: str,
+    task_description: str,
+    start_url: str,
+    *,
+    reference_length: Optional[int] = None,
+    max_steps: int = MAX_STEPS,
+    headless: bool = BROWSER_USE_HEADLESS,
+    model: str = BROWSER_USE_MODEL,
+) -> dict[str, Any]:
+    """Run Browser Use locally with OpenRouter and save an isolated v2 trajectory."""
+    if not OPENROUTER_API_KEY:
+        raise RuntimeError("OpenRouter API key missing; set OPENROUTER_API_KEY or use an sk-or-* OPENAI_API_KEY")
+    try:
+        from browser_use import Agent, Browser, ChatOpenRouter
+    except ImportError as error:
+        raise RuntimeError("Browser Use is not installed. Use Python 3.11+ and run 'bash scripts/setup.sh'.") from error
+
+    task_dir = RESULTS_DIR / "browser_use" / task_id
+    browser = Browser(
+        headless=headless,
+        window_size={"width": SCREENSHOT_WIDTH, "height": SCREENSHOT_HEIGHT},
+        keep_alive=False,
+    )
+    llm = ChatOpenRouter(
+        model=model,
+        api_key=OPENROUTER_API_KEY,
+        temperature=0.0,
+        seed=0,
+        max_retries=3,
+    )
+    prompt = (
+        f"Start at {start_url} and complete this task: {task_description}\n"
+        "Do not complete purchases, send messages, create accounts, or make irreversible submissions. "
+        "Stop immediately before any such final action."
+    )
+    agent = Agent(
+        task=prompt,
+        task_id=task_id,
+        llm=llm,
+        browser=browser,
+        use_vision=True,
+        use_judge=False,
+        max_actions_per_step=1,
+        calculate_cost=True,
+        source="self-healing-harness",
+    )
+    history = None
+    run_error = None
+    try:
+        history = await agent.run(max_steps=max_steps)
+        status = "done" if history.is_done() else "incomplete"
+    except Exception as error:
+        run_error = f"{type(error).__name__}: {error}"
+        history = getattr(agent, "history", None)
+        status = "error"
+        print(f"Browser Use run error: {run_error}", flush=True)
+    finally:
+        try:
+            await browser.stop()
+        except Exception:
+            pass
+
+    result = save_browser_use_result(
+        task_dir,
+        task_id,
+        task_description,
+        start_url,
+        history,
+        status=status,
+        model=model,
+        error=run_error,
+        reference_length=reference_length,
+        run_config={
+            "max_steps": max_steps,
+            "headless": headless,
+            "temperature": 0.0,
+            "max_actions_per_step": 1,
+            "provider": "openrouter",
+        },
+    )
+    return {"task_id": task_id, "status": status, "steps": result["action_history"], "result": result}

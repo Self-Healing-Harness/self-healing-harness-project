@@ -11,22 +11,29 @@ MIND2WEB_DIR = VENDOR_DIR / "online-mind2web"
 RESULTS_DIR = PROJECT_ROOT / "results"
 EXPERIMENTS_DIR = PROJECT_ROOT / "experiments"
 
-OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "") or OPENROUTER_API_KEY
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 
 # OpenRouter keys use the OpenAI-compatible API but require a different endpoint
 # and provider-qualified model names. Explicit environment settings still win.
-USING_OPENROUTER = OPENAI_API_KEY.startswith("sk-or-")
+USING_OPENROUTER = bool(OPENROUTER_API_KEY) or OPENAI_API_KEY.startswith("sk-or-")
+OPENROUTER_API_KEY = OPENROUTER_API_KEY or (OPENAI_API_KEY if USING_OPENROUTER else "")
 OPENAI_BASE_URL = os.environ.get(
     "OPENAI_BASE_URL",
     "https://openrouter.ai/api/v1" if USING_OPENROUTER else "",
 )
 DEFAULT_MODEL = "openai/gpt-4o-mini" if USING_OPENROUTER else "gpt-4o-mini"
 JUDGE_MODEL = os.environ.get("JUDGE_MODEL", DEFAULT_MODEL)
+FAILURE_CLASSIFIER_MODEL = os.environ.get("FAILURE_CLASSIFIER_MODEL", JUDGE_MODEL)
 AGENT_MODEL = os.environ.get("AGENT_MODEL", DEFAULT_MODEL)
 SEEACT_MODEL = os.environ.get("SEEACT_MODEL", DEFAULT_MODEL)
+BROWSER_USE_MODEL = os.environ.get("BROWSER_USE_MODEL", SEEACT_MODEL)
 SEEACT_GROUNDING_STRATEGY = os.environ.get("SEEACT_GROUNDING_STRATEGY", "text_choice_som")
-SEEACT_HEADLESS = os.environ.get("SEEACT_HEADLESS", "true").lower() not in {"0", "false", "no"}
+# Keep both browser agents visible by default so runs can be observed live.
+# Set either variable to true (or pass --headless to a task runner) for CI.
+SEEACT_HEADLESS = os.environ.get("SEEACT_HEADLESS", "false").lower() in {"1", "true", "yes"}
+BROWSER_USE_HEADLESS = os.environ.get("BROWSER_USE_HEADLESS", "false").lower() in {"1", "true", "yes"}
 
 MAX_STEPS = 15
 SCREENSHOT_WIDTH = 1280

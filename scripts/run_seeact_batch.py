@@ -27,6 +27,7 @@ def main() -> None:
     parser.add_argument("--offset", type=int, default=0)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--skip-eval", action="store_true")
+    parser.add_argument("--skip-classification", action="store_true", help="Do not LLM-classify WebJudge failures")
     args = parser.parse_args()
 
     if not args.task_file.exists():
@@ -40,6 +41,16 @@ def main() -> None:
         result = RESULTS_DIR / task_id / "result.json"
         if args.resume and result.exists() and (args.skip_eval or evaluation.exists()):
             print(f"[{index}/{len(task_ids)}] {task_id}: already complete")
+            if not args.skip_eval and not args.skip_classification and evaluation.exists():
+                judgment = json.loads(evaluation.read_text())
+                classification = RESULTS_DIR / task_id / "classification.json"
+                if judgment.get("pass") is False and not classification.exists():
+                    classified = subprocess.run([
+                        sys.executable, "-u", str(PROJECT_ROOT / "scripts/classify_failure.py"),
+                        "--task-dir", str(RESULTS_DIR / task_id),
+                    ], cwd=PROJECT_ROOT)
+                    summary.append({"task_id": task_id, "status": "existing" if classified.returncode == 0 else "error"})
+                    continue
             summary.append({"task_id": task_id, "status": "existing"})
             continue
         command = [
@@ -50,6 +61,15 @@ def main() -> None:
             command.append("--skip-eval")
         print(f"[{index}/{len(task_ids)}] Running {task_id}", flush=True)
         completed = subprocess.run(command, cwd=PROJECT_ROOT)
+        if completed.returncode == 0 and not args.skip_eval and not args.skip_classification:
+            judgment = json.loads(evaluation.read_text()) if evaluation.exists() else {}
+            classification = RESULTS_DIR / task_id / "classification.json"
+            if judgment.get("pass") is False and not (args.resume and classification.exists()):
+                print(f"[{index}/{len(task_ids)}] Classifying failure", flush=True)
+                completed = subprocess.run([
+                    sys.executable, "-u", str(PROJECT_ROOT / "scripts/classify_failure.py"),
+                    "--task-dir", str(RESULTS_DIR / task_id),
+                ], cwd=PROJECT_ROOT)
         summary.append({"task_id": task_id, "status": "complete" if completed.returncode == 0 else "error", "return_code": completed.returncode})
 
     path = RESULTS_DIR / "seeact_batch_summary.json"
