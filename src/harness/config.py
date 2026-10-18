@@ -26,6 +26,10 @@ OPENAI_BASE_URL = os.environ.get(
 DEFAULT_MODEL = "openai/gpt-4o-mini" if USING_OPENROUTER else "gpt-4o-mini"
 JUDGE_MODEL = os.environ.get("JUDGE_MODEL", DEFAULT_MODEL)
 FAILURE_CLASSIFIER_MODEL = os.environ.get("FAILURE_CLASSIFIER_MODEL", JUDGE_MODEL)
+CLASSIFICATION_ENGINE = os.environ.get("CLASSIFICATION_ENGINE", "pi_jev")
+JEV_MODEL = os.environ.get("JEV_MODEL", "typesafe/jev-1.13")
+PI_CLASSIFIER_PROVIDER = os.environ.get("PI_CLASSIFIER_PROVIDER", "openai-codex")
+PI_CLASSIFIER_MODEL = os.environ.get("PI_CLASSIFIER_MODEL", "gpt-5.6-sol")
 AGENT_MODEL = os.environ.get("AGENT_MODEL", DEFAULT_MODEL)
 SEEACT_MODEL = os.environ.get("SEEACT_MODEL", DEFAULT_MODEL)
 BROWSER_USE_MODEL = os.environ.get("BROWSER_USE_MODEL", SEEACT_MODEL)
@@ -35,6 +39,8 @@ SEEACT_GROUNDING_STRATEGY = os.environ.get("SEEACT_GROUNDING_STRATEGY", "text_ch
 SEEACT_HEADLESS = os.environ.get("SEEACT_HEADLESS", "false").lower() in {"1", "true", "yes"}
 BROWSER_USE_HEADLESS = os.environ.get("BROWSER_USE_HEADLESS", "false").lower() in {"1", "true", "yes"}
 
+# Freeze stochastic sampling across every direct model call for reproducibility.
+MODEL_TEMPERATURE = 0.0
 MAX_STEPS = 15
 SCREENSHOT_WIDTH = 1280
 SCREENSHOT_HEIGHT = 720

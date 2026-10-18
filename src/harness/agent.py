@@ -22,6 +22,7 @@ from src.harness.config import (
     OPENAI_API_KEY,
     OPENAI_BASE_URL,
     MAX_STEPS,
+    MODEL_TEMPERATURE,
     RESULTS_DIR,
     SCREENSHOT_WIDTH,
     SCREENSHOT_HEIGHT,
@@ -69,7 +70,7 @@ def _call_agent(client: openai.OpenAI, task: str, screenshot_b64: str, history_t
                 ],
             },
         ],
-        temperature=0,
+        temperature=MODEL_TEMPERATURE,
         max_tokens=500,
     )
 

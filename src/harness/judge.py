@@ -26,6 +26,7 @@ from src.harness.config import (
     JUDGE_MODEL,
     JUDGE_SCORE_THRESHOLD,
     MIND2WEB_DIR,
+    MODEL_TEMPERATURE,
     OPENAI_API_KEY,
     OPENAI_BASE_URL,
 )
@@ -36,7 +37,7 @@ def _call_judge(client: openai.OpenAI, messages: list[dict]) -> str:
     response = client.chat.completions.create(
         model=JUDGE_MODEL,
         messages=messages,
-        temperature=0,
+        temperature=MODEL_TEMPERATURE,
         max_tokens=JUDGE_MAX_TOKENS,
     )
     return response.choices[0].message.content.strip()
@@ -60,10 +61,15 @@ def _load_trajectory(task_dir: Path) -> tuple[list[Path], list[dict]]:
     if result.get("schema_version") == "online-mind2web-v2":
         screenshots = []
         for step in action_history:
-            img = traj_dir / step["screenshot"]
-            if img.exists():
+            if not isinstance(step, dict):
+                continue
+            screenshot_name = step.get("screenshot")
+            if not screenshot_name:
+                continue
+            img = traj_dir / screenshot_name
+            if img.is_file():
                 screenshots.append(img)
-        actions = [step.get("action", "") for step in action_history]
+        actions = [step.get("action", "") for step in action_history if isinstance(step, dict)]
     else:
         screenshots = sorted(
             traj_dir.glob("*.png"),

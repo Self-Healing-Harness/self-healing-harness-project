@@ -12,17 +12,20 @@ import ast
 import json
 import os
 import re
+import shutil
+import signal
 import subprocess
 import sys
 import urllib.request
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from uuid import uuid4
 from collections import Counter
 from datetime import datetime, timezone
 from functools import lru_cache
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Lock, Thread, Timer
+from threading import Event, Lock, Thread, Timer
 from urllib.parse import urlparse
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -31,9 +34,12 @@ README = PROJECT_ROOT / "README.md"
 VERIFICATION_FILE = PROJECT_ROOT / "verification" / "phase_checks.json"
 HUMAN_REVIEWS_FILE = PROJECT_ROOT / "verification" / "human_reviews.json"
 RUN_LOCK = Lock()
+STOP_EVENT = Event()
+ACTIVE_PROCESSES: dict[str, subprocess.Popen] = {}
 RUN_STATE = {
     "status": "idle", "taskId": None, "taskIds": [], "startedAt": None, "finishedAt": None,
     "returnCode": None, "output": [], "completedTasks": 0, "totalTasks": 0,
+    "activeTaskIds": [], "workers": 2,
 }
 BATCHES_DIR = PROJECT_ROOT / "results" / "batches"
 
@@ -183,12 +189,30 @@ def _api_credential_compatible() -> bool:
     return (key.startswith("sk-or-") or key.startswith("sk-")) and len(key) > 20
 
 
-def _save_model_defaults(models: dict[str, str]) -> None:
+def _pi_codex_models() -> list[str]:
+    """Return Codex subscription models exposed by the installed Pi CLI."""
+    try:
+        output = subprocess.run(["pi", "--list-models", "codex"], capture_output=True, text=True, timeout=15, check=True).stdout
+        models = [line.split()[1] for line in output.splitlines() if line.startswith("openai-codex ") and len(line.split()) >= 2]
+        if models:
+            return models
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return ["gpt-5.6-sol"]
+
+
+def _save_model_defaults(
+    models: dict[str, str], classification_engine: str = "pi_jev", pi_classifier_model: str = "gpt-5.6-sol",
+) -> None:
     readiness = _run_readiness()
     allowed = {item["id"] for item in readiness["modelChoices"]}
     required = {"agent", "judge", "classifier"}
     if set(models) != required or any(value not in allowed for value in models.values()):
         raise ValueError("Select a supported model for the agent, WebJudge, and classifier")
+    if classification_engine not in {"pi", "jev", "pi_jev", "llm"}:
+        raise ValueError("Unknown classification engine")
+    if pi_classifier_model not in _pi_codex_models():
+        raise ValueError("Select a Codex model available through the installed Pi CLI")
     env_path = PROJECT_ROOT / ".env"
     text = env_path.read_text(encoding="utf-8") if env_path.exists() else ""
     updates = {
@@ -197,6 +221,10 @@ def _save_model_defaults(models: dict[str, str]) -> None:
         "AGENT_MODEL": models["agent"],
         "JUDGE_MODEL": models["judge"],
         "FAILURE_CLASSIFIER_MODEL": models["classifier"],
+        "CLASSIFICATION_ENGINE": classification_engine,
+        "JEV_MODEL": "typesafe/jev-1.13",
+        "PI_CLASSIFIER_PROVIDER": "openai-codex",
+        "PI_CLASSIFIER_MODEL": pi_classifier_model,
     }
     for name, value in updates.items():
         pattern = re.compile(rf"^{re.escape(name)}=.*$", re.MULTILINE)
@@ -270,9 +298,77 @@ def _run_readiness() -> dict:
             "judge": _secret_value("JUDGE_MODEL") or default_model,
             "classifier": _secret_value("FAILURE_CLASSIFIER_MODEL") or _secret_value("JUDGE_MODEL") or default_model,
         },
+        "classificationEngine": _secret_value("CLASSIFICATION_ENGINE") or "pi_jev",
+        "classificationEngines": [
+            {"id": "pi", "label": "Pi coding-agent · Codex only (no JEV)", "available": bool(shutil.which("pi"))},
+            {"id": "pi_jev", "label": "Pi coding-agent session + JEV 1.13", "available": bool(shutil.which("pi"))},
+            {"id": "jev", "label": "TypeSafe JEV 1.13 · direct typed classifier", "available": True},
+            {"id": "llm", "label": "Direct chat-model classifier", "available": True},
+        ],
+        "jevModel": "typesafe/jev-1.13",
+        "jevInputPerMillion": 0.042,
+        "piClassifierProvider": "openai-codex",
+        "piClassifierModel": _secret_value("PI_CLASSIFIER_MODEL") or "gpt-5.6-sol",
+        "piClassifierModels": _pi_codex_models(),
         "modelChoices": model_choices,
         "openRouterPricing": pricing,
         "tokenEstimates": TOKEN_ESTIMATES,
+    }
+
+
+def _model_price(pricing: dict, model: str) -> dict | None:
+    models = pricing.get("models", {})
+    return models.get(model) or models.get(f"openai/{model}")
+
+
+def _estimate_run_cost(tasks: list[dict], models: dict[str, str], pricing: dict, *, retrospective: bool = False) -> dict | None:
+    """Estimate Agent + WebJudge spend from task difficulty and a pricing snapshot."""
+    components = {}
+    for role, model_key in (("agent", "agent"), ("judge", "judge")):
+        model = models.get(model_key, "")
+        price = _model_price(pricing, model)
+        if not price:
+            return None
+        low = high = 0.0
+        for task in tasks:
+            usage = TOKEN_ESTIMATES[role].get(task.get("difficulty"), TOKEN_ESTIMATES[role]["medium"])
+            low += usage["input"][0] * price["promptPerToken"] + usage["output"][0] * price["completionPerToken"]
+            high += usage["input"][1] * price["promptPerToken"] + usage["output"][1] * price["completionPerToken"]
+        components[role] = {
+            "model": model, "minimumUsd": low, "maximumUsd": high,
+            "promptPerToken": price["promptPerToken"], "completionPerToken": price["completionPerToken"],
+        }
+    return {
+        "kind": "estimated", "currency": "USD",
+        "minimumUsd": components["agent"]["minimumUsd"] + components["judge"]["minimumUsd"],
+        "maximumUsd": components["agent"]["maximumUsd"] + components["judge"]["maximumUsd"],
+        "agent": components["agent"], "judge": components["judge"],
+        "pricingSource": pricing.get("source"), "pricingFetchedAt": pricing.get("fetchedAt"),
+        "estimatedAt": datetime.now(timezone.utc).isoformat(), "retrospective": retrospective,
+        "note": "Estimate only; actual provider charges depend on tokens, screenshots, retries, and cache usage.",
+    }
+
+
+def _estimate_historical_runs_cost(runs: list[dict], pricing: dict) -> dict | None:
+    estimates = []
+    for run in runs:
+        estimate = _estimate_run_cost(
+            [{"difficulty": run.get("difficulty", "medium")}],
+            {"agent": run.get("model", ""), "judge": run.get("judgeModel", "")},
+            pricing, retrospective=True,
+        )
+        if not estimate:
+            return None
+        estimates.append(estimate)
+    if not estimates:
+        return None
+    return {
+        "kind": "estimated", "currency": "USD",
+        "minimumUsd": sum(item["minimumUsd"] for item in estimates),
+        "maximumUsd": sum(item["maximumUsd"] for item in estimates),
+        "pricingSource": pricing.get("source"), "pricingFetchedAt": pricing.get("fetchedAt"),
+        "estimatedAt": datetime.now(timezone.utc).isoformat(), "retrospective": True,
+        "note": "Retrospective estimate only; original token usage and provider charges were not recorded.",
     }
 
 
@@ -295,6 +391,17 @@ def _append_run_output(line: str) -> None:
         RUN_STATE["output"] = (RUN_STATE["output"] + [line])[-1000:]
 
 
+def _duration_seconds(started_at: str | None, finished_at: str | None = None) -> float | None:
+    if not started_at:
+        return None
+    try:
+        start = datetime.fromisoformat(started_at.replace("Z", "+00:00"))
+        end = datetime.fromisoformat(finished_at.replace("Z", "+00:00")) if finished_at else datetime.now(timezone.utc)
+        return max(0.0, (end - start).total_seconds())
+    except (TypeError, ValueError):
+        return None
+
+
 def _save_batch(batch: dict) -> None:
     BATCHES_DIR.mkdir(parents=True, exist_ok=True)
     target = BATCHES_DIR / f"{batch['batchId']}.json"
@@ -303,10 +410,25 @@ def _save_batch(batch: dict) -> None:
     temporary.replace(target)
 
 
+def _task_checkpoint_mode(task_dir: Path, resume: bool) -> str:
+    """Choose full execution, WebJudge-only recovery, or a completed checkpoint."""
+    if not resume:
+        return "run"
+    result_exists = (task_dir / "result.json").exists()
+    evaluation = _read_json(task_dir / "evaluation.json", {})
+    if result_exists and str(evaluation.get("reasoning", "")).strip():
+        return "skip"
+    if result_exists:
+        return "evaluate"
+    return "run"
+
+
 def _run_tasks_process(
     tasks: list[dict], agent: str = "seeact", resume: bool = True,
     classify: bool = True, batch_id: str = "", models: dict[str, str] | None = None,
+    workers: int = 2,
 ) -> None:
+    """Run task checkpoints concurrently while keeping batch progress resumable."""
     runner = "run_browser_use_task.py" if agent == "browser_use" else "run_seeact_task.py"
     models = models or {}
     child_env = os.environ.copy()
@@ -318,76 +440,104 @@ def _run_tasks_process(
         "FAILURE_CLASSIFIER_MODEL": models.get("classifier", ""),
     })
     child_env = {key: value for key, value in child_env.items() if value}
-    failures = 0
-    for index, task in enumerate(tasks, 1):
+
+    def run_one(index: int, task: dict) -> tuple[int, bool]:
+        if STOP_EVENT.is_set():
+            return 0, True
         task_id = task["taskId"]
         task_dir = _result_dir(task_id, agent)
-        with RUN_LOCK:
-            RUN_STATE["taskId"] = task_id
-        _append_run_output(f"\n[{index}/{len(tasks)}] {task['difficulty'].upper()} · {task_id}")
         evaluation_path = task_dir / "evaluation.json"
-        if resume and (task_dir / "result.json").exists() and evaluation_path.exists():
-            _append_run_output("Existing evaluated run found; skipping agent execution.")
+        checkpoint_mode = _task_checkpoint_mode(task_dir, resume)
+        with RUN_LOCK:
+            active = set(RUN_STATE.get("activeTaskIds", []))
+            active.add(task_id)
+            RUN_STATE["activeTaskIds"] = sorted(active)
+            RUN_STATE["taskId"] = task_id
+        _append_run_output(f"\n[worker · {index}/{len(tasks)}] {task['difficulty'].upper()} · {task_id}")
+        if checkpoint_mode == "skip":
+            _append_run_output(f"[{task_id}] Checkpoint complete; skipping Agent + WebJudge.")
+            with RUN_LOCK:
+                RUN_STATE["activeTaskIds"] = [item for item in RUN_STATE.get("activeTaskIds", []) if item != task_id]
             return_code = 0
         else:
             command = [
                 sys.executable, "-u", str(PROJECT_ROOT / "scripts" / runner),
                 "--task-id", task_id, "--task-file", str(PROJECT_ROOT / task["source"]),
             ]
+            if checkpoint_mode == "evaluate":
+                command.append("--eval-only")
+                _append_run_output(f"[{task_id}] Agent trajectory exists but judge reasoning is missing; resuming at WebJudge checkpoint.")
             try:
                 process = subprocess.Popen(
                     command, cwd=PROJECT_ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                    text=True, bufsize=1, env=child_env,
+                    text=True, bufsize=1, env=child_env, start_new_session=True,
                 )
+                with RUN_LOCK:
+                    ACTIVE_PROCESSES[task_id] = process
+                if STOP_EVENT.is_set():
+                    os.killpg(process.pid, signal.SIGTERM)
                 assert process.stdout is not None
                 for line in process.stdout:
-                    _append_run_output(line.rstrip())
+                    _append_run_output(f"[{task_id[:8]}] {line.rstrip()}")
                 return_code = process.wait()
             except Exception as error:
-                _append_run_output(f"Dashboard runner error: {error}")
+                _append_run_output(f"[{task_id}] Dashboard runner error: {error}")
                 return_code = -1
-
-        if return_code != 0:
-            failures += 1
-        elif classify and evaluation_path.exists():
+            finally:
+                with RUN_LOCK:
+                    ACTIVE_PROCESSES.pop(task_id, None)
+                    RUN_STATE["activeTaskIds"] = [item for item in RUN_STATE.get("activeTaskIds", []) if item != task_id]
+        stopped = STOP_EVENT.is_set()
+        if return_code == 0 and classify and evaluation_path.exists() and not stopped:
             evaluation = _read_json(evaluation_path, {})
             classification_path = task_dir / "classification.json"
             if evaluation.get("pass") is False and not (resume and classification_path.exists()):
-                _append_run_output("WebJudge failed the task; requesting LLM failure classification…")
                 classification = subprocess.run(
                     [sys.executable, "-u", str(PROJECT_ROOT / "scripts/classify_failure.py"), "--task-dir", str(task_dir)],
                     cwd=PROJECT_ROOT, capture_output=True, text=True, env=child_env,
                 )
-                if classification.stdout:
-                    for line in classification.stdout.splitlines():
-                        _append_run_output(line)
                 if classification.returncode != 0:
-                    _append_run_output(f"Classification error: {classification.stderr.strip()}")
-            elif evaluation.get("pass") is True:
-                _append_run_output("WebJudge passed the task; failure classification not needed.")
-        with RUN_LOCK:
-            RUN_STATE["completedTasks"] = index
+                    _append_run_output(f"[{task_id}] Classification error: {classification.stderr.strip()}")
+        return return_code, stopped
 
-        batch_path = BATCHES_DIR / f"{batch_id}.json"
-        batch = _read_json(batch_path, {})
-        if batch:
-            batch["completedTasks"] = index
-            batch["updatedAt"] = datetime.now(timezone.utc).isoformat()
-            _save_batch(batch)
+    failures = completed = 0
+    with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="harness-worker") as executor:
+        futures = [executor.submit(run_one, index, task) for index, task in enumerate(tasks, 1)]
+        for future in as_completed(futures):
+            try:
+                return_code, stopped = future.result()
+            except Exception as error:
+                _append_run_output(f"Worker error: {error}")
+                return_code, stopped = -1, STOP_EVENT.is_set()
+            if not stopped:
+                completed += 1
+                failures += return_code != 0
+            with RUN_LOCK:
+                RUN_STATE["completedTasks"] = completed
+            batch = _read_json(BATCHES_DIR / f"{batch_id}.json", {})
+            if batch:
+                batch["completedTasks"] = completed
+                batch["updatedAt"] = datetime.now(timezone.utc).isoformat()
+                _save_batch(batch)
 
-    final_status = "completed" if failures == 0 else "failed"
+    stopped = STOP_EVENT.is_set()
+    checkpoint_completed = sum(_task_checkpoint_mode(_result_dir(task["taskId"], agent), True) == "skip" for task in tasks)
+    final_status = "stopped" if stopped else "completed" if failures == 0 else "failed"
+    finished_at = datetime.now(timezone.utc).isoformat()
+    duration = _duration_seconds(_read_json(BATCHES_DIR / f"{batch_id}.json", {}).get("startedAt"), finished_at)
+    _append_run_output(f"Batch {final_status} after {duration:.1f} seconds; {checkpoint_completed}/{len(tasks)} checkpoints complete.")
     with RUN_LOCK:
+        ACTIVE_PROCESSES.clear()
         RUN_STATE.update({
-            "status": final_status,
-            "returnCode": 0 if failures == 0 else 1, "finishedAt": datetime.now(timezone.utc).isoformat(),
+            "status": final_status, "activeTaskIds": [], "completedTasks": checkpoint_completed,
+            "returnCode": None if stopped else (0 if failures == 0 else 1), "finishedAt": finished_at,
         })
     batch = _read_json(BATCHES_DIR / f"{batch_id}.json", {})
     if batch:
         batch.update({
-            "status": final_status,
-            "completedTasks": len(tasks),
-            "finishedAt": datetime.now(timezone.utc).isoformat(),
-            "updatedAt": datetime.now(timezone.utc).isoformat(),
+            "status": final_status, "completedTasks": checkpoint_completed,
+            "finishedAt": finished_at, "updatedAt": finished_at,
+            "durationSeconds": duration,
         })
         _save_batch(batch)
 
@@ -396,11 +546,14 @@ def _start_task_run(
     agent: str = "seeact", difficulty: str = "all", count: int | str = 1,
     resume: bool = True, classify: bool = True, task_id: str | None = None,
     task_ids: list[str] | None = None, models: dict[str, str] | None = None,
-    seed: str = "42",
+    seed: str = "42", workers: int = 2, resumed_from: str | None = None,
 ) -> dict:
     if agent not in {"seeact", "browser_use"}:
         raise ValueError("Unknown agent; choose seeact or browser_use")
     seed = str(seed).strip()[:80] or "42"
+    workers = int(workers)
+    if workers < 1 or workers > 4:
+        raise ValueError("Workers must be between 1 and 4")
     readiness = _run_readiness()
     harness = readiness["harnesses"][agent]
     selected_models = models or {
@@ -447,39 +600,80 @@ def _start_task_run(
         raise ValueError("No runnable tasks match this selection")
     batch_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:6]
     started_at = datetime.now(timezone.utc).isoformat()
+    cost_estimate = _estimate_run_cost(tasks, selected_models, readiness["openRouterPricing"])
     batch = {
         "batchId": batch_id,
         "agent": agent,
         "difficulty": difficulty,
         "requestedCount": len(tasks),
         "selectionSeed": seed,
+        "workers": workers,
+        "resumedFrom": resumed_from,
         "taskIds": [item["taskId"] for item in tasks],
         "tasks": [{"taskId": item["taskId"], "difficulty": item["difficulty"], "description": item["description"]} for item in tasks],
         "resume": resume,
         "classifyFailures": classify,
         "models": selected_models,
+        "costEstimate": cost_estimate,
         "status": "running",
         "completedTasks": 0,
         "totalTasks": len(tasks),
         "startedAt": started_at,
         "updatedAt": started_at,
         "finishedAt": None,
+        "durationSeconds": 0,
     }
     with RUN_LOCK:
-        if RUN_STATE["status"] == "running":
+        if RUN_STATE["status"] in {"running", "stopping"}:
             raise ValueError("A baseline run is already in progress")
+        STOP_EVENT.clear()
         _save_batch(batch)
         RUN_STATE.update({
             "status": "running", "batchId": batch_id, "taskId": tasks[0]["taskId"], "taskIds": [item["taskId"] for item in tasks], "agent": agent,
             "models": selected_models, "startedAt": started_at, "finishedAt": None,
             "returnCode": None, "completedTasks": 0, "totalTasks": len(tasks),
+            "activeTaskIds": [], "workers": workers,
             "output": [
-                f"Starting {agent} batch: {len(tasks)} task(s), difficulty={difficulty}, seed={seed}, resume={resume}, classify_failures={classify}",
+                f"Starting {agent} batch: {len(tasks)} task(s), difficulty={difficulty}, seed={seed}, resume={resume}, workers={workers}, classify_failures={classify}",
                 f"Models: agent={selected_models['agent']} · WebJudge={selected_models['judge']} · classifier={selected_models['classifier'] if classify else 'disabled'}",
+                (
+                    f"Recorded Agent + WebJudge cost estimate: ${cost_estimate['minimumUsd']:.4f}–${cost_estimate['maximumUsd']:.4f} USD"
+                    if cost_estimate else "Cost estimate unavailable because live model pricing could not be resolved."
+                ),
             ],
         })
-    Thread(target=_run_tasks_process, args=(tasks, agent, resume, classify, batch_id, selected_models), daemon=True).start()
+    Thread(target=_run_tasks_process, args=(tasks, agent, resume, classify, batch_id, selected_models, workers), daemon=True).start()
     return dict(RUN_STATE)
+
+
+def _stop_task_run() -> dict:
+    with RUN_LOCK:
+        if RUN_STATE["status"] != "running":
+            raise ValueError("No run is currently active")
+        STOP_EVENT.set()
+        RUN_STATE["status"] = "stopping"
+        processes = list(ACTIVE_PROCESSES.values())
+    _append_run_output("Stop requested; terminating active workers and preserving completed checkpoints…")
+    for process in processes:
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except OSError:
+            try:
+                process.terminate()
+            except OSError:
+                pass
+    return dict(RUN_STATE)
+
+
+def _resume_task_batch(batch_id: str, workers: int = 2) -> dict:
+    batch = _read_json(BATCHES_DIR / f"{Path(batch_id).name}.json", {})
+    if not batch or batch.get("batchId") != batch_id:
+        raise ValueError("Run batch not found")
+    return _start_task_run(
+        agent=batch.get("agent", "seeact"), task_ids=list(batch.get("taskIds", [])),
+        models=batch.get("models"), seed=str(batch.get("selectionSeed", "42")),
+        resume=True, classify=False, workers=workers, resumed_from=batch_id,
+    )
 
 
 def _past_runs() -> list[dict]:
@@ -565,11 +759,27 @@ def _past_batches(runs: list[dict]) -> list[dict]:
         batch = _read_json(path, {})
         if not isinstance(batch, dict) or not batch.get("batchId"):
             continue
+        batch_changed = False
+        if not batch.get("costEstimate") and batch.get("models") and batch.get("tasks"):
+            estimate = _estimate_run_cost(batch["tasks"], batch["models"], _openrouter_pricing(), retrospective=True)
+            if estimate:
+                batch["costEstimate"] = estimate
+                batch_changed = True
+        if batch.get("durationSeconds") is None and batch.get("finishedAt"):
+            batch["durationSeconds"] = _duration_seconds(batch.get("startedAt"), batch.get("finishedAt"))
+            batch_changed = True
+        if batch_changed:
+            _save_batch(batch)
+        if batch.get("status") in {"running", "stopping"}:
+            batch["durationSeconds"] = _duration_seconds(batch.get("startedAt"))
         prefix = "browser_use/" if batch.get("agent") == "browser_use" else ""
         run_ids = [prefix + task_id for task_id in batch.get("taskIds", [])]
         referenced.update(run_ids)
         available = [run_by_id[run_id] for run_id in run_ids if run_id in run_by_id]
         batch["runIds"] = run_ids
+        batch["orphaned"] = batch.get("status") in {"running", "stopping"} and not (
+            RUN_STATE.get("status") in {"running", "stopping"} and RUN_STATE.get("batchId") == batch.get("batchId")
+        )
         batch["availableTasks"] = len(available)
         batch["passedTasks"] = sum(run.get("passed") is True for run in available)
         batch["failedTasks"] = sum(run.get("passed") is False for run in available)
@@ -591,9 +801,11 @@ def _past_batches(runs: list[dict]) -> list[dict]:
             "passedTasks": sum(run_by_id[run_id].get("passed") is True for run_id in legacy_ids),
             "failedTasks": sum(run_by_id[run_id].get("passed") is False for run_id in legacy_ids),
             "classifiedFailures": sum(bool(run_by_id[run_id].get("classification")) for run_id in legacy_ids),
+            "costEstimate": _estimate_historical_runs_cost([run_by_id[run_id] for run_id in legacy_ids], _openrouter_pricing()),
             "startedAt": min(dates),
             "updatedAt": max(dates),
             "finishedAt": max(dates),
+            "durationSeconds": _duration_seconds(min(dates), max(dates)),
             "legacy": True,
         })
     return sorted(batches, key=lambda item: item.get("updatedAt", item.get("startedAt", "")), reverse=True)
@@ -1196,8 +1408,13 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 return
             if path == "/api/model-defaults":
                 models = {key: str(body[key]) for key in ("agent", "judge", "classifier")}
-                _save_model_defaults(models)
-                self._send_json(200, {"saved": True, "models": models})
+                classification_engine = str(body.get("classificationEngine", "pi_jev"))
+                pi_classifier_model = str(body.get("piClassifierModel", "gpt-5.6-sol"))
+                _save_model_defaults(models, classification_engine, pi_classifier_model)
+                self._send_json(200, {
+                    "saved": True, "models": models, "classificationEngine": classification_engine,
+                    "piClassifierModel": pi_classifier_model,
+                })
                 return
             if path == "/api/start-run":
                 self._send_json(202, _start_task_run(
@@ -1212,7 +1429,14 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                     task_ids=[str(item) for item in body["taskIds"]] if "taskIds" in body else None,
                     models={key: str(body["models"][key]) for key in ("agent", "judge", "classifier")} if "models" in body else None,
                     seed=str(body.get("seed", "42")),
+                    workers=int(body.get("workers", 2)),
                 ))
+                return
+            if path == "/api/stop-run":
+                self._send_json(202, _stop_task_run())
+                return
+            if path == "/api/resume-batch":
+                self._send_json(202, _resume_task_batch(str(body["batchId"]), int(body.get("workers", 2))))
                 return
             if path == "/api/classify-run":
                 run_id = str(body["runId"])
@@ -1224,9 +1448,14 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 from src.harness.failure_classifier import classify_failure
                 readiness = _run_readiness()
                 model = str(body.get("model") or _secret_value("FAILURE_CLASSIFIER_MODEL") or _secret_value("JUDGE_MODEL") or readiness["models"]["classifier"])
-                if model not in {item["id"] for item in readiness["modelChoices"]}:
+                engine = str(body.get("engine") or readiness["classificationEngine"])
+                if engine not in {item["id"] for item in readiness["classificationEngines"]}:
+                    raise ValueError("Unknown classification engine")
+                if engine == "pi" and model not in readiness["piClassifierModels"]:
+                    raise ValueError("Selected Codex model is not available through Pi")
+                if engine not in {"pi", "jev"} and model not in {item["id"] for item in readiness["modelChoices"]}:
                     raise ValueError("Selected classification model is not supported by the configured provider")
-                self._send_json(200, classify_failure(task_dir, model=model))
+                self._send_json(200, classify_failure(task_dir, model=model, engine=engine))
                 return
             self._send_json(404, {"error": "Not found"})
         except (ValueError, KeyError, TypeError, json.JSONDecodeError) as error:

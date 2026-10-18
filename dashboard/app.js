@@ -6,6 +6,7 @@ let runDataById = new Map();
 let batchRunIdsById = new Map();
 let activeStepOverlay = null;
 let runControlData = null;
+let analyticsData = {runs: [], batches: []};
 const FALLBACK_MODEL_CHOICES = [
   {id: 'openai/gpt-4o-mini', label: 'GPT-4o mini'},
   {id: 'openai/gpt-4.1-mini', label: 'GPT-4.1 mini'},
@@ -278,15 +279,43 @@ function selectedRunTasks() {
   });
 }
 
-function classificationCostForCount(count, model) {
+function formatDuration(seconds) {
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const remainder = total % 60;
+  return hours ? `${hours}h ${minutes}m ${remainder}s` : minutes ? `${minutes}m ${remainder}s` : `${remainder}s`;
+}
+
+function formatRecordedRunCost(estimate) {
+  if (!estimate || !Number.isFinite(Number(estimate.minimumUsd)) || !Number.isFinite(Number(estimate.maximumUsd))) return 'cost unavailable';
+  const maximum = Number(estimate.maximumUsd);
+  const digits = maximum < 0.01 ? 4 : 2;
+  return `$${Number(estimate.minimumUsd).toFixed(digits)}–$${maximum.toFixed(digits)} estimated`;
+}
+
+function formatClassificationCost(range) {
+  if (!range) return 'pricing unavailable';
+  if (range[0] === 0 && range[1] === 0) return 'No OpenRouter API charge';
+  const digits = range[1] < 0.01 ? 4 : 2;
+  return `$${range[0].toFixed(digits)}–$${range[1].toFixed(digits)}`;
+}
+
+function classificationCostForCount(count, model, engine = $('#classification-engine').value || 'pi_jev') {
   const readiness = runControlData?.readiness;
-  const price = readiness?.openRouterPricing?.models?.[model];
+  if (engine === 'pi') return [0, 0];
   const usage = readiness?.tokenEstimates?.classifier;
-  if (!price || !usage) return null;
-  return [
+  if (!usage) return null;
+  const jevRate = Number(readiness.jevInputPerMillion || 0.042) / 1_000_000;
+  const jev = [count * usage.input[0] * jevRate, count * usage.input[1] * jevRate];
+  if (engine === 'jev') return jev;
+  const price = readiness?.openRouterPricing?.models?.[model];
+  if (!price) return null;
+  const chat = [
     count * (usage.input[0] * price.promptPerToken + usage.output[0] * price.completionPerToken),
     count * (usage.input[1] * price.promptPerToken + usage.output[1] * price.completionPerToken),
   ];
+  return engine === 'pi_jev' ? [chat[0] + jev[0], chat[1] + jev[1]] : chat;
 }
 
 function refreshRunSelectionUI() {
@@ -329,6 +358,28 @@ function refreshRunSelectionUI() {
   configureModelSelect('#agent-model', models[agent]);
   configureModelSelect('#judge-model', models.judge);
   configureModelSelect('#classifier-model', models.classifier || models.judge);
+  const piModelSelect = $('#pi-classifier-model');
+  if (!piModelSelect.options.length) {
+    piModelSelect.innerHTML = (readiness.piClassifierModels || ['gpt-5.6-sol']).map(model => `<option value="${escapeHtml(model)}">openai-codex/${escapeHtml(model)}</option>`).join('');
+    piModelSelect.value = readiness.piClassifierModel || 'gpt-5.6-sol';
+  }
+  const engineSelect = $('#classification-engine');
+  if (!engineSelect.options.length) {
+    engineSelect.innerHTML = (readiness.classificationEngines || [
+      {id: 'pi', label: 'Pi coding-agent · Codex only (no JEV)', available: true},
+      {id: 'pi_jev', label: 'Pi coding-agent session + JEV 1.13', available: true},
+      {id: 'jev', label: 'TypeSafe JEV 1.13 · direct', available: true},
+      {id: 'llm', label: 'Direct chat-model classifier', available: true},
+    ]).map(engine => `<option value="${escapeHtml(engine.id)}" ${engine.available === false ? 'disabled' : ''}>${escapeHtml(engine.label)}${engine.available === false ? ' · unavailable' : ''}</option>`).join('');
+    engineSelect.value = readiness.classificationEngine || 'pi_jev';
+  }
+  const classificationEngine = engineSelect.value;
+  const piOnly = classificationEngine === 'pi';
+  $('#pi-classifier-model-row').hidden = !piOnly;
+  $('#classifier-model-row').hidden = piOnly;
+  $('#classifier-model').disabled = classificationEngine === 'jev';
+  $('#classifier-model-row').classList.toggle('disabled', classificationEngine === 'jev');
+  $('#classifier-model-label').textContent = classificationEngine === 'pi_jev' ? 'PI CODING AGENT MODEL' : classificationEngine === 'jev' ? 'JEV MODEL · FIXED' : 'CLASSIFIER CHAT MODEL';
 
   const pricing = readiness.openRouterPricing || {};
   const tokenEstimates = readiness.tokenEstimates || {};
@@ -347,17 +398,18 @@ function refreshRunSelectionUI() {
       return total;
     }, [0, 0]);
   };
-  const estimateClassifier = model => classificationCostForCount(tasks.length, model);
   const agentEstimate = estimateRole('agent', $('#agent-model').value);
   const judgeEstimate = estimateRole('judge', $('#judge-model').value);
-  const classifierEstimate = estimateClassifier($('#classifier-model').value);
+  const classificationModel = classificationEngine === 'pi' ? $('#pi-classifier-model').value : $('#classifier-model').value;
+  const classifierEstimate = classificationCostForCount(tasks.length, classificationModel, classificationEngine);
   const allPricesAvailable = agentEstimate && judgeEstimate && classifierEstimate;
   if (allPricesAvailable) {
     const runEstimate = [agentEstimate[0] + judgeEstimate[0], agentEstimate[1] + judgeEstimate[1]];
     $('#cost-estimate').textContent = tasks.length ? `$${runEstimate[0].toFixed(2)}–$${runEstimate[1].toFixed(2)}` : '$0.00';
     $('#cost-detail').textContent = `Agent (${ $('#agent-model').value }) $${agentEstimate[0].toFixed(2)}–$${agentEstimate[1].toFixed(2)} · WebJudge (${ $('#judge-model').value }) $${judgeEstimate[0].toFixed(2)}–$${judgeEstimate[1].toFixed(2)}`;
-    $('#classification-cost').textContent = tasks.length ? `$${classifierEstimate[0].toFixed(2)}–$${classifierEstimate[1].toFixed(2)}` : '$0.00';
-    $('#classification-cost-detail').textContent = `Separate maximum for ${tasks.length} task${tasks.length === 1 ? '' : 's'} using ${$('#classifier-model').value}; actual cost applies only to failed tasks you classify later.`;
+    $('#classification-cost').textContent = tasks.length ? formatClassificationCost(classifierEstimate) : '$0.00';
+    const pipelineLabel = classificationEngine === 'pi' ? `Pi session (openai-codex/${classificationModel}) · no JEV or OpenRouter call` : classificationEngine === 'pi_jev' ? `Pi session (${classificationModel}) + ${readiness.jevModel || 'typesafe/jev-1.13'}` : classificationEngine === 'jev' ? (readiness.jevModel || 'typesafe/jev-1.13') : classificationModel;
+    $('#classification-cost-detail').textContent = `Separate maximum for ${tasks.length} task${tasks.length === 1 ? '' : 's'} using ${pipelineLabel}; actual cost applies only to failed tasks you classify later.`;
   } else {
     $('#cost-estimate').textContent = 'Pricing unavailable';
     $('#classification-cost').textContent = 'Pricing unavailable';
@@ -365,17 +417,23 @@ function refreshRunSelectionUI() {
     $('#classification-cost-detail').textContent = 'Classification is never included in the run cost.';
   }
   $('#start-run').textContent = `Run ${tasks.length} task${tasks.length === 1 ? '' : 's'} with ${agentLabel}`;
-  $('#start-run').disabled = !harness.ready || !tasks.length || state.status === 'running';
+  $('#start-run').disabled = !harness.ready || !tasks.length || ['running', 'stopping'].includes(state.status);
 }
 
 function updateLiveRun(state) {
   const badge = $('#run-state');
   badge.textContent = state.status === 'completed' ? 'RUN SAVED' : state.status.toUpperCase();
   badge.className = state.status;
+  const activeTasks = state.activeTaskIds || [];
   $('#live-task').textContent = state.totalTasks > 1
-    ? `${state.completedTasks || 0}/${state.totalTasks} complete · ${state.taskId || 'preparing'}`
+    ? `${state.completedTasks || 0}/${state.totalTasks} complete · ${activeTasks.length ? `${activeTasks.length} active: ${activeTasks.join(', ')}` : state.taskId || 'preparing'}`
     : state.taskId || 'No active task';
-  $('#live-time').textContent = state.startedAt ? new Date(state.startedAt).toLocaleTimeString() : '—';
+  const stopButton = $('#stop-run');
+  stopButton.hidden = !['running', 'stopping'].includes(state.status);
+  stopButton.disabled = state.status === 'stopping';
+  stopButton.textContent = state.status === 'stopping' ? 'STOPPING WORKERS…' : 'STOP RUN · SAVE CHECKPOINTS';
+  const elapsedSeconds = state.startedAt ? (new Date(state.finishedAt || Date.now()).getTime() - new Date(state.startedAt).getTime()) / 1000 : 0;
+  $('#live-time').textContent = state.startedAt ? `started ${new Date(state.startedAt).toLocaleTimeString()} · ${formatDuration(elapsedSeconds)} elapsed` : '—';
   const output = $('#run-output');
   const nextOutput = state.output?.length ? state.output.join('\n') : 'Waiting for a baseline run…';
   if (output.textContent !== nextOutput) {
@@ -386,7 +444,7 @@ function updateLiveRun(state) {
   }
   if (runControlData) {
     runControlData.state = state;
-    refreshRunSelectionUI();
+    $('#start-run').disabled = ['running', 'stopping'].includes(state.status) || !selectedRunTasks().length;
   }
 }
 
@@ -396,7 +454,7 @@ async function refreshRunStatus() {
     const response = await fetch('/api/run-status', {cache: 'no-store'});
     const state = await response.json();
     updateLiveRun(state);
-    const justFinished = ['completed', 'failed'].includes(state.status) && state.status !== lastRunStatus;
+    const justFinished = ['completed', 'failed', 'stopped'].includes(state.status) && state.status !== lastRunStatus;
     lastRunStatus = state.status;
     if (justFinished) {
       await loadPastRuns();
@@ -406,22 +464,45 @@ async function refreshRunStatus() {
 }
 
 $('#past-runs').addEventListener('click', async event => {
+  const resumeBatch = event.target.closest('.resume-batch');
+  if (resumeBatch) {
+    if (!confirm(`Resume batch ${resumeBatch.dataset.batchId} from its saved checkpoints with ${$('#run-workers').value} workers?`)) return;
+    resumeBatch.disabled = true;
+    resumeBatch.textContent = 'RESUMING…';
+    try {
+      const response = await fetch('/api/resume-batch', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({batchId: resumeBatch.dataset.batchId, workers: Number($('#run-workers').value)}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not resume batch');
+      updateLiveRun(data);
+    } catch (error) {
+      resumeBatch.disabled = false;
+      resumeBatch.textContent = 'RESUME FROM CHECKPOINT';
+      alert(error.message);
+    }
+    return;
+  }
   const classifyBatch = event.target.closest('.classify-batch');
   if (classifyBatch) {
     const runIds = batchRunIdsById.get(classifyBatch.dataset.batchId) || [];
-    const failedRuns = runIds.map(id => runDataById.get(id)).filter(run => run?.passed === false && !run.classification);
+    const replaceExisting = classifyBatch.dataset.reclassify === 'true';
+    const failedRuns = runIds.map(id => runDataById.get(id)).filter(run => run?.passed === false && (replaceExisting || !run.classification));
     if (!failedRuns.length) return;
-    const model = $('#classifier-model').value;
-    const cost = classificationCostForCount(failedRuns.length, model);
-    const costText = cost ? `$${cost[0].toFixed(2)}–$${cost[1].toFixed(2)}` : 'pricing unavailable';
-    if (!confirm(`Classify ${failedRuns.length} failed task${failedRuns.length === 1 ? '' : 's'} with ${model}?\n\nEstimated classification cost: ${costText}`)) return;
+    const engine = $('#classification-engine').value;
+    const model = engine === 'pi' ? $('#pi-classifier-model').value : $('#classifier-model').value;
+    const engineLabel = $('#classification-engine option:checked').textContent;
+    const cost = classificationCostForCount(failedRuns.length, model, engine);
+    const costText = formatClassificationCost(cost);
+    if (!confirm(`Classify ${failedRuns.length} failed task${failedRuns.length === 1 ? '' : 's'} with ${engineLabel}?\n\nEstimated classification cost: ${costText}`)) return;
     classifyBatch.disabled = true;
     try {
       for (let index = 0; index < failedRuns.length; index += 1) {
         classifyBatch.textContent = `CLASSIFYING ${index + 1}/${failedRuns.length}…`;
         const response = await fetch('/api/classify-run', {
           method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({runId: failedRuns[index].taskId, model}),
+          body: JSON.stringify({runId: failedRuns[index].taskId, model, engine}),
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || `Classification failed for ${failedRuns[index].taskId}`);
@@ -440,7 +521,11 @@ $('#past-runs').addEventListener('click', async event => {
     classify.textContent = 'CLASSIFYING…';
     fetch('/api/classify-run', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({runId: classify.dataset.runId, model: $('#classifier-model').value})
+      body: JSON.stringify({
+        runId: classify.dataset.runId,
+        engine: $('#classification-engine').value,
+        model: $('#classification-engine').value === 'pi' ? $('#pi-classifier-model').value : $('#classifier-model').value,
+      })
     }).then(async response => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Classification failed');
@@ -504,7 +589,7 @@ async function loadPastRuns() {
       const actions = run.actions.map(action => `<li>${escapeHtml(action)}</li>`).join('');
       const classification = run.classification;
       const classificationMarkup = classification
-        ? `<section class="classification-card"><div><span>LLM FAILURE CLASSIFICATION</span><strong>${escapeHtml(classification.failure_type)}</strong><em>${Math.round(Number(classification.confidence || 0) * 100)}% confidence · ${escapeHtml(recorded(classification.classifier_model, 'model not recorded'))}</em></div><p>${escapeHtml(classification.summary || 'No summary returned.')}</p><ul>${(classification.evidence || []).map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul><p><b>RECOMMENDED RESPONSE</b>${escapeHtml(classification.recommended_action || 'Review manually.')}</p></section>`
+        ? `<section class="classification-card"><div><span>LLM FAILURE CLASSIFICATION</span><strong>${escapeHtml(classification.failure_type)}</strong><em>${Math.round(Number(classification.confidence || 0) * 100)}% confidence · ${escapeHtml(classification.classifier || 'classifier not recorded')}${classification.classifier_model ? ` · ${escapeHtml(classification.classifier_model)}` : ''}</em></div><p>${escapeHtml(classification.summary || 'No summary returned.')}</p><ul>${(classification.evidence || []).map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul><p><b>RECOMMENDED RESPONSE</b>${escapeHtml(classification.recommended_action || 'Review manually.')}</p></section>`
         : run.passed === false ? `<button class="classify-run" data-run-id="${escapeHtml(run.taskId)}" type="button">CLASSIFY FAILURE WITH LLM</button>` : '';
       return `<details class="run-card" id="${escapeHtml(run.taskId)}"><summary><span class="outcome ${outcome[1]}">${outcome[0]}</span><span class="run-title"><b>${escapeHtml(String(run.difficulty || 'unknown').toUpperCase())}</b> · ${escapeHtml(run.task || run.taskId)}</span><span class="run-stats">${run.steps} STEPS · ${new Date(run.updatedAt).toLocaleString()}</span><span class="review-run">INSPECT TASK <b>+</b></span></summary><div class="run-details">
         <div class="run-review-header"><div><span>FINISHED RUN</span><h3>${escapeHtml(run.task || run.taskId)}</h3><p class="run-id">${escapeHtml(run.taskId)}</p></div><div class="run-badges"><span class="outcome ${outcome[1]}">WEBJUDGE ${outcome[0]}</span><span class="outcome ${agentState[1]}">${agentState[0]}</span></div></div>
@@ -518,19 +603,28 @@ async function loadPastRuns() {
     batchRunIdsById = new Map(batches.map(batch => [batch.batchId, batch.runIds || []]));
     $('#past-runs').innerHTML = batches.length ? batches.map(batch => {
       const batchRuns = (batch.runIds || []).map(id => runMap.get(id)).filter(Boolean);
-      const statusTone = batch.status === 'failed' ? 'fail' : batch.status === 'running' ? 'pending' : 'pass';
+      const statusTone = batch.status === 'failed' ? 'fail' : ['running', 'stopping', 'stopped'].includes(batch.status) ? 'pending' : 'pass';
+      const displayStatus = batch.orphaned ? 'INTERRUPTED' : String(batch.status || 'unknown').toUpperCase();
       const label = batch.legacy ? 'Earlier individual runs' : `${batch.agent === 'browser_use' ? 'Browser Use' : batch.agent === 'mixed' ? 'Mixed harnesses' : 'SeeAct'} · ${batch.difficulty || 'all'}`;
-      const batchModels = `${batch.selectionSeed ? ` · Seed: ${batch.selectionSeed}` : ''}${batch.models ? ` · Agent: ${batch.models.agent} · Judge: ${batch.models.judge}` : ''}`;
+      const batchModels = `${batch.selectionSeed ? ` · Seed: ${batch.selectionSeed}` : ''}${batch.workers ? ` · Workers: ${batch.workers}` : ''}${batch.models ? ` · Agent: ${batch.models.agent} · Judge: ${batch.models.judge}` : ''}`;
+      const batchCost = formatRecordedRunCost(batch.costEstimate);
+      const batchDuration = formatDuration(batch.durationSeconds);
       const unclassifiedFailures = batchRuns.filter(run => run.passed === false && !run.classification);
-      const classifierModel = $('#classifier-model').value;
-      const classifierCost = classificationCostForCount(unclassifiedFailures.length, classifierModel);
-      const classifierCostText = classifierCost ? `$${classifierCost[0].toFixed(2)}–$${classifierCost[1].toFixed(2)}` : 'pricing unavailable';
+      const checkpointIncomplete = batchRuns.length < (batch.totalTasks || batchRuns.length) || batchRuns.some(run => !String(run.reasoning || '').trim());
+      const canResume = !batch.legacy && (batch.orphaned || !['running', 'stopping'].includes(batch.status)) && (checkpointIncomplete || batch.orphaned || ['stopped', 'failed'].includes(batch.status));
+      const resumeTool = canResume ? `<div class="batch-classification checkpoint"><div><span>RESUMABLE CHECKPOINT</span><strong>Continue missing tasks or WebJudge reasoning</strong><small>Completed task checkpoints will not run again.</small></div><button class="resume-batch" data-batch-id="${escapeHtml(batch.batchId)}" type="button">RESUME FROM CHECKPOINT</button></div>` : '';
+      const classificationEngine = $('#classification-engine').value;
+      const classifierModel = classificationEngine === 'pi' ? $('#pi-classifier-model').value : $('#classifier-model').value;
+      const classificationEngineLabel = $('#classification-engine option:checked').textContent;
+      const classifierCost = classificationCostForCount(unclassifiedFailures.length, classifierModel, classificationEngine);
+      const classifierCostText = formatClassificationCost(classifierCost);
       const classificationTool = unclassifiedFailures.length
-        ? `<div class="batch-classification"><div><span>SEPARATE CLASSIFICATION STEP</span><strong>${unclassifiedFailures.length} failed task${unclassifiedFailures.length === 1 ? '' : 's'} ready</strong><small>${escapeHtml(classifierModel)} · estimated ${classifierCostText}</small></div><button class="classify-batch" data-batch-id="${escapeHtml(batch.batchId)}" type="button">CLASSIFY FAILED TASKS</button></div>`
-        : batch.failedTasks ? '<div class="batch-classification complete"><div><span>CLASSIFICATION</span><strong>All failed tasks classified</strong></div></div>' : '';
-      return `<details class="batch-card"><summary><span class="batch-icon">${batch.totalTasks || batchRuns.length}</span><span><strong>${escapeHtml(label)}</strong><small>${new Date(batch.startedAt).toLocaleString()} · ${batch.completedTasks || 0}/${batch.totalTasks || batchRuns.length} complete${escapeHtml(batchModels)}</small></span><span class="batch-results">${batch.passedTasks || 0} PASS · ${batch.failedTasks || 0} FAIL · ${batch.classifiedFailures || 0} CLASSIFIED</span><span class="outcome ${statusTone}">${escapeHtml(String(batch.status || 'unknown').toUpperCase())}</span></summary><div class="batch-task-list">${classificationTool}${batchRuns.map(taskCard).join('') || '<div class="empty-runs">Task artifacts will appear here as this batch runs.</div>'}</div></details>`;
+        ? `<div class="batch-classification"><div><span>SEPARATE CLASSIFICATION STEP</span><strong>${unclassifiedFailures.length} failed task${unclassifiedFailures.length === 1 ? '' : 's'} ready</strong><small>${escapeHtml(classificationEngineLabel)} · estimated ${classifierCostText}</small></div><button class="classify-batch" data-batch-id="${escapeHtml(batch.batchId)}" type="button">CLASSIFY FAILED TASKS</button></div>`
+        : batch.failedTasks ? `<div class="batch-classification complete"><div><span>CLASSIFICATION</span><strong>All failed tasks classified</strong><small>Use the selected pipeline to replace existing classifications.</small></div><button class="classify-batch" data-batch-id="${escapeHtml(batch.batchId)}" data-reclassify="true" type="button">RECLASSIFY FAILED TASKS</button></div>` : '';
+      return `<details class="batch-card"><summary><span class="batch-icon">${batch.totalTasks || batchRuns.length}</span><span><strong>${escapeHtml(label)}</strong><small>${new Date(batch.startedAt).toLocaleString()} · ${batch.completedTasks || 0}/${batch.totalTasks || batchRuns.length} complete · TIME: ${escapeHtml(batchDuration)} · RUN COST: ${escapeHtml(batchCost)}${batch.costEstimate?.retrospective ? ' (retrospective)' : ''}${escapeHtml(batchModels)}</small></span><span class="batch-results">${batch.passedTasks || 0} PASS · ${batch.failedTasks || 0} FAIL · ${batch.classifiedFailures || 0} CLASSIFIED</span><span class="outcome ${statusTone}">${escapeHtml(displayStatus)}</span></summary><div class="batch-task-list">${resumeTool}${classificationTool}${batchRuns.map(taskCard).join('') || '<div class="empty-runs">Task artifacts will appear here as this batch runs.</div>'}</div></details>`;
     }).join('') : '<div class="empty-runs"><strong>No past runs yet.</strong><p>Your first batch will appear here.</p></div>';
-    const requestedRun = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+    const requestedRunId = location.hash ? decodeURIComponent(location.hash.slice(1)) : '';
+    const requestedRun = requestedRunId ? document.getElementById(requestedRunId) : null;
     if (requestedRun) {
       requestedRun.closest('.batch-card').open = true;
       requestedRun.open = true;
@@ -538,6 +632,102 @@ async function loadPastRuns() {
     }
   } catch (error) {
     $('#past-runs').innerHTML = `<div class="error-state">Could not load past runs: ${escapeHtml(error.message)}</div>`;
+  }
+}
+
+function analyticsClassification(run) {
+  if (run.classification?.failure_type) return run.classification.failure_type;
+  return run.passed === false ? 'Unclassified' : 'Not applicable';
+}
+
+function populateAnalyticsFilter(selector, values, allLabel) {
+  const select = $(selector);
+  const previous = select.value;
+  select.innerHTML = `<option value="all">${escapeHtml(allLabel)}</option>${values.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('')}`;
+  if ([...select.options].some(option => option.value === previous)) select.value = previous;
+}
+
+function renderAnalytics() {
+  const model = $('#analytics-model').value;
+  const harness = $('#analytics-harness').value;
+  const batchId = $('#analytics-batch').value;
+  const classification = $('#analytics-classification').value;
+  const selectedBatch = batchId === 'all' ? null : analyticsData.batches.find(batch => batch.batchId === batchId);
+  const selectedRunIds = selectedBatch ? new Set(selectedBatch.runIds || []) : null;
+  const runMatches = run => {
+    const runHarness = String(run.agent || 'unknown');
+    return (!selectedRunIds || selectedRunIds.has(run.taskId))
+      && (model === 'all' || run.model === model)
+      && (harness === 'all' || runHarness === harness)
+      && (classification === 'all' || analyticsClassification(run) === classification);
+  };
+  const filtered = analyticsData.runs.filter(runMatches);
+  const passed = filtered.filter(run => run.passed === true).length;
+  const failed = filtered.filter(run => run.passed === false).length;
+  const pending = filtered.length - passed - failed;
+  $('#analytics-total').textContent = filtered.length;
+  $('#analytics-passed').textContent = passed;
+  $('#analytics-failed').textContent = failed;
+  $('#analytics-pending').textContent = pending;
+  $('#analytics-rate').textContent = passed + failed ? `${Math.round(passed / (passed + failed) * 100)}%` : '—';
+
+  const runMap = new Map(analyticsData.runs.map(run => [run.taskId, run]));
+  const batchRows = analyticsData.batches.filter(batch => batchId === 'all' || batch.batchId === batchId).map(batch => {
+    const runs = (batch.runIds || []).map(id => runMap.get(id)).filter(run => run && runMatches(run));
+    if (!runs.length) return '';
+    const batchPassed = runs.filter(run => run.passed === true).length;
+    const batchFailed = runs.filter(run => run.passed === false).length;
+    const batchPending = runs.length - batchPassed - batchFailed;
+    const percent = value => `${value / runs.length * 100}%`;
+    const harnessLabel = batch.agent === 'browser_use' ? 'Browser Use' : batch.agent === 'seeact' ? 'SeeAct' : 'Mixed';
+    const models = [...new Set(runs.map(run => run.model).filter(Boolean))].join(', ') || 'Model not recorded';
+    const batchCost = formatRecordedRunCost(batch.costEstimate);
+    const batchDuration = formatDuration(batch.durationSeconds);
+    return `<article class="analytics-batch-row">
+      <div class="analytics-batch-meta"><strong>${escapeHtml(harnessLabel)} · ${escapeHtml(batch.difficulty || 'mixed')}</strong><small>${new Date(batch.startedAt).toLocaleString()} · ${escapeHtml(models)} · ${runs.length} filtered task${runs.length === 1 ? '' : 's'} · TIME: ${escapeHtml(batchDuration)} · RUN COST: ${escapeHtml(batchCost)}${batch.costEstimate?.retrospective ? ' (retrospective)' : ''}</small></div>
+      <div class="outcome-bar" aria-label="${batchPassed} successful, ${batchFailed} failed, ${batchPending} pending"><i class="pass" style="width:${percent(batchPassed)}"></i><i class="fail" style="width:${percent(batchFailed)}"></i><i class="pending" style="width:${percent(batchPending)}"></i></div>
+      <div class="outcome-legend"><span class="pass">${batchPassed} SUCCESS</span><span class="fail">${batchFailed} FAIL</span><span>${batchPending} PENDING</span></div>
+    </article>`;
+  }).join('');
+  $('#analytics-batches').innerHTML = batchRows || '<div class="analytics-empty">No run batches match these filters.</div>';
+
+  const causes = failed ? filtered.filter(run => run.passed === false).reduce((counts, run) => {
+    const cause = analyticsClassification(run);
+    counts[cause] = (counts[cause] || 0) + 1;
+    return counts;
+  }, {}) : {};
+  const causeOrder = ['Environment', 'Reasoning', 'Grounding', 'Task/Judge', 'Unclassified'];
+  $('#analytics-failures').innerHTML = causeOrder.filter(cause => causes[cause]).map(cause => {
+    const count = causes[cause];
+    return `<div class="failure-bar"><div><strong>${escapeHtml(cause)}</strong><span>${count}</span></div><i><b style="width:${count / failed * 100}%"></b></i></div>`;
+  }).join('') || '<div class="analytics-empty">No classified failures match these filters.</div>';
+
+  $('#analytics-tasks').innerHTML = filtered.length ? `<div class="analytics-task-head"><span>OUTCOME</span><span>TASK</span><span>HARNESS / MODEL</span><span>CLASSIFICATION</span></div>${filtered.map(run => {
+    const outcome = run.passed === true ? ['PASS', 'pass'] : run.passed === false ? ['FAIL', 'fail'] : ['PENDING', 'pending'];
+    return `<a class="analytics-task-row" href="/?view=runs#${encodeURIComponent(run.taskId)}"><span class="outcome ${outcome[1]}">${outcome[0]}</span><span><strong>${escapeHtml(run.task || run.taskId)}</strong><small>${escapeHtml(String(run.difficulty || 'unknown').toUpperCase())} · ${escapeHtml(run.taskId)}</small></span><span><strong>${escapeHtml(run.agent || 'unknown')}</strong><small>${escapeHtml(run.model || 'model not recorded')}</small></span><span>${escapeHtml(analyticsClassification(run))}</span></a>`;
+  }).join('')}` : '<div class="analytics-empty">No task results match these filters.</div>';
+}
+
+async function loadAnalytics() {
+  try {
+    const response = await fetch('/api/runs', {cache: 'no-store'});
+    if (!response.ok) throw new Error(`Server returned ${response.status}`);
+    analyticsData = await response.json();
+    populateAnalyticsFilter('#analytics-model', [...new Set(analyticsData.runs.map(run => run.model).filter(Boolean))].sort(), 'All models');
+    populateAnalyticsFilter('#analytics-harness', [...new Set(analyticsData.runs.map(run => String(run.agent || 'unknown')))].sort(), 'All harnesses');
+    const batchSelect = $('#analytics-batch');
+    const previousBatch = batchSelect.value;
+    batchSelect.innerHTML = '<option value="all">All run batches</option>' + analyticsData.batches.map(batch => {
+      const harnessLabel = batch.agent === 'browser_use' ? 'Browser Use' : batch.agent === 'seeact' ? 'SeeAct' : 'Mixed';
+      const started = batch.startedAt ? new Date(batch.startedAt).toLocaleString() : 'date unavailable';
+      const count = (batch.runIds || []).length;
+      return `<option value="${escapeHtml(batch.batchId)}">${escapeHtml(harnessLabel)} · ${escapeHtml(started)} · ${count} task${count === 1 ? '' : 's'} · ${escapeHtml(batch.batchId)}</option>`;
+    }).join('');
+    if ([...batchSelect.options].some(option => option.value === previousBatch)) batchSelect.value = previousBatch;
+    populateAnalyticsFilter('#analytics-classification', [...new Set(analyticsData.runs.map(analyticsClassification).filter(value => value !== 'Not applicable'))].sort(), 'All classifications');
+    renderAnalytics();
+  } catch (error) {
+    $('#analytics-batches').innerHTML = `<div class="error-state">Could not load run visualization: ${escapeHtml(error.message)}</div>`;
   }
 }
 
@@ -674,8 +864,9 @@ $('#start-run').addEventListener('click', async () => {
   const tasks = selectedRunTasks();
   const agentLabel = agent === 'browser_use' ? 'Browser Use' : 'SeeAct';
   const cost = $('#cost-estimate').textContent;
+  const costBreakdown = $('#cost-detail').textContent;
   const groups = $('#selection-summary').textContent;
-  if (!tasks.length || !confirm(`Run ${groups} with ${agentLabel}?\n\nAgent + WebJudge: ${cost}\nFailure classification is separate and will not run now.`)) return;
+  if (!tasks.length || !confirm(`Run ${groups} with ${agentLabel}?\n\nEstimated Agent + WebJudge cost: ${cost}\n${costBreakdown}\n\nThis estimate will be recorded with the run batch. Failure classification is separate and will not run now.`)) return;
   $('#start-run').disabled = true;
   try {
     const response = await fetch('/api/start-run', {
@@ -690,6 +881,7 @@ $('#start-run').addEventListener('click', async () => {
           classifier: $('#classifier-model').value,
         },
         resume: $('#run-resume').checked,
+        workers: Number($('#run-workers').value),
         classify: false,
       })
     });
@@ -699,10 +891,24 @@ $('#start-run').addEventListener('click', async () => {
   } catch (error) { alert(error.message); }
 });
 
-['#run-agent', '#run-resume'].forEach(selector => {
+$('#stop-run').addEventListener('click', async event => {
+  if (!confirm('Stop all active workers? Completed task and WebJudge checkpoints will be preserved.')) return;
+  event.currentTarget.disabled = true;
+  try {
+    const response = await fetch('/api/stop-run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Could not stop run');
+    updateLiveRun(data);
+  } catch (error) {
+    event.currentTarget.disabled = false;
+    alert(error.message);
+  }
+});
+
+['#run-agent', '#run-resume', '#run-workers'].forEach(selector => {
   $(selector).addEventListener('change', refreshRunSelectionUI);
 });
-document.querySelectorAll('#agent-model, #judge-model, #classifier-model').forEach(control => {
+document.querySelectorAll('#agent-model, #judge-model, #classifier-model, #pi-classifier-model, #classification-engine').forEach(control => {
   control.addEventListener('change', refreshRunSelectionUI);
 });
 
@@ -716,6 +922,8 @@ $('#save-model-defaults').addEventListener('click', async event => {
         agent: $('#agent-model').value,
         judge: $('#judge-model').value,
         classifier: $('#classifier-model').value,
+        classificationEngine: $('#classification-engine').value,
+        piClassifierModel: $('#pi-classifier-model').value,
       }),
     });
     const data = await response.json();
@@ -763,15 +971,27 @@ $('#collapse-runs').addEventListener('click', () => {
   document.querySelectorAll('#past-runs .batch-card, #past-runs .run-card').forEach(details => { details.open = false; });
 });
 
-let currentView = new URLSearchParams(location.search).get('view') === 'runs' ? 'runs' : 'overview';
+['#analytics-model', '#analytics-harness', '#analytics-batch', '#analytics-classification'].forEach(selector => {
+  $(selector).addEventListener('change', renderAnalytics);
+});
+$('#analytics-reset').addEventListener('click', () => {
+  ['#analytics-model', '#analytics-harness', '#analytics-batch', '#analytics-classification'].forEach(selector => { $(selector).value = 'all'; });
+  renderAnalytics();
+});
+
+const requestedView = new URLSearchParams(location.search).get('view');
+let currentView = ['runs', 'analytics'].includes(requestedView) ? requestedView : 'overview';
 function setView(view, updateHistory = true) {
-  currentView = view === 'runs' ? 'runs' : 'overview';
+  currentView = ['runs', 'analytics'].includes(view) ? view : 'overview';
   document.body.classList.toggle('runs-mode', currentView === 'runs');
+  document.body.classList.toggle('analytics-mode', currentView === 'analytics');
   document.body.classList.toggle('overview-mode', currentView === 'overview');
-  if (updateHistory) history.pushState({view: currentView}, '', currentView === 'runs' ? '/?view=runs' : '/');
+  if (updateHistory) history.pushState({view: currentView}, '', currentView === 'overview' ? '/' : `/?view=${currentView}`);
   if (currentView === 'runs') {
     loadPastRuns();
     refreshRunStatus();
+  } else if (currentView === 'analytics') {
+    loadAnalytics();
   }
   window.scrollTo({top: 0, behavior: 'smooth'});
 }
@@ -780,13 +1000,12 @@ document.querySelectorAll('[data-view]').forEach(link => link.addEventListener('
   event.preventDefault();
   setView(link.dataset.view);
 }));
-window.addEventListener('popstate', () => setView(new URLSearchParams(location.search).get('view') === 'runs' ? 'runs' : 'overview', false));
+window.addEventListener('popstate', () => setView(new URLSearchParams(location.search).get('view') || 'overview', false));
 restoreTaskDefault();
 setView(currentView, false);
 $('#refresh').addEventListener('click', loadStatus);
 loadStatus();
 setInterval(loadStatus, 30 * 60 * 1000);
-setInterval(() => { if (currentView === 'runs') refreshRunStatus(); }, 1500);
-setInterval(() => {
-  if (currentView === 'runs' && runControlData?.state?.status === 'running') loadPastRuns();
-}, 4000);
+// Poll only the lightweight live state. Past-run cards refresh once when a run
+// finishes, so expanded inspectors and scroll position are no longer replaced.
+setInterval(() => { if (currentView === 'runs') refreshRunStatus(); }, 2000);

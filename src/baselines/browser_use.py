@@ -9,6 +9,7 @@ from src.harness.config import (
     BROWSER_USE_HEADLESS,
     BROWSER_USE_MODEL,
     MAX_STEPS,
+    MODEL_TEMPERATURE,
     OPENROUTER_API_KEY,
     RESULTS_DIR,
     SCREENSHOT_HEIGHT,
@@ -53,7 +54,7 @@ async def run_browser_use_task(
     llm = ChatOpenRouter(
         model=model,
         api_key=OPENROUTER_API_KEY,
-        temperature=0.0,
+        temperature=MODEL_TEMPERATURE,
         seed=0,
         max_retries=3,
     )
@@ -102,7 +103,7 @@ async def run_browser_use_task(
         run_config={
             "max_steps": max_steps,
             "headless": headless,
-            "temperature": 0.0,
+            "temperature": MODEL_TEMPERATURE,
             "max_actions_per_step": 1,
             "provider": "openrouter",
         },

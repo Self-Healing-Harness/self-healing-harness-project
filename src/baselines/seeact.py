@@ -17,6 +17,7 @@ import openai
 from src.baselines.seeact_adapter import build_step, format_action, save_result
 from src.harness.config import (
     MAX_STEPS,
+    MODEL_TEMPERATURE,
     OPENAI_API_KEY,
     OPENAI_BASE_URL,
     RESULTS_DIR,
@@ -31,7 +32,7 @@ from src.harness.config import (
 class OpenAICompatibleSeeActEngine:
     """Minimal SeeAct engine bridge supporting OpenAI and OpenRouter endpoints."""
 
-    def __init__(self, model: str, temperature: float = 0.0):
+    def __init__(self, model: str, temperature: float = MODEL_TEMPERATURE):
         options: dict[str, Any] = {"api_key": OPENAI_API_KEY}
         if OPENAI_BASE_URL:
             options["base_url"] = OPENAI_BASE_URL
@@ -149,9 +150,9 @@ async def run_seeact_task(
         headless=headless,
         viewport={"width": SCREENSHOT_WIDTH, "height": SCREENSHOT_HEIGHT},
         model=constructor_model,
-        temperature=0.0,
+        temperature=MODEL_TEMPERATURE,
     )
-    agent.engine = OpenAICompatibleSeeActEngine(model=model, temperature=0.0)
+    agent.engine = OpenAICompatibleSeeActEngine(model=model, temperature=MODEL_TEMPERATURE)
 
     try:
         await agent.start(headless=headless, website=start_url)
@@ -213,6 +214,6 @@ async def run_seeact_task(
         task_dir, task_id, task_description, start_url, steps,
         status=status, model=model, grounding_strategy=grounding_strategy, error=run_error,
         model_calls=agent.engine.calls if agent is not None else [],
-        run_config={"max_steps": max_steps, "headless": headless, "temperature": 0.0},
+        run_config={"max_steps": max_steps, "headless": headless, "temperature": MODEL_TEMPERATURE},
     )
     return {"task_id": task_id, "task": task_description, "steps": steps, "status": status, "result": result}

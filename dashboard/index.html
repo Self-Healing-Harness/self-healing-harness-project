@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Live progress dashboard for the Self-Healing Harness project">
   <title>Self-Healing Harness · Project Console</title>
-  <link rel="stylesheet" href="styles.css?v=20261013-seeded-pilot">
+  <link rel="stylesheet" href="styles.css?v=20261017-workers">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -17,11 +17,51 @@
     <nav class="dashboard-nav" aria-label="Dashboard views">
       <a href="/" data-view="overview" class="nav-overview">Overview</a>
       <a href="/?view=runs" data-view="runs" class="nav-runs">Runs</a>
+      <a href="/?view=analytics" data-view="analytics" class="nav-analytics">Visualization</a>
     </nav>
     <div class="live-state"><span class="pulse"></span> LIVE <span id="updated">connecting…</span></div>
   </header>
 
   <main id="top">
+    <section class="analytics-view" aria-labelledby="analytics-title">
+      <div class="runs-heading analytics-heading">
+        <div><p class="eyebrow">EXPERIMENT RESULTS</p><h1 id="analytics-title">Run<br><em>visualization.</em></h1></div>
+        <a href="/?view=runs" data-view="runs" class="back-link">Open run inspector →</a>
+      </div>
+
+      <section class="analytics-filters" aria-label="Visualization filters">
+        <label>MODEL<select id="analytics-model"><option value="all">All models</option></select></label>
+        <label>HARNESS<select id="analytics-harness"><option value="all">All harnesses</option></select></label>
+        <label>RUN BATCH<select id="analytics-batch"><option value="all">All run batches</option></select></label>
+        <label>FAILURE CLASSIFICATION<select id="analytics-classification"><option value="all">All classifications</option></select></label>
+        <button id="analytics-reset" type="button">RESET FILTERS</button>
+      </section>
+
+      <section class="analytics-metrics" aria-label="Filtered run totals">
+        <article><span>TASKS</span><strong id="analytics-total">—</strong></article>
+        <article class="pass"><span>SUCCESSFUL</span><strong id="analytics-passed">—</strong></article>
+        <article class="fail"><span>FAILED</span><strong id="analytics-failed">—</strong></article>
+        <article><span>NOT EVALUATED</span><strong id="analytics-pending">—</strong></article>
+        <article><span>PASS RATE</span><strong id="analytics-rate">—</strong></article>
+      </section>
+
+      <div class="analytics-grid">
+        <section class="analytics-panel">
+          <div class="analytics-panel-title"><span>01</span><div><h2>Outcomes by run batch</h2><p>Successful, failed, and pending tasks for every launch</p></div></div>
+          <div id="analytics-batches" class="analytics-batches"></div>
+        </section>
+        <section class="analytics-panel">
+          <div class="analytics-panel-title"><span>02</span><div><h2>Failure causes</h2><p>LLM classifications for failed tasks</p></div></div>
+          <div id="analytics-failures" class="analytics-failures"></div>
+        </section>
+      </div>
+
+      <section class="analytics-panel analytics-task-panel">
+        <div class="analytics-panel-title"><span>03</span><div><h2>Filtered task results</h2><p>Open any task in the run inspector</p></div></div>
+        <div id="analytics-tasks" class="analytics-task-table"></div>
+      </section>
+    </section>
+
     <section class="runs-view" aria-labelledby="runs-title">
       <div class="runs-heading">
         <div><p class="eyebrow">BASELINE EXECUTION CENTER</p><h1 id="runs-title">Live &amp; past<br><em>agent runs.</em></h1></div>
@@ -48,15 +88,18 @@
             <label><input class="run-level" data-level="medium" type="checkbox" checked><span><strong>Medium</strong><small>30 available</small></span><select class="run-level-count" data-level="medium" aria-label="Number of medium tasks"><option value="1">1 task</option><option value="2" selected>2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="15">15 tasks</option><option value="30">30 tasks</option><option value="all">All</option></select></label>
             <label><input class="run-level" data-level="hard" type="checkbox" checked><span><strong>Hard</strong><small>30 available</small></span><select class="run-level-count" data-level="hard" aria-label="Number of hard tasks"><option value="1">1 task</option><option value="2" selected>2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="15">15 tasks</option><option value="30">30 tasks</option><option value="all">All</option></select></label>
           </fieldset>
-          <div class="run-options single-option">
-            <label><input id="run-resume" type="checkbox" checked><span><strong>Resume safely</strong><small>Skip tasks with saved run + evaluation</small></span></label>
+          <div class="run-options">
+            <label><input id="run-resume" type="checkbox" checked><span><strong>Resume safely</strong><small>Skip complete checkpoints; run WebJudge when reasoning is missing</small></span></label>
+            <label class="worker-control"><span><strong>Parallel workers</strong><small>Run up to two browser tasks at once</small></span><select id="run-workers" aria-label="Parallel workers"><option value="1">1 worker</option><option value="2" selected>2 workers</option><option value="3">3 workers</option><option value="4">4 workers</option></select></label>
           </div>
           <div class="selection-preview"><span>SELECTED BATCH</span><strong id="selection-summary">6 tasks · 2 per difficulty</strong><div id="selection-preview" class="selected-task-list">Loading deterministic task selection…</div></div>
           <div class="cost-estimate"><div><span>RUN COST · AGENT + WEBJUDGE</span><strong id="cost-estimate">—</strong></div><p id="cost-detail">Classification is not included in this run.</p></div>
           <div class="model-plan" aria-label="Models used by this run">
             <label><span>AGENT MODEL</span><select id="agent-model" aria-label="Agent model"></select></label>
             <label><span>WEBJUDGE MODEL</span><select id="judge-model" aria-label="WebJudge model"></select></label>
-            <label id="classifier-model-row"><span>FAILURE CLASSIFIER</span><select id="classifier-model" aria-label="Failure classifier model"></select></label>
+            <label><span>CLASSIFICATION PIPELINE</span><select id="classification-engine" aria-label="Classification pipeline"></select></label>
+            <label id="classifier-model-row"><span id="classifier-model-label">CODING AGENT MODEL</span><select id="classifier-model" aria-label="Classification coding-agent model"></select></label>
+            <label id="pi-classifier-model-row" hidden><span>PI CODEX MODEL</span><select id="pi-classifier-model" aria-label="Pi Codex classification model"></select></label>
             <button id="save-model-defaults" type="button">SAVE AS DEFAULTS</button>
           </div>
           <div class="classification-estimate"><div><span>SEPARATE CLASSIFICATION COST</span><strong id="classification-cost">—</strong></div><p id="classification-cost-detail">Run classification later from a completed batch.</p></div>
@@ -67,6 +110,7 @@
         <section class="run-panel live-panel">
           <div class="panel-title"><span>02</span><h2>Live run</h2><strong id="run-state">IDLE</strong></div>
           <div class="live-meta"><span id="live-task">No active task</span><span id="live-time">—</span></div>
+          <button id="stop-run" class="stop-run" type="button" hidden>STOP RUN · SAVE CHECKPOINTS</button>
           <pre id="run-output">Waiting for a baseline run…</pre>
         </section>
       </div>
@@ -167,6 +211,6 @@
     </article>
   </template>
 
-  <script src="app.js?v=20261013-seeded-pilot"></script>
+  <script src="app.js?v=20261017-workers"></script>
 </body>
 </html>

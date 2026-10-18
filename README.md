@@ -95,7 +95,7 @@ python3 scripts/run_seeact_batch.py --task-ids-file data/evaluation_set.json --n
 
 ## Project Phases
 
-### Phase 1: Setup & SeeAct Baseline ← CURRENT
+### Phase 1: Setup & SeeAct Baseline
 Set up the project, integrate a pinned SeeAct baseline, adapt its output to Online-Mind2Web v2 trajectories, and verify one no-healing task end-to-end with WebJudge.
 
 - [x] Project skeleton (pyproject.toml, directory structure)
@@ -107,18 +107,18 @@ Set up the project, integrate a pinned SeeAct baseline, adapt its output to Onli
 
 Phase 1 verification is complete when one task has been run with SeeAct, without a harness recovery layer, and WebJudge records a pass or fail. The task itself does not need to pass; this verifies the complete baseline execution and evaluation workflow.
 
-### Phase 2: Baseline Run & Task Selection
+### Phase 2: Baseline Run & Task Selection ✓ COMPLETE
 Select 90 Online-Mind2Web tasks (30 easy / 30 medium / 30 hard), verify the workflow with a 5-task pilot drawn from that set, and then run the full baseline. Classify each failure into the 4 types.
 
 - [x] Select the fixed 90-task evaluation set (30 easy / 30 medium / 30 hard)
 - [x] Define a 5-task pilot drawn from the fixed evaluation set
-- [ ] Run and evaluate all 5 pilot tasks
-- [ ] Inspect the pilot trajectories and resolve workflow issues
-- [ ] Run and evaluate all 90 tasks with the baseline agent
-- [ ] Classify failures (Environment / Reasoning / Grounding / Task-Judge)
-- [ ] **Deliverable:** Pilot verification + failure distribution report + selected task list
+- [x] Run and evaluate all 5 pilot tasks
+- [x] Inspect the pilot trajectories and resolve workflow issues
+- [x] Run and evaluate all 90 tasks with the baseline agent
+- [x] Classify failures (Environment / Reasoning / Grounding / Task-Judge)
+- [x] **Deliverable:** Pilot verification + failure distribution report + selected task list (`experiments/phase2_report.md`)
 
-### Phase 3: Deterministic Cause-Aware Healing
+### Phase 3: Deterministic Cause-Aware Healing ← CURRENT
 Implement bounded recovery and stop rules for each diagnosed failure cause, with no additional repair-model call.
 
 - [ ] Implement Environment recovery and stop rules
@@ -203,12 +203,24 @@ python3 scripts/run_browser_use_task.py --task-id <TASK_ID>
 # Run the five-task Browser Use pilot
 python3 scripts/run_browser_use_batch.py --task-ids-file data/pilot_task_ids.json --n 5 --resume
 
-# Launch the dashboard to select a harness, difficulty, and batch size
-# (1/5/10/15/30/all). Failed tasks can be classified automatically.
+# Launch the dashboard to select a harness, seeded task batch, models, costs,
+# and 1–4 parallel workers (2 by default). Runs can be stopped and resumed:
+# complete checkpoints are skipped, while saved trajectories missing judge
+# reasoning resume directly at WebJudge. Batch elapsed time is recorded.
+# Agent + WebJudge run first; failure classification is a separate later action.
 python3 scripts/project_dashboard.py --open
 
-# Re-run failure classification manually for one failed task
-python3 scripts/classify_failure.py --task-dir results/<TASK_ID>
+# Classify using only a persistent Pi session and the Codex subscription (no JEV/API-key call)
+python3 scripts/classify_failure.py --task-dir results/<TASK_ID> --engine pi --model gpt-5.6-sol
+
+# Use the combined Pi coding-agent session + JEV pipeline
+python3 scripts/classify_failure.py --task-dir results/<TASK_ID> --engine pi_jev
+
+# Or use JEV 1.13 directly (typed classification, no chat agent)
+python3 scripts/classify_failure.py --task-dir results/<TASK_ID> --engine jev
+
+# Legacy direct chat-model classification remains available
+python3 scripts/classify_failure.py --task-dir results/<TASK_ID> --engine llm --model openai/gpt-4o-mini
 
 # If WebJudge is interrupted after the browser run, evaluate the saved trajectory only
 python3 scripts/run_seeact_task.py --task-id <TASK_ID> --eval-only
@@ -221,7 +233,9 @@ python scripts/run_single_task.py --task-id 42
 ```
 
 `JUDGE_MAX_TOKENS` defaults to 800 and can be overridden for providers that
-need a different WebJudge response budget.
+need a different WebJudge response budget. All direct Agent, WebJudge, and
+chat-classifier calls use the shared fixed `MODEL_TEMPERATURE = 0.0` setting.
+JEV's typed endpoint and Pi's Codex provider do not expose a temperature option.
 
 ## Progress Dashboard
 
