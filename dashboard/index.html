@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Live progress dashboard for the Self-Healing Harness project">
   <title>Self-Healing Harness · Project Console</title>
-  <link rel="stylesheet" href="styles.css?v=20261017-workers">
+  <link rel="stylesheet" href="styles.css?v=20261020-analytics-layout">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -33,7 +33,8 @@
         <label>MODEL<select id="analytics-model"><option value="all">All models</option></select></label>
         <label>HARNESS<select id="analytics-harness"><option value="all">All harnesses</option></select></label>
         <label>RUN BATCH<select id="analytics-batch"><option value="all">All run batches</option></select></label>
-        <label>FAILURE CLASSIFICATION<select id="analytics-classification"><option value="all">All classifications</option></select></label>
+        <label>GPT LABEL<select id="analytics-classification"><option value="all">All GPT labels</option></select></label>
+        <label>HUMAN LABEL<select id="analytics-human-classification"><option value="all">All human labels</option></select></label>
         <button id="analytics-reset" type="button">RESET FILTERS</button>
       </section>
 
@@ -45,19 +46,33 @@
         <article><span>PASS RATE</span><strong id="analytics-rate">—</strong></article>
       </section>
 
-      <div class="analytics-grid">
+      <div class="analytics-grid analytics-comparison-grid">
         <section class="analytics-panel">
           <div class="analytics-panel-title"><span>01</span><div><h2>Outcomes by run batch</h2><p>Successful, failed, and pending tasks for every launch</p></div></div>
           <div id="analytics-batches" class="analytics-batches"></div>
         </section>
         <section class="analytics-panel">
-          <div class="analytics-panel-title"><span>02</span><div><h2>Failure causes</h2><p>LLM classifications for failed tasks</p></div></div>
-          <div id="analytics-failures" class="analytics-failures"></div>
+          <div class="analytics-panel-title"><span>02</span><div><h2>Failure causes · GPT label</h2><p>Original LLM classifications for failed tasks</p></div></div>
+          <div id="analytics-gpt-failures" class="analytics-failures"></div>
+        </section>
+        <section class="analytics-panel">
+          <div class="analytics-panel-title"><span>03</span><div><h2>Failure causes · Human label</h2><p>Reviewed labels from data/annotations/all_40_failures.xlsx</p></div></div>
+          <div id="analytics-human-failures" class="analytics-failures"></div>
         </section>
       </div>
 
+      <section class="analytics-panel annotation-agreement-panel">
+        <div class="analytics-panel-title"><span>04</span><div><h2>GPT ↔ human agreement</h2><p>Agreement is calculated only for filtered failures with a human annotation</p></div></div>
+        <div id="analytics-agreement" class="analytics-agreement"></div>
+      </section>
+
+      <section class="analytics-panel analytics-recovery-panel">
+        <div class="analytics-panel-title"><span>05</span><div><h2>Recovery strategy by failure cause</h2><p>Bounded response and stop rule used for each diagnosed cause</p></div></div>
+        <div id="analytics-recovery-strategies" class="analytics-recovery-strategies"></div>
+      </section>
+
       <section class="analytics-panel analytics-task-panel">
-        <div class="analytics-panel-title"><span>03</span><div><h2>Filtered task results</h2><p>Open any task in the run inspector</p></div></div>
+        <div class="analytics-panel-title"><span>06</span><div><h2>Filtered task results</h2><p>Open any task in the run inspector</p></div></div>
         <div id="analytics-tasks" class="analytics-task-table"></div>
       </section>
     </section>
@@ -73,20 +88,21 @@
           <div class="panel-title"><span>01</span><h2>Agent run control</h2><strong id="ready-badge">CHECKING</strong></div>
           <div id="readiness-checks" class="readiness-checks"></div>
           <div class="run-form-grid">
-            <label class="task-picker">HARNESS<select id="run-agent"><option value="seeact">SeeAct · primary baseline</option><option value="browser_use">Browser Use · OpenRouter comparison</option></select></label>
+            <label class="task-picker">HARNESS<select id="run-agent"><option value="seeact">SeeAct · primary baseline</option><option value="browser_use" selected>Browser Use · OpenRouter comparison</option></select></label>
           </div>
           <fieldset class="difficulty-groups">
             <legend>TASKS BY DIFFICULTY</legend>
             <div class="task-presets" aria-label="Task selection presets">
-              <button id="pilot-preset" class="active" type="button">PILOT · 2 EACH</button>
+              <button id="pilot-preset" type="button">PILOT · 2 EACH</button>
               <button id="all-tasks-preset" type="button">SELECT ALL · 90</button>
+              <button id="human-failures-preset" class="active" type="button">HUMAN FAILURES · 40</button>
               <button id="save-task-default" type="button">SAVE CURRENT AS DEFAULT</button>
               <label class="seed-control"><span>SELECTION SEED</span><input id="run-seed" type="text" value="42" maxlength="80" spellcheck="false" aria-label="Deterministic task selection seed"></label>
-              <small id="task-default-label">DEFAULT: PILOT · SEED 42</small>
+              <small id="task-default-label">DEFAULT: HUMAN FAILURES 40 · BROWSER USE · SEED 42</small>
             </div>
-            <label><input class="run-level" data-level="easy" type="checkbox" checked><span><strong>Easy</strong><small>30 available</small></span><select class="run-level-count" data-level="easy" aria-label="Number of easy tasks"><option value="1">1 task</option><option value="2" selected>2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="15">15 tasks</option><option value="30">30 tasks</option><option value="all">All</option></select></label>
-            <label><input class="run-level" data-level="medium" type="checkbox" checked><span><strong>Medium</strong><small>30 available</small></span><select class="run-level-count" data-level="medium" aria-label="Number of medium tasks"><option value="1">1 task</option><option value="2" selected>2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="15">15 tasks</option><option value="30">30 tasks</option><option value="all">All</option></select></label>
-            <label><input class="run-level" data-level="hard" type="checkbox" checked><span><strong>Hard</strong><small>30 available</small></span><select class="run-level-count" data-level="hard" aria-label="Number of hard tasks"><option value="1">1 task</option><option value="2" selected>2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="15">15 tasks</option><option value="30">30 tasks</option><option value="all">All</option></select></label>
+            <label><input class="run-level" data-level="easy" type="checkbox" checked><span><strong>Easy</strong><small>30 available</small></span><select class="run-level-count" data-level="easy" aria-label="Number of easy tasks"><option value="1">1 task</option><option value="2">2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="11" selected>11 tasks</option><option value="15">15 tasks</option><option value="30">30 tasks</option><option value="all">All</option></select></label>
+            <label><input class="run-level" data-level="medium" type="checkbox" checked><span><strong>Medium</strong><small>30 available</small></span><select class="run-level-count" data-level="medium" aria-label="Number of medium tasks"><option value="1">1 task</option><option value="2">2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="12" selected>12 tasks</option><option value="15">15 tasks</option><option value="30">30 tasks</option><option value="all">All</option></select></label>
+            <label><input class="run-level" data-level="hard" type="checkbox" checked><span><strong>Hard</strong><small>30 available</small></span><select class="run-level-count" data-level="hard" aria-label="Number of hard tasks"><option value="1">1 task</option><option value="2">2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="15">15 tasks</option><option value="17" selected>17 tasks</option><option value="30">30 tasks</option><option value="all">All</option></select></label>
           </fieldset>
           <div class="run-options">
             <label><input id="run-resume" type="checkbox" checked><span><strong>Resume safely</strong><small>Skip complete checkpoints; run WebJudge when reasoning is missing</small></span></label>
@@ -211,6 +227,6 @@
     </article>
   </template>
 
-  <script src="app.js?v=20261017-workers"></script>
+  <script src="app.js?v=20261020-analytics-layout"></script>
 </body>
 </html>

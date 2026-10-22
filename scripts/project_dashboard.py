@@ -237,6 +237,8 @@ def _save_model_defaults(
 
 def _run_readiness() -> dict:
     tasks = _runnable_tasks()
+    available_task_ids = {task["taskId"] for task in tasks}
+    human_failure_task_ids = [task_id for task_id in _human_failure_annotations() if task_id in available_task_ids]
     openrouter = bool(_secret_value("OPENROUTER_API_KEY")) or _secret_value("OPENAI_API_KEY").startswith("sk-or-")
     default_model = "openai/gpt-4o-mini" if openrouter else "gpt-4o-mini"
     shared_checks = [
@@ -291,6 +293,7 @@ def _run_readiness() -> dict:
         "ready": harnesses["seeact"]["ready"],
         "checks": harnesses["seeact"]["checks"],
         "tasks": tasks,
+        "humanFailureTaskIds": human_failure_task_ids,
         "harnesses": harnesses,
         "models": {
             "seeact": _secret_value("SEEACT_MODEL") or _secret_value("AGENT_MODEL") or default_model,
@@ -680,6 +683,7 @@ def _past_runs() -> list[dict]:
     runs = []
     results_root = PROJECT_ROOT / "results"
     difficulty_by_id = {task["taskId"]: task["difficulty"] for task in _runnable_tasks()}
+    human_annotations = _human_failure_annotations()
     result_paths = list(results_root.glob("*/result.json")) + list(results_root.glob("browser_use/*/result.json"))
     for result_path in result_paths:
         result = _read_json(result_path, {})
@@ -704,6 +708,24 @@ def _past_runs() -> list[dict]:
             )
             step_number = step.get("step", index) if isinstance(step, dict) else index
             calls_for_step = [call for call in model_calls if call.get("step") == step_number]
+            dom_elements = list(step.get("dom_elements", [])) if isinstance(step, dict) and isinstance(step.get("dom_elements"), list) else []
+            grounding_value = step.get("grounding") if isinstance(step, dict) else None
+            try:
+                grounding_items = json.loads(grounding_value) if isinstance(grounding_value, str) else grounding_value
+            except json.JSONDecodeError:
+                grounding_items = []
+            for grounded in grounding_items if isinstance(grounding_items, list) else []:
+                bounds = grounded.get("bounds") if isinstance(grounded, dict) else None
+                if not isinstance(bounds, dict) or not all(isinstance(bounds.get(key), (int, float)) for key in ("x", "y", "width", "height")):
+                    continue
+                dom_elements.append({
+                    "bounds": {key: bounds[key] for key in ("x", "y", "width", "height")},
+                    "tag": grounded.get("node_name", ""),
+                    "accessibleName": grounded.get("ax_name", ""),
+                    "attributes": grounded.get("attributes", {}),
+                    "backendNodeId": grounded.get("backend_node_id"),
+                    "xpath": grounded.get("x_path", ""),
+                })
             step_details.append({
                 "step": step_number,
                 "url": step.get("url", "") if isinstance(step, dict) else "",
@@ -712,6 +734,7 @@ def _past_runs() -> list[dict]:
                 "previousActions": list(previous_actions),
                 "thought": step.get("thought") if isinstance(step, dict) else None,
                 "grounding": step.get("grounding") if isinstance(step, dict) else None,
+                "domElements": dom_elements,
                 "requestedAction": step.get("raw_action") if isinstance(step, dict) else None,
                 "requestedValue": step.get("raw_value") if isinstance(step, dict) else None,
                 "executedAction": step.get("action", "") if isinstance(step, dict) else "",
@@ -721,10 +744,14 @@ def _past_runs() -> list[dict]:
             if isinstance(step, dict):
                 previous_actions.append(step.get("action", ""))
         passed = evaluation.get("pass") if isinstance(evaluation.get("pass"), bool) else None
+        benchmark_task_id = result.get("task_id", result_path.parent.name)
+        human_annotation = human_annotations.get(benchmark_task_id) if (
+            passed is False and str(result.get("agent", result.get("agent_name", ""))).lower() == "browser_use"
+        ) else None
         runs.append({
             "taskId": task_id, "task": result.get("task", ""), "steps": len(history),
-            "benchmarkTaskId": result.get("task_id", result_path.parent.name),
-            "difficulty": difficulty_by_id.get(result.get("task_id", result_path.parent.name), "unknown"),
+            "benchmarkTaskId": benchmark_task_id,
+            "difficulty": difficulty_by_id.get(benchmark_task_id, "unknown"),
             "passed": passed, "evaluated": passed is not None,
             "agentStatus": result.get("status", "unknown"),
             "agent": result.get("agent", result.get("agent_name", "unknown")),
@@ -746,8 +773,49 @@ def _past_runs() -> list[dict]:
             "actions": [step.get("action", "") for step in history if isinstance(step, dict)],
             "reasoning": evaluation.get("reasoning", ""),
             "classification": classification or None,
+            "humanAnnotation": human_annotation,
         })
     return sorted(runs, key=lambda item: item["updatedAt"], reverse=True)
+
+
+def _normalize_failure_label(value: object) -> str:
+    label = str(value or "").strip()
+    if label.lower().startswith("task/judge"):
+        return "Task/Judge"
+    return next((item for item in ("Environment", "Reasoning", "Grounding") if item.lower() == label.lower()), label)
+
+
+def _human_failure_annotations() -> dict[str, dict]:
+    """Load the reviewed Browser Use failures without modifying the workbook."""
+    path = PROJECT_ROOT / "data" / "annotations" / "all_40_failures.xlsx"
+    if not path.exists():
+        return {}
+    try:
+        from openpyxl import load_workbook
+        workbook = load_workbook(path, data_only=True, read_only=True)
+        worksheet = workbook["40 Failure Cases"]
+        rows = worksheet.iter_rows(values_only=True)
+        headers = [str(value or "").strip() for value in next(rows)]
+        annotations = {}
+        for values in rows:
+            record = dict(zip(headers, values))
+            task_id = str(record.get("Task ID") or "").strip()
+            if not task_id:
+                continue
+            annotations[task_id] = {
+                "originalLabel": _normalize_failure_label(record.get("Original Label")),
+                "originalLabelRaw": str(record.get("Original Label") or "").strip(),
+                "humanLabel": _normalize_failure_label(record.get("Human Label")),
+                "rootCause": str(record.get("Root Cause") or "").strip(),
+                "failureStep": str(record.get("Failure Step") or "").strip(),
+                "evidence": str(record.get("Evidence") or "").strip(),
+                "recovery": str(record.get("Recovery") or "").strip(),
+                "source": "data/annotations/all_40_failures.xlsx",
+            }
+        workbook.close()
+        return annotations
+    except (ImportError, OSError, KeyError, StopIteration, ValueError):
+        return {}
 
 
 def _past_batches(runs: list[dict]) -> list[dict]:
@@ -1368,7 +1436,11 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             return
         if path == "/api/runs":
             runs = _past_runs()
-            self._send_json(200, {"runs": runs, "batches": _past_batches(runs)})
+            self._send_json(200, {
+                "runs": runs,
+                "batches": _past_batches(runs),
+                "recoveryStrategies": _recovery_rules(),
+            })
             return
         if path.startswith("/artifacts/results/"):
             requested = (PROJECT_ROOT / path.removeprefix("/artifacts/")).resolve()

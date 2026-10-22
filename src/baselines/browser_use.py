@@ -63,6 +63,37 @@ async def run_browser_use_task(
         "Do not complete purchases, send messages, create accounts, or make irreversible submissions. "
         "Stop immediately before any such final action."
     )
+    dom_snapshots: dict[int, list[dict[str, Any]]] = {}
+
+    def capture_dom_snapshot(browser_state, _model_output, step_number: int) -> None:
+        """Retain bounded interactive DOM candidates for screenshot review."""
+        selector_map = getattr(getattr(browser_state, "dom_state", None), "selector_map", {}) or {}
+        elements = []
+        keep_attributes = {"id", "class", "name", "role", "aria-label", "placeholder", "title", "type", "href"}
+        for selector_index, node in list(selector_map.items())[:1000]:
+            position = getattr(node, "absolute_position", None)
+            if position is None:
+                continue
+            attributes = {
+                key: str(value)[:500]
+                for key, value in (getattr(node, "attributes", {}) or {}).items()
+                if key in keep_attributes
+            }
+            ax_node = getattr(node, "ax_node", None)
+            elements.append({
+                "selectorIndex": selector_index,
+                "bounds": {
+                    "x": position.x, "y": position.y,
+                    "width": position.width, "height": position.height,
+                },
+                "tag": getattr(node, "node_name", ""),
+                "accessibleName": getattr(ax_node, "name", "") if ax_node else "",
+                "attributes": attributes,
+                "backendNodeId": getattr(node, "backend_node_id", None),
+                "xpath": getattr(node, "xpath", ""),
+            })
+        dom_snapshots[int(step_number)] = elements
+
     agent = Agent(
         task=prompt,
         task_id=task_id,
@@ -73,6 +104,7 @@ async def run_browser_use_task(
         max_actions_per_step=1,
         calculate_cost=True,
         source="self-healing-harness",
+        register_new_step_callback=capture_dom_snapshot,
     )
     history = None
     run_error = None
@@ -106,6 +138,8 @@ async def run_browser_use_task(
             "temperature": MODEL_TEMPERATURE,
             "max_actions_per_step": 1,
             "provider": "openrouter",
+            "dom_snapshot_capture": "bounded_interactive_selector_map",
         },
+        dom_snapshots=dom_snapshots,
     )
     return {"task_id": task_id, "status": status, "steps": result["action_history"], "result": result}

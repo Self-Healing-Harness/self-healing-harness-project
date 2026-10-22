@@ -23,7 +23,9 @@ def _history_data(history: Any) -> dict[str, Any]:
     return history.model_dump()
 
 
-def history_to_steps(history: Any, trajectory_dir: Path) -> list[dict[str, Any]]:
+def history_to_steps(
+    history: Any, trajectory_dir: Path, dom_snapshots: Optional[dict[int, list[dict[str, Any]]]] = None,
+) -> list[dict[str, Any]]:
     """Copy Browser Use screenshots and convert each history item into a v2 step."""
     trajectory_dir.mkdir(parents=True, exist_ok=True)
     for prior in trajectory_dir.glob("*.png"):
@@ -53,6 +55,7 @@ def history_to_steps(history: Any, trajectory_dir: Path) -> list[dict[str, Any]]
             "action_status": "FAILED" if errors else "SUCCESS",
             "thought": "\n\n".join(part for part in thought_parts if part) or None,
             "grounding": _json(interacted) if interacted else None,
+            "dom_elements": (dom_snapshots or {}).get(index, []),
             "raw_action": _json(actions) if actions else None,
             "raw_value": None,
             "execution_result": _json(results) if results else None,
@@ -72,13 +75,16 @@ def save_browser_use_result(
     error: Optional[str] = None,
     reference_length: Optional[int] = None,
     run_config: Optional[dict[str, Any]] = None,
+    dom_snapshots: Optional[dict[int, list[dict[str, Any]]]] = None,
 ) -> dict[str, Any]:
     """Write an isolated Browser Use result without overwriting SeeAct evidence."""
     task_dir.mkdir(parents=True, exist_ok=True)
     history_data = _history_data(history)
-    steps = history_to_steps(history_data, task_dir / "trajectory")
+    steps = history_to_steps(history_data, task_dir / "trajectory", dom_snapshots)
     raw_path = task_dir / "browser_use_history.json"
     raw_path.write_text(json.dumps(history_data, indent=2, ensure_ascii=False, default=str) + "\n")
+    if dom_snapshots:
+        (task_dir / "dom_snapshots.json").write_text(json.dumps(dom_snapshots, indent=2, ensure_ascii=False, default=str) + "\n")
 
     final_answer = None
     agent_reported_success = None

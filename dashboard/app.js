@@ -43,10 +43,47 @@ function modelCallMarkup(calls = []) {
   </details>`).join('');
 }
 
+function domGroundingMarkup(step) {
+  const elements = step.domElements || [];
+  if (!elements.length) return '';
+  return `<div class="dom-grounding-layer" aria-label="Recorded DOM grounding overlay">${elements.map((element, index) => {
+    const bounds = element.bounds || {};
+    const label = element.accessibleName || element.attributes?.['aria-label'] || element.attributes?.placeholder || element.tag || `DOM ${index + 1}`;
+    return `<div class="dom-grounding-box" data-x="${Number(bounds.x) || 0}" data-y="${Number(bounds.y) || 0}" data-width="${Number(bounds.width) || 0}" data-height="${Number(bounds.height) || 0}" title="${escapeHtml(`${element.tag || 'ELEMENT'} · ${label}${element.xpath ? ` · ${element.xpath}` : ''}`)}"><span>DOM ${index + 1} · ${escapeHtml(label)}</span></div>`;
+  }).join('')}</div>`;
+}
+
+function positionDomGrounding(container) {
+  container.querySelectorAll('.screenshot-stage').forEach(stage => {
+    const image = stage.querySelector('img');
+    const layer = stage.querySelector('.dom-grounding-layer');
+    if (!image || !layer || !image.naturalWidth || !image.naturalHeight) return;
+    // Browser Use recorded DOM coordinates in a 1280-CSS-pixel viewport while
+    // screenshots were stored at device-pixel resolution. Infer CSS height
+    // from the image aspect ratio so DPR does not affect overlay placement.
+    const coordinateWidth = 1280;
+    const coordinateHeight = image.naturalHeight * coordinateWidth / image.naturalWidth;
+    layer.querySelectorAll('.dom-grounding-box').forEach(box => {
+      const x = Number(box.dataset.x);
+      const y = Number(box.dataset.y);
+      const width = Number(box.dataset.width);
+      const height = Number(box.dataset.height);
+      box.style.left = `${x / coordinateWidth * 100}%`;
+      box.style.top = `${y / coordinateHeight * 100}%`;
+      box.style.width = `${width / coordinateWidth * 100}%`;
+      box.style.height = `${height / coordinateHeight * 100}%`;
+      box.classList.toggle('outside-viewport', y >= coordinateHeight || x >= coordinateWidth);
+    });
+  });
+}
+
 function openStepOverlay(runId, stepIndex) {
   const run = runDataById.get(runId);
   const step = run?.stepDetails?.[stepIndex];
   if (!run || !step) return;
+  const agentLabel = String(run.agent || '').toLowerCase() === 'browser_use'
+    ? 'Browser Use'
+    : String(run.agent || '').toLowerCase().startsWith('seeact') ? 'SeeAct' : recorded(run.agent, 'Agent');
   activeStepOverlay = {runId, stepIndex};
   const modal = $('#step-modal');
   $('#step-modal-kicker').textContent = `TRAJECTORY STEP ${step.step}`;
@@ -60,16 +97,17 @@ function openStepOverlay(runId, stepIndex) {
   $('#step-modal-body').innerHTML = `
     <div class="step-visual">
       <span>SCREENSHOT OBSERVED BY AGENT</span>
-      ${step.observedScreenshot ? `<div class="screenshot-stage"><img src="${escapeHtml(step.observedScreenshot)}" alt="Screenshot observed before step ${step.step}"><div class="screenshot-overlay"><b>STEP ${escapeHtml(step.step)}</b><span>${escapeHtml(recorded(step.executedAction, 'Initial browser state'))}</span><em>${escapeHtml(recorded(step.actionStatus, 'OBSERVED'))}</em></div></div>` : '<div class="not-recorded">No input screenshot recorded.</div>'}
+       ${step.observedScreenshot ? `<div class="screenshot-stage"><img src="${escapeHtml(step.observedScreenshot)}" alt="Screenshot observed before step ${step.step}">${domGroundingMarkup(step)}<div class="screenshot-overlay"><b>STEP ${escapeHtml(step.step)}</b><span>${escapeHtml(recorded(step.executedAction, 'Initial browser state'))}</span><em>${escapeHtml(recorded(step.actionStatus, 'OBSERVED'))}</em></div></div>` : '<div class="not-recorded">No input screenshot recorded.</div>'}
       ${step.resultScreenshot && step.resultScreenshot !== step.observedScreenshot ? `<span>PAGE AFTER ACTION</span><div class="screenshot-stage"><img src="${escapeHtml(step.resultScreenshot)}" alt="Page after step ${step.step}"><div class="screenshot-overlay result"><b>RESULT</b><span>${escapeHtml(recorded(step.executedAction, 'Agent step'))}</span><em>${escapeHtml(recorded(step.actionStatus, 'RECORDED'))}</em></div></div>` : ''}
     </div>
     <div class="step-inspector">
-      <section><h3>Inputs to SeeAct</h3><dl class="io-grid">
+      <section><h3>Inputs to ${escapeHtml(agentLabel)}</h3><dl class="io-grid">
         <div><dt>TASK</dt><dd>${escapeHtml(recorded(run.task))}</dd></div>
         <div><dt>START WEBSITE</dt><dd>${escapeHtml(recorded(run.website))}</dd></div>
         <div><dt>CURRENT URL</dt><dd>${escapeHtml(recorded(step.url))}</dd></div>
         <div><dt>MODEL</dt><dd>${escapeHtml(recorded(run.model))}</dd></div>
         <div><dt>GROUNDING</dt><dd>${escapeHtml(recorded(run.groundingStrategy))}</dd></div>
+        <div><dt>DOM OVERLAY</dt><dd>${step.domElements?.length ? `${step.domElements.length} bounded target${step.domElements.length === 1 ? '' : 's'} recorded` : 'No bounded DOM target recorded for this action'}</dd></div>
         <div><dt>RUN CONFIG</dt><dd>${escapeHtml(Object.keys(run.runConfig || {}).length ? JSON.stringify(run.runConfig) : 'Not recorded for this run')}</dd></div>
       </dl><h4>Previous action context</h4><div class="io-block">${previous}</div></section>
       <section><h3>Agent output and execution</h3><dl class="io-grid">
@@ -81,6 +119,10 @@ function openStepOverlay(runId, stepIndex) {
       <section class="full-model-trace"><h3>Exact model input/output trace</h3>${modelCallMarkup(step.modelCalls)}</section>
     </div>`;
   if (!modal.open) modal.showModal();
+  modal.querySelectorAll('.screenshot-stage img').forEach(image => {
+    if (image.complete) positionDomGrounding(modal);
+    else image.addEventListener('load', () => positionDomGrounding(modal), {once: true});
+  });
   modal.querySelectorAll('.step-visual, .step-inspector').forEach(panel => { panel.scrollTop = 0; });
 }
 
@@ -213,7 +255,19 @@ function renderRunControl(runControl) {
   updateLiveRun(state);
 }
 
-const TASK_DEFAULT_KEY = 'self-healing-harness.task-default';
+const TASK_DEFAULT_KEY = 'self-healing-harness.task-default.v2';
+const BUILTIN_TASK_DEFAULT = {
+  name: 'HUMAN FAILURES 40',
+  preset: 'human_failures',
+  agent: 'browser_use',
+  seed: '42',
+  selection: {
+    easy: {enabled: true, count: '11'},
+    medium: {enabled: true, count: '12'},
+    hard: {enabled: true, count: '17'},
+  },
+};
+let activeTaskPreset = 'human_failures';
 
 function currentTaskSelection() {
   return Object.fromEntries(['easy', 'medium', 'hard'].map(level => [level, {
@@ -222,7 +276,8 @@ function currentTaskSelection() {
   }]));
 }
 
-function applyTaskSelection(selection) {
+function applyTaskSelection(selection, preset = 'custom') {
+  activeTaskPreset = preset;
   ['easy', 'medium', 'hard'].forEach(level => {
     const setting = selection[level];
     if (!setting) return;
@@ -236,21 +291,27 @@ function applyTaskSelection(selection) {
 }
 
 function updateTaskPresetState() {
-  const selection = currentTaskSelection();
-  const isPreset = count => ['easy', 'medium', 'hard'].every(level => selection[level].enabled && selection[level].count === count);
-  $('#pilot-preset').classList.toggle('active', isPreset('2'));
-  $('#all-tasks-preset').classList.toggle('active', isPreset('all'));
+  $('#pilot-preset').classList.toggle('active', activeTaskPreset === 'pilot');
+  $('#all-tasks-preset').classList.toggle('active', activeTaskPreset === 'all');
+  $('#human-failures-preset').classList.toggle('active', activeTaskPreset === 'human_failures');
 }
 
 function restoreTaskDefault() {
   try {
-    const saved = JSON.parse(localStorage.getItem(TASK_DEFAULT_KEY));
+    const saved = JSON.parse(localStorage.getItem(TASK_DEFAULT_KEY)) || BUILTIN_TASK_DEFAULT;
     if (saved?.selection) {
+      $('#run-agent').value = saved.agent || 'browser_use';
       if (saved.seed !== undefined) $('#run-seed').value = String(saved.seed);
-      applyTaskSelection(saved.selection);
-      $('#task-default-label').textContent = `DEFAULT: ${saved.name || 'CUSTOM'} · SEED ${$('#run-seed').value || '42'}`;
+      applyTaskSelection(saved.selection, saved.preset || 'custom');
+      const harness = $('#run-agent').value === 'browser_use' ? 'BROWSER USE' : 'SEEACT';
+      $('#task-default-label').textContent = `DEFAULT: ${saved.name || 'CUSTOM'} · ${harness} · SEED ${$('#run-seed').value || '42'}`;
     }
-  } catch (_) { localStorage.removeItem(TASK_DEFAULT_KEY); }
+  } catch (_) {
+    localStorage.removeItem(TASK_DEFAULT_KEY);
+    $('#run-agent').value = BUILTIN_TASK_DEFAULT.agent;
+    $('#run-seed').value = BUILTIN_TASK_DEFAULT.seed;
+    applyTaskSelection(BUILTIN_TASK_DEFAULT.selection, BUILTIN_TASK_DEFAULT.preset);
+  }
 }
 
 function deterministicTaskOrder(tasks, level) {
@@ -270,6 +331,10 @@ function deterministicTaskOrder(tasks, level) {
 function selectedRunTasks() {
   if (!runControlData) return [];
   const allTasks = runControlData.readiness.tasks;
+  if (activeTaskPreset === 'human_failures') {
+    const taskById = new Map(allTasks.map(task => [task.taskId, task]));
+    return (runControlData.readiness.humanFailureTaskIds || []).map(taskId => taskById.get(taskId)).filter(Boolean);
+  }
   return ['easy', 'medium', 'hard'].flatMap(level => {
     const enabled = $(`.run-level[data-level="${level}"]`).checked;
     if (!enabled) return [];
@@ -563,7 +628,8 @@ document.addEventListener('keydown', event => {
 async function loadPastRuns() {
   try {
     const response = await fetch('/api/runs', {cache: 'no-store'});
-    const { runs, batches = [] } = await response.json();
+    const { runs, batches = [], recoveryStrategies = [] } = await response.json();
+    if (recoveryStrategies.length) recoveryData = recoveryStrategies;
     const normalizedRuns = runs.map(run => ({
       ...run,
       screenshots: run.screenshots || [],
@@ -588,14 +654,19 @@ async function loadPastRuns() {
       }).join('');
       const actions = run.actions.map(action => `<li>${escapeHtml(action)}</li>`).join('');
       const classification = run.classification;
+      const gptRecovery = recoveryStrategyForCause(classification?.failure_type);
       const classificationMarkup = classification
-        ? `<section class="classification-card"><div><span>LLM FAILURE CLASSIFICATION</span><strong>${escapeHtml(classification.failure_type)}</strong><em>${Math.round(Number(classification.confidence || 0) * 100)}% confidence · ${escapeHtml(classification.classifier || 'classifier not recorded')}${classification.classifier_model ? ` · ${escapeHtml(classification.classifier_model)}` : ''}</em></div><p>${escapeHtml(classification.summary || 'No summary returned.')}</p><ul>${(classification.evidence || []).map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul><p><b>RECOMMENDED RESPONSE</b>${escapeHtml(classification.recommended_action || 'Review manually.')}</p></section>`
+        ? `<section class="classification-card"><div><span>LLM FAILURE CLASSIFICATION</span><strong>${escapeHtml(classification.failure_type)}</strong><em>${Math.round(Number(classification.confidence || 0) * 100)}% confidence · ${escapeHtml(classification.classifier || 'classifier not recorded')}${classification.classifier_model ? ` · ${escapeHtml(classification.classifier_model)}` : ''}</em></div><p>${escapeHtml(classification.summary || 'No summary returned.')}</p><ul>${(classification.evidence || []).map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul><p><b>RECOMMENDED RESPONSE</b>${escapeHtml(classification.recommended_action || 'Review manually.')}</p>${gptRecovery ? `<p><b>CAUSE RECOVERY STRATEGY</b>${escapeHtml(gptRecovery.rule)}</p>` : ''}</section>`
         : run.passed === false ? `<button class="classify-run" data-run-id="${escapeHtml(run.taskId)}" type="button">CLASSIFY FAILURE WITH LLM</button>` : '';
+      const human = run.humanAnnotation;
+      const humanRecovery = recoveryStrategyForCause(human?.humanLabel);
+      const humanMarkup = human ? `<section class="classification-card human-classification"><div><span>HUMAN FAILURE LABEL</span><strong>${escapeHtml(human.humanLabel)}</strong><em>GPT label: ${escapeHtml(human.originalLabel)}${human.originalLabel === human.humanLabel ? ' · AGREEMENT' : ' · DISAGREEMENT'}</em></div><p>${escapeHtml(human.evidence || 'No evidence note recorded.')}</p><ul><li>${escapeHtml(human.rootCause || 'No root cause recorded')}</li><li>Failure step: ${escapeHtml(human.failureStep || 'not recorded')}</li></ul><p><b>HUMAN-RECOMMENDED RECOVERY</b>${escapeHtml(human.recovery || 'No recovery recorded.')}</p>${humanRecovery ? `<p><b>CAUSE RECOVERY STRATEGY</b>${escapeHtml(humanRecovery.rule)}</p>` : ''}</section>` : '';
       return `<details class="run-card" id="${escapeHtml(run.taskId)}"><summary><span class="outcome ${outcome[1]}">${outcome[0]}</span><span class="run-title"><b>${escapeHtml(String(run.difficulty || 'unknown').toUpperCase())}</b> · ${escapeHtml(run.task || run.taskId)}</span><span class="run-stats">${run.steps} STEPS · ${new Date(run.updatedAt).toLocaleString()}</span><span class="review-run">INSPECT TASK <b>+</b></span></summary><div class="run-details">
-        <div class="run-review-header"><div><span>FINISHED RUN</span><h3>${escapeHtml(run.task || run.taskId)}</h3><p class="run-id">${escapeHtml(run.taskId)}</p></div><div class="run-badges"><span class="outcome ${outcome[1]}">WEBJUDGE ${outcome[0]}</span><span class="outcome ${agentState[1]}">${agentState[0]}</span></div></div>
+        <div class="run-review-header"><div><span>FINISHED RUN</span><h3>${escapeHtml(run.task || run.taskId)}</h3><p class="run-id">${escapeHtml(run.taskId)}</p></div><div class="run-badges"><span class="outcome ${outcome[1]}">WEBJUDGE ${outcome[0]}</span><span class="outcome ${agentState[1]}">${agentState[0]}</span>${human ? `<span class="outcome human-label">HUMAN ${escapeHtml(human.humanLabel)}</span>` : ''}</div></div>
         <div class="run-proof"><div><span>AGENT</span><strong>${escapeHtml(recorded(run.agent, 'SeeAct'))} ${escapeHtml(recorded(run.agentVersion, 'version not recorded'))}</strong></div><div><span>AGENT MODEL</span><strong>${escapeHtml(recorded(run.model))}</strong></div><div><span>BASELINE METHOD</span><strong>${escapeHtml(recorded(run.baselineMethod || run.condition))}</strong></div><div><span>HEALING</span><strong>${run.healingEnabled === false ? 'OFF' : escapeHtml(recorded(run.healingEnabled))}</strong></div><div><span>EVALUATOR</span><strong>${escapeHtml(recorded(run.evaluator, 'WebJudge'))}</strong></div><div><span>JUDGE MODEL</span><strong>${escapeHtml(recorded(run.judgeModel))}</strong></div><div><span>SCHEMA</span><strong>${escapeHtml(recorded(run.schemaVersion))}</strong></div></div>
         ${run.error ? `<div class="run-warning"><strong>WHY THE AGENT STOPPED</strong><p>${escapeHtml(run.error)}</p></div>` : ''}
         ${classificationMarkup}
+        ${humanMarkup}
         <p class="review-help"><strong>HOW TO REVIEW:</strong> Confirm screenshots match the actions, inspect the stopping point, then compare WebJudge’s reasoning with the visible final state. A FAIL is valid Phase 1 evidence; it does not mean the workflow failed.</p>
         <h4>1 · Trajectory screenshots</h4><div class="shot-strip">${shots || 'No screenshots saved'}</div><h4>2 · Actions taken</h4><ol class="action-list">${actions || '<li>No actions saved</li>'}</ol><h4>3 · WebJudge reasoning</h4><div class="judge-text">${escapeHtml(run.reasoning || 'No evaluation has been saved yet.')}</div></div></details>`;
     };
@@ -610,6 +681,11 @@ async function loadPastRuns() {
       const batchCost = formatRecordedRunCost(batch.costEstimate);
       const batchDuration = formatDuration(batch.durationSeconds);
       const unclassifiedFailures = batchRuns.filter(run => run.passed === false && !run.classification);
+      const humanLabeledFailures = batchRuns.filter(run => run.passed === false && run.humanAnnotation?.humanLabel);
+      const humanCounts = humanLabeledFailures.reduce((counts, run) => ({...counts, [run.humanAnnotation.humanLabel]: (counts[run.humanAnnotation.humanLabel] || 0) + 1}), {});
+      const humanSummary = humanLabeledFailures.length ? `<div class="batch-human-summary"><div><span>HUMAN LABELS</span><strong>${humanLabeledFailures.length} reviewed failures</strong></div>${['Environment', 'Reasoning', 'Grounding', 'Task/Judge'].filter(label => humanCounts[label]).map(label => `<span><b>${humanCounts[label]}</b> ${escapeHtml(label)}</span>`).join('')}</div>` : '';
+      const batchCauses = [...new Set(batchRuns.filter(run => run.passed === false).flatMap(run => [analyticsGptLabel(run), run.humanAnnotation?.humanLabel]).filter(Boolean))];
+      const batchRecovery = batchCauses.length ? `<div class="batch-recovery-summary"><strong>RECOVERY STRATEGIES USED BY CAUSE</strong>${batchCauses.map(cause => { const strategy = recoveryStrategyForCause(cause); return strategy ? `<div><span>${escapeHtml(cause)}</span><p>${escapeHtml(strategy.rule)}</p></div>` : ''; }).join('')}</div>` : '';
       const checkpointIncomplete = batchRuns.length < (batch.totalTasks || batchRuns.length) || batchRuns.some(run => !String(run.reasoning || '').trim());
       const canResume = !batch.legacy && (batch.orphaned || !['running', 'stopping'].includes(batch.status)) && (checkpointIncomplete || batch.orphaned || ['stopped', 'failed'].includes(batch.status));
       const resumeTool = canResume ? `<div class="batch-classification checkpoint"><div><span>RESUMABLE CHECKPOINT</span><strong>Continue missing tasks or WebJudge reasoning</strong><small>Completed task checkpoints will not run again.</small></div><button class="resume-batch" data-batch-id="${escapeHtml(batch.batchId)}" type="button">RESUME FROM CHECKPOINT</button></div>` : '';
@@ -621,7 +697,7 @@ async function loadPastRuns() {
       const classificationTool = unclassifiedFailures.length
         ? `<div class="batch-classification"><div><span>SEPARATE CLASSIFICATION STEP</span><strong>${unclassifiedFailures.length} failed task${unclassifiedFailures.length === 1 ? '' : 's'} ready</strong><small>${escapeHtml(classificationEngineLabel)} · estimated ${classifierCostText}</small></div><button class="classify-batch" data-batch-id="${escapeHtml(batch.batchId)}" type="button">CLASSIFY FAILED TASKS</button></div>`
         : batch.failedTasks ? `<div class="batch-classification complete"><div><span>CLASSIFICATION</span><strong>All failed tasks classified</strong><small>Use the selected pipeline to replace existing classifications.</small></div><button class="classify-batch" data-batch-id="${escapeHtml(batch.batchId)}" data-reclassify="true" type="button">RECLASSIFY FAILED TASKS</button></div>` : '';
-      return `<details class="batch-card"><summary><span class="batch-icon">${batch.totalTasks || batchRuns.length}</span><span><strong>${escapeHtml(label)}</strong><small>${new Date(batch.startedAt).toLocaleString()} · ${batch.completedTasks || 0}/${batch.totalTasks || batchRuns.length} complete · TIME: ${escapeHtml(batchDuration)} · RUN COST: ${escapeHtml(batchCost)}${batch.costEstimate?.retrospective ? ' (retrospective)' : ''}${escapeHtml(batchModels)}</small></span><span class="batch-results">${batch.passedTasks || 0} PASS · ${batch.failedTasks || 0} FAIL · ${batch.classifiedFailures || 0} CLASSIFIED</span><span class="outcome ${statusTone}">${escapeHtml(displayStatus)}</span></summary><div class="batch-task-list">${resumeTool}${classificationTool}${batchRuns.map(taskCard).join('') || '<div class="empty-runs">Task artifacts will appear here as this batch runs.</div>'}</div></details>`;
+      return `<details class="batch-card"><summary><span class="batch-icon">${batch.totalTasks || batchRuns.length}</span><span><strong>${escapeHtml(label)}</strong><small>${new Date(batch.startedAt).toLocaleString()} · ${batch.completedTasks || 0}/${batch.totalTasks || batchRuns.length} complete · TIME: ${escapeHtml(batchDuration)} · RUN COST: ${escapeHtml(batchCost)}${batch.costEstimate?.retrospective ? ' (retrospective)' : ''}${escapeHtml(batchModels)}</small></span><span class="batch-results">${batch.passedTasks || 0} PASS · ${batch.failedTasks || 0} FAIL · ${batch.classifiedFailures || 0} GPT · ${humanLabeledFailures.length} HUMAN</span><span class="outcome ${statusTone}">${escapeHtml(displayStatus)}</span></summary><div class="batch-task-list">${humanSummary}${batchRecovery}${resumeTool}${classificationTool}${batchRuns.map(taskCard).join('') || '<div class="empty-runs">Task artifacts will appear here as this batch runs.</div>'}</div></details>`;
     }).join('') : '<div class="empty-runs"><strong>No past runs yet.</strong><p>Your first batch will appear here.</p></div>';
     const requestedRunId = location.hash ? decodeURIComponent(location.hash.slice(1)) : '';
     const requestedRun = requestedRunId ? document.getElementById(requestedRunId) : null;
@@ -640,6 +716,60 @@ function analyticsClassification(run) {
   return run.passed === false ? 'Unclassified' : 'Not applicable';
 }
 
+function recoveryStrategyForCause(cause) {
+  const normalized = String(cause || '').toLowerCase().replaceAll(' ', '').replace('or', '/');
+  return recoveryData.find(strategy => {
+    const candidate = String(strategy.cause || '').toLowerCase().replaceAll(' ', '').replace('or', '/');
+    return candidate === normalized || (normalized.startsWith('task/judge') && candidate.startsWith('task/judge'));
+  }) || null;
+}
+
+function renderRecoveryStrategies(runs) {
+  const failedRuns = runs.filter(run => run.passed === false);
+  const gptCounts = failedRuns.reduce((counts, run) => ({...counts, [analyticsGptLabel(run)]: (counts[analyticsGptLabel(run)] || 0) + 1}), {});
+  const humanCounts = failedRuns.filter(run => run.humanAnnotation?.humanLabel).reduce((counts, run) => ({...counts, [run.humanAnnotation.humanLabel]: (counts[run.humanAnnotation.humanLabel] || 0) + 1}), {});
+  return recoveryData.map(strategy => {
+    const label = strategy.cause === 'Task or Judge' ? 'Task/Judge' : strategy.cause;
+    return `<article class="recovery-strategy-card ${escapeHtml(strategy.tone || '')}"><div><span>${escapeHtml(label)}</span><small>${gptCounts[label] || 0} GPT · ${humanCounts[label] || 0} HUMAN</small></div><strong>${escapeHtml(strategy.signal || '')}</strong><p>${escapeHtml(strategy.rule || '')}</p></article>`;
+  }).join('') || '<div class="analytics-empty">Recovery policy is unavailable.</div>';
+}
+
+function analyticsGptLabel(run) {
+  return run.humanAnnotation?.originalLabel || analyticsClassification(run);
+}
+
+function analyticsHumanLabel(run) {
+  return run.humanAnnotation?.humanLabel || 'Not annotated';
+}
+
+function failureBarsMarkup(runs, labelForRun, emptyMessage) {
+  const labels = runs.map(labelForRun).filter(label => !['Not applicable', 'Not annotated'].includes(label));
+  const counts = labels.reduce((result, label) => ({...result, [label]: (result[label] || 0) + 1}), {});
+  const causeOrder = ['Environment', 'Reasoning', 'Grounding', 'Task/Judge', 'Unclassified'];
+  const bars = causeOrder.filter(cause => counts[cause]).map(cause => {
+    const count = counts[cause];
+    return `<div class="failure-bar"><div><strong>${escapeHtml(cause)}</strong><span>${count}</span></div><i><b style="width:${labels.length ? count / labels.length * 100 : 0}%"></b></i></div>`;
+  }).join('');
+  return bars ? `${bars}<p class="failure-coverage">${labels.length} labeled failure${labels.length === 1 ? '' : 's'}</p>` : `<div class="analytics-empty">${escapeHtml(emptyMessage)}</div>`;
+}
+
+function agreementMarkup(runs) {
+  const annotated = runs.filter(run => run.passed === false && run.humanAnnotation?.humanLabel && run.humanAnnotation?.originalLabel);
+  if (!annotated.length) return '<div class="analytics-empty">No human annotations match the current filters.</div>';
+  const labels = ['Environment', 'Reasoning', 'Grounding', 'Task/Judge'];
+  const agreements = annotated.filter(run => analyticsGptLabel(run) === analyticsHumanLabel(run));
+  const disagreements = annotated.filter(run => analyticsGptLabel(run) !== analyticsHumanLabel(run));
+  const expected = labels.reduce((sum, label) => {
+    const gpt = annotated.filter(run => analyticsGptLabel(run) === label).length;
+    const human = annotated.filter(run => analyticsHumanLabel(run) === label).length;
+    return sum + (gpt * human) / (annotated.length * annotated.length);
+  }, 0);
+  const observed = agreements.length / annotated.length;
+  const kappa = expected < 1 ? (observed - expected) / (1 - expected) : 1;
+  const rows = disagreements.map(run => `<a class="agreement-row" href="/?view=runs#${encodeURIComponent(run.taskId)}"><span><strong>${escapeHtml(run.task || run.benchmarkTaskId)}</strong><small>${escapeHtml(run.benchmarkTaskId)}</small></span><span class="label-change"><b>${escapeHtml(analyticsGptLabel(run))}</b><i>→</i><b>${escapeHtml(analyticsHumanLabel(run))}</b></span><span>${escapeHtml(run.humanAnnotation.rootCause || 'No root cause recorded')}</span></a>`).join('');
+  return `<div class="agreement-metrics"><article><span>ANNOTATED</span><strong>${annotated.length}</strong></article><article><span>EXACT AGREEMENT</span><strong>${agreements.length}/${annotated.length}</strong><small>${(observed * 100).toFixed(1)}%</small></article><article><span>COHEN’S κ</span><strong>${kappa.toFixed(3)}</strong><small>chance-corrected</small></article><article class="disagreement"><span>DISAGREEMENTS</span><strong>${disagreements.length}</strong></article></div><div class="agreement-head"><span>TASK</span><span>GPT → HUMAN</span><span>HUMAN ROOT CAUSE</span></div>${rows || '<div class="analytics-empty">No label disagreements under the current filters.</div>'}`;
+}
+
 function populateAnalyticsFilter(selector, values, allLabel) {
   const select = $(selector);
   const previous = select.value;
@@ -652,6 +782,7 @@ function renderAnalytics() {
   const harness = $('#analytics-harness').value;
   const batchId = $('#analytics-batch').value;
   const classification = $('#analytics-classification').value;
+  const humanClassification = $('#analytics-human-classification').value;
   const selectedBatch = batchId === 'all' ? null : analyticsData.batches.find(batch => batch.batchId === batchId);
   const selectedRunIds = selectedBatch ? new Set(selectedBatch.runIds || []) : null;
   const runMatches = run => {
@@ -659,7 +790,8 @@ function renderAnalytics() {
     return (!selectedRunIds || selectedRunIds.has(run.taskId))
       && (model === 'all' || run.model === model)
       && (harness === 'all' || runHarness === harness)
-      && (classification === 'all' || analyticsClassification(run) === classification);
+      && (classification === 'all' || analyticsGptLabel(run) === classification)
+      && (humanClassification === 'all' || analyticsHumanLabel(run) === humanClassification);
   };
   const filtered = analyticsData.runs.filter(runMatches);
   const passed = filtered.filter(run => run.passed === true).length;
@@ -684,27 +816,22 @@ function renderAnalytics() {
     const batchCost = formatRecordedRunCost(batch.costEstimate);
     const batchDuration = formatDuration(batch.durationSeconds);
     return `<article class="analytics-batch-row">
-      <div class="analytics-batch-meta"><strong>${escapeHtml(harnessLabel)} · ${escapeHtml(batch.difficulty || 'mixed')}</strong><small>${new Date(batch.startedAt).toLocaleString()} · ${escapeHtml(models)} · ${runs.length} filtered task${runs.length === 1 ? '' : 's'} · TIME: ${escapeHtml(batchDuration)} · RUN COST: ${escapeHtml(batchCost)}${batch.costEstimate?.retrospective ? ' (retrospective)' : ''}</small></div>
+      <div class="analytics-batch-meta"><strong>${escapeHtml(harnessLabel)} · ${escapeHtml(batch.difficulty || 'mixed')}</strong><small>${new Date(batch.startedAt).toLocaleString()} · ${escapeHtml(models)} · ${runs.length} filtered task${runs.length === 1 ? '' : 's'}</small><div class="analytics-batch-facts"><span>TIME <b>${escapeHtml(batchDuration)}</b></span><span>RUN COST <b>${escapeHtml(batchCost)}</b>${batch.costEstimate?.retrospective ? ' · retrospective' : ''}</span></div></div>
       <div class="outcome-bar" aria-label="${batchPassed} successful, ${batchFailed} failed, ${batchPending} pending"><i class="pass" style="width:${percent(batchPassed)}"></i><i class="fail" style="width:${percent(batchFailed)}"></i><i class="pending" style="width:${percent(batchPending)}"></i></div>
       <div class="outcome-legend"><span class="pass">${batchPassed} SUCCESS</span><span class="fail">${batchFailed} FAIL</span><span>${batchPending} PENDING</span></div>
     </article>`;
   }).join('');
   $('#analytics-batches').innerHTML = batchRows || '<div class="analytics-empty">No run batches match these filters.</div>';
 
-  const causes = failed ? filtered.filter(run => run.passed === false).reduce((counts, run) => {
-    const cause = analyticsClassification(run);
-    counts[cause] = (counts[cause] || 0) + 1;
-    return counts;
-  }, {}) : {};
-  const causeOrder = ['Environment', 'Reasoning', 'Grounding', 'Task/Judge', 'Unclassified'];
-  $('#analytics-failures').innerHTML = causeOrder.filter(cause => causes[cause]).map(cause => {
-    const count = causes[cause];
-    return `<div class="failure-bar"><div><strong>${escapeHtml(cause)}</strong><span>${count}</span></div><i><b style="width:${count / failed * 100}%"></b></i></div>`;
-  }).join('') || '<div class="analytics-empty">No classified failures match these filters.</div>';
+  const failedRuns = filtered.filter(run => run.passed === false);
+  $('#analytics-gpt-failures').innerHTML = failureBarsMarkup(failedRuns, analyticsGptLabel, 'No GPT-labeled failures match these filters.');
+  $('#analytics-human-failures').innerHTML = failureBarsMarkup(failedRuns, analyticsHumanLabel, 'No human-labeled failures match these filters.');
+  $('#analytics-agreement').innerHTML = agreementMarkup(filtered);
+  $('#analytics-recovery-strategies').innerHTML = renderRecoveryStrategies(filtered);
 
-  $('#analytics-tasks').innerHTML = filtered.length ? `<div class="analytics-task-head"><span>OUTCOME</span><span>TASK</span><span>HARNESS / MODEL</span><span>CLASSIFICATION</span></div>${filtered.map(run => {
+  $('#analytics-tasks').innerHTML = filtered.length ? `<div class="analytics-task-head"><span>OUTCOME</span><span>TASK</span><span>HARNESS / MODEL</span><span>GPT LABEL</span><span>HUMAN LABEL</span></div>${filtered.map(run => {
     const outcome = run.passed === true ? ['PASS', 'pass'] : run.passed === false ? ['FAIL', 'fail'] : ['PENDING', 'pending'];
-    return `<a class="analytics-task-row" href="/?view=runs#${encodeURIComponent(run.taskId)}"><span class="outcome ${outcome[1]}">${outcome[0]}</span><span><strong>${escapeHtml(run.task || run.taskId)}</strong><small>${escapeHtml(String(run.difficulty || 'unknown').toUpperCase())} · ${escapeHtml(run.taskId)}</small></span><span><strong>${escapeHtml(run.agent || 'unknown')}</strong><small>${escapeHtml(run.model || 'model not recorded')}</small></span><span>${escapeHtml(analyticsClassification(run))}</span></a>`;
+    return `<a class="analytics-task-row" href="/?view=runs#${encodeURIComponent(run.taskId)}"><span class="outcome ${outcome[1]}">${outcome[0]}</span><span><strong>${escapeHtml(run.task || run.taskId)}</strong><small>${escapeHtml(String(run.difficulty || 'unknown').toUpperCase())} · ${escapeHtml(run.taskId)}</small></span><span><strong>${escapeHtml(run.agent || 'unknown')}</strong><small>${escapeHtml(run.model || 'model not recorded')}</small></span><span>${escapeHtml(analyticsGptLabel(run))}</span><span>${escapeHtml(analyticsHumanLabel(run))}</span></a>`;
   }).join('')}` : '<div class="analytics-empty">No task results match these filters.</div>';
 }
 
@@ -713,6 +840,7 @@ async function loadAnalytics() {
     const response = await fetch('/api/runs', {cache: 'no-store'});
     if (!response.ok) throw new Error(`Server returned ${response.status}`);
     analyticsData = await response.json();
+    if (analyticsData.recoveryStrategies?.length) recoveryData = analyticsData.recoveryStrategies;
     populateAnalyticsFilter('#analytics-model', [...new Set(analyticsData.runs.map(run => run.model).filter(Boolean))].sort(), 'All models');
     populateAnalyticsFilter('#analytics-harness', [...new Set(analyticsData.runs.map(run => String(run.agent || 'unknown')))].sort(), 'All harnesses');
     const batchSelect = $('#analytics-batch');
@@ -724,7 +852,8 @@ async function loadAnalytics() {
       return `<option value="${escapeHtml(batch.batchId)}">${escapeHtml(harnessLabel)} · ${escapeHtml(started)} · ${count} task${count === 1 ? '' : 's'} · ${escapeHtml(batch.batchId)}</option>`;
     }).join('');
     if ([...batchSelect.options].some(option => option.value === previousBatch)) batchSelect.value = previousBatch;
-    populateAnalyticsFilter('#analytics-classification', [...new Set(analyticsData.runs.map(analyticsClassification).filter(value => value !== 'Not applicable'))].sort(), 'All classifications');
+    populateAnalyticsFilter('#analytics-classification', [...new Set(analyticsData.runs.map(analyticsGptLabel).filter(value => value !== 'Not applicable'))].sort(), 'All GPT labels');
+    populateAnalyticsFilter('#analytics-human-classification', [...new Set(analyticsData.runs.map(analyticsHumanLabel).filter(value => value !== 'Not annotated'))].sort(), 'All human labels');
     renderAnalytics();
   } catch (error) {
     $('#analytics-batches').innerHTML = `<div class="error-state">Could not load run visualization: ${escapeHtml(error.message)}</div>`;
@@ -937,16 +1066,16 @@ $('#save-model-defaults').addEventListener('click', async event => {
   }
 });
 
-$('#pilot-preset').addEventListener('click', () => applyTaskSelection(Object.fromEntries(['easy', 'medium', 'hard'].map(level => [level, {enabled: true, count: '2'}]))));
-$('#all-tasks-preset').addEventListener('click', () => applyTaskSelection(Object.fromEntries(['easy', 'medium', 'hard'].map(level => [level, {enabled: true, count: 'all'}]))));
+$('#pilot-preset').addEventListener('click', () => applyTaskSelection(Object.fromEntries(['easy', 'medium', 'hard'].map(level => [level, {enabled: true, count: '2'}])), 'pilot'));
+$('#all-tasks-preset').addEventListener('click', () => applyTaskSelection(Object.fromEntries(['easy', 'medium', 'hard'].map(level => [level, {enabled: true, count: 'all'}])), 'all'));
+$('#human-failures-preset').addEventListener('click', () => applyTaskSelection(BUILTIN_TASK_DEFAULT.selection, 'human_failures'));
 $('#save-task-default').addEventListener('click', event => {
   const selection = currentTaskSelection();
-  const isPilot = ['easy', 'medium', 'hard'].every(level => selection[level].enabled && selection[level].count === '2');
-  const isAll = ['easy', 'medium', 'hard'].every(level => selection[level].enabled && selection[level].count === 'all');
-  const name = isPilot ? 'PILOT' : isAll ? 'ALL 90' : 'CUSTOM';
+  const name = activeTaskPreset === 'human_failures' ? 'HUMAN FAILURES 40' : activeTaskPreset === 'pilot' ? 'PILOT' : activeTaskPreset === 'all' ? 'ALL 90' : 'CUSTOM';
   const seed = $('#run-seed').value.trim() || '42';
-  localStorage.setItem(TASK_DEFAULT_KEY, JSON.stringify({name, selection, seed}));
-  $('#task-default-label').textContent = `DEFAULT: ${name} · SEED ${seed}`;
+  const agent = $('#run-agent').value;
+  localStorage.setItem(TASK_DEFAULT_KEY, JSON.stringify({name, preset: activeTaskPreset, selection, seed, agent}));
+  $('#task-default-label').textContent = `DEFAULT: ${name} · ${agent === 'browser_use' ? 'BROWSER USE' : 'SEEACT'} · SEED ${seed}`;
   const button = event.currentTarget;
   button.textContent = 'DEFAULT SAVED';
   setTimeout(() => { button.textContent = 'SAVE CURRENT AS DEFAULT'; }, 1400);
@@ -956,6 +1085,7 @@ $('#run-seed').addEventListener('input', refreshRunSelectionUI);
 
 document.querySelectorAll('.run-level, .run-level-count').forEach(control => {
   control.addEventListener('change', event => {
+    activeTaskPreset = 'custom';
     if (event.target.classList.contains('run-level-count')) {
       $(`.run-level[data-level="${event.target.dataset.level}"]`).checked = true;
     }
@@ -971,11 +1101,11 @@ $('#collapse-runs').addEventListener('click', () => {
   document.querySelectorAll('#past-runs .batch-card, #past-runs .run-card').forEach(details => { details.open = false; });
 });
 
-['#analytics-model', '#analytics-harness', '#analytics-batch', '#analytics-classification'].forEach(selector => {
+['#analytics-model', '#analytics-harness', '#analytics-batch', '#analytics-classification', '#analytics-human-classification'].forEach(selector => {
   $(selector).addEventListener('change', renderAnalytics);
 });
 $('#analytics-reset').addEventListener('click', () => {
-  ['#analytics-model', '#analytics-harness', '#analytics-batch', '#analytics-classification'].forEach(selector => { $(selector).value = 'all'; });
+  ['#analytics-model', '#analytics-harness', '#analytics-batch', '#analytics-classification', '#analytics-human-classification'].forEach(selector => { $(selector).value = 'all'; });
   renderAnalytics();
 });
 
