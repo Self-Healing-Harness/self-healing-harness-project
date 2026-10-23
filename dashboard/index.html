@@ -79,7 +79,7 @@
         <label>MODEL<select id="analytics-model"><option value="all">All models</option></select></label>
         <label>HARNESS<select id="analytics-harness"><option value="all">All harnesses</option></select></label>
         <label>RUN BATCH<select id="analytics-batch"><option value="all">All run batches</option></select></label>
-        <label hidden>LEGACY GPT LABEL<select id="analytics-classification"><option value="all">All legacy GPT labels</option></select></label>
+        <label>GPT CAUSE LABEL<select id="analytics-classification"><option value="all">All GPT labels</option></select></label>
         <label>HUMAN CAUSE LABEL<select id="analytics-human-classification"><option value="all">All human labels</option></select></label>
         <button id="analytics-reset" type="button">RESET FILTERS</button>
       </section>
@@ -98,18 +98,27 @@
           <div id="analytics-batches" class="analytics-batches"></div>
         </section>
         <section class="analytics-panel">
-          <div class="analytics-panel-title"><span>02</span><div><h2>Failure causes · Human label</h2><p>Authoritative reviewed labels from data/annotations/all_40_failures.xlsx</p></div></div>
+          <div class="analytics-panel-title"><span>02</span><div><h2>Failure causes · GPT label</h2><p>Original model-generated labels recorded before human review</p></div></div>
+          <div id="analytics-gpt-failures" class="analytics-failures"></div>
+        </section>
+        <section class="analytics-panel">
+          <div class="analytics-panel-title"><span>03</span><div><h2>Failure causes · Human label</h2><p>Authoritative reviewed labels from data/annotations/all_40_failures.xlsx</p></div></div>
           <div id="analytics-human-failures" class="analytics-failures"></div>
         </section>
       </div>
 
+      <section class="analytics-panel annotation-agreement-panel">
+        <div class="analytics-panel-title"><span>04</span><div><h2>GPT ↔ human label agreement</h2><p>Comparison of original GPT labels with authoritative human review</p></div></div>
+        <div id="analytics-agreement" class="analytics-agreement"></div>
+      </section>
+
       <section class="analytics-panel analytics-recovery-panel">
-        <div class="analytics-panel-title"><span>03</span><div><h2>Recovery strategy by human-labeled cause</h2><p>Bounded response and stop rule selected from each audited label</p></div></div>
+        <div class="analytics-panel-title"><span>05</span><div><h2>Recovery strategy by human-labeled cause</h2><p>Bounded response and stop rule selected from each audited label</p></div></div>
         <div id="analytics-recovery-strategies" class="analytics-recovery-strategies"></div>
       </section>
 
       <section class="analytics-panel analytics-task-panel">
-        <div class="analytics-panel-title"><span>04</span><div><h2>Filtered task results</h2><p>Open any task in the run inspector</p></div></div>
+        <div class="analytics-panel-title"><span>06</span><div><h2>Filtered task results</h2><p>Open any task in the run inspector</p></div></div>
         <div id="analytics-tasks" class="analytics-task-table"></div>
       </section>
     </section>
@@ -131,7 +140,7 @@
             <legend>TASKS BY DIFFICULTY</legend>
             <div class="task-presets" aria-label="Task selection presets">
               <button id="pilot-preset" type="button">PILOT · 2 EACH</button>
-              <button id="all-tasks-preset" type="button">SELECT ALL · 90</button>
+              <button id="all-tasks-preset" type="button">SELECT ALL · 91</button>
               <button id="human-failures-preset" class="active" type="button">HUMAN FAILURES · 40</button>
               <button id="save-task-default" type="button">SAVE CURRENT AS DEFAULT</button>
               <label class="seed-control"><span>SELECTION SEED</span><input id="run-seed" type="text" value="42" maxlength="80" spellcheck="false" aria-label="Deterministic task selection seed"></label>
@@ -139,7 +148,7 @@
             </div>
             <label><input class="run-level" data-level="easy" type="checkbox" checked><span><strong>Easy</strong><small>30 available</small></span><select class="run-level-count" data-level="easy" aria-label="Number of easy tasks"><option value="1">1 task</option><option value="2">2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="11" selected>11 tasks</option><option value="15">15 tasks</option><option value="30">30 tasks</option><option value="all">All</option></select></label>
             <label><input class="run-level" data-level="medium" type="checkbox" checked><span><strong>Medium</strong><small>30 available</small></span><select class="run-level-count" data-level="medium" aria-label="Number of medium tasks"><option value="1">1 task</option><option value="2">2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="12" selected>12 tasks</option><option value="15">15 tasks</option><option value="30">30 tasks</option><option value="all">All</option></select></label>
-            <label><input class="run-level" data-level="hard" type="checkbox" checked><span><strong>Hard</strong><small>30 available</small></span><select class="run-level-count" data-level="hard" aria-label="Number of hard tasks"><option value="1">1 task</option><option value="2">2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="15">15 tasks</option><option value="17" selected>17 tasks</option><option value="30">30 tasks</option><option value="all">All</option></select></label>
+            <label><input class="run-level" data-level="hard" type="checkbox" checked><span><strong>Hard</strong><small>31 available</small></span><select class="run-level-count" data-level="hard" aria-label="Number of hard tasks"><option value="1">1 task</option><option value="2">2 tasks</option><option value="5">5 tasks</option><option value="10">10 tasks</option><option value="15">15 tasks</option><option value="17" selected>17 tasks</option><option value="30">30 tasks</option><option value="31">31 tasks</option><option value="all">All</option></select></label>
           </fieldset>
           <div class="run-options">
             <label><input id="run-resume" type="checkbox" checked><span><strong>Resume safely</strong><small>Skip complete checkpoints; run WebJudge when reasoning is missing</small></span></label>
@@ -169,6 +178,11 @@
       </div>
 
       <div class="section-heading runs-history-heading"><div><span>03</span><h2>Past run batches</h2></div><div class="run-history-actions"><button id="expand-runs" type="button">EXPAND ALL TASKS</button><button id="collapse-runs" type="button">COLLAPSE ALL</button></div></div>
+      <div class="past-run-search" role="search">
+        <label for="past-run-search"><span>SEARCH TASKS</span><input id="past-run-search" type="search" placeholder="Costco, Mac Studio, task ID, label, model…" autocomplete="off" spellcheck="false"></label>
+        <span id="past-run-search-count" aria-live="polite">Loading tasks…</span>
+        <button id="clear-past-run-search" type="button" hidden>CLEAR</button>
+      </div>
       <section id="past-runs" class="past-runs"></section>
     </section>
 
@@ -205,7 +219,7 @@
     <section id="research" class="research" aria-live="polite">
       <article class="baseline-explainer">
         <span>WHY BROWSER USE IS THE SELECTED BASELINE</span>
-        <div><strong>Browser Use is the task agent.</strong><p>The completed 90-task baseline and all 40 audited failures were produced with pinned Browser Use 0.13.11.</p></div>
+        <div><strong>Browser Use is the task agent.</strong><p>The completed amended 91-task baseline and the original 40 audited failures were produced with pinned Browser Use 0.13.11.</p></div>
         <div><strong>No healing is the control.</strong><p>We freeze the Browser Use version and configuration, run each task once, and preserve the original trajectory without harness recovery.</p></div>
         <div><strong>Human labels select recovery.</strong><p>The reviewed Human Label column is authoritative; historical GPT labels are not used by condition 2.</p></div>
       </article>

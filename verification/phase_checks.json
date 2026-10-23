@@ -24,20 +24,20 @@
     "human": []
   },
   "2": {
-    "objective": "Prove the balanced 90-task set and its 5-task pilot are valid before the full baseline run.",
+    "objective": "Prove the amended 91-task set and its 5-task pilot are valid before the full baseline run.",
     "automated": [
       {"id": "evaluation-set", "label": "Fixed evaluation set contains exactly 90 unique tasks"},
-      {"id": "balanced-split", "label": "Evaluation set has 30 easy, 30 medium, and 30 hard tasks"},
+      {"id": "balanced-split", "label": "Evaluation set has 30 easy, 30 medium, and 31 hard tasks"},
       {"id": "pilot-set", "label": "Pilot set contains exactly 5 tasks drawn from the fixed 90"},
       {"id": "pilot-trajectories", "label": "All 5 pilot tasks have saved trajectories"},
       {"id": "pilot-evaluations", "label": "All 5 pilot tasks have WebJudge evaluations"},
-      {"id": "baseline-90", "label": "All 90 fixed tasks have baseline trajectories"},
-      {"id": "evaluated-90", "label": "All 90 fixed tasks have baseline evaluations"},
+      {"id": "baseline-90", "label": "All 91 selected tasks have baseline trajectories"},
+      {"id": "evaluated-90", "label": "All 91 selected tasks have baseline evaluations"},
       {"id": "classifications", "label": "All 40 failures have an audited human label"}
     ],
     "human": [
       {"id": "pilot-review", "label": "Inspect all 5 pilot trajectories and judgments", "instructions": "Review every pilot task screenshot-by-screenshot. Confirm actions, saved output, and pass/fail judgments are credible before running the other 85 tasks."},
-      {"id": "selection-review", "label": "Inspect the fixed 90-task selection", "instructions": "Confirm there are no duplicates, each difficulty has exactly 30 tasks, and the pilot task IDs are included in the fixed set."},
+      {"id": "selection-review", "label": "Inspect the amended 91-task selection", "instructions": "Confirm there are no duplicates, the split is 30 easy / 30 medium / 31 hard, and the pilot task IDs are included in the selected set."},
       {"id": "classification-audit", "label": "Confirm the human-label review", "instructions": "Confirm all 40 failed tasks have a Human Label, root cause, failure step, evidence, and recovery note in data/annotations/all_40_failures.xlsx."}
     ]
   },

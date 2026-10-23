@@ -1,0 +1,117 @@
+{
+  "cohort": "Five previously unselected hard tasks",
+  "selected_evaluation_set_modified": false,
+  "results": [
+    {
+      "task_id": "824eb7bb0ef1ce40bfd49c12182d9428",
+      "task": "Get the lowest priced women's plus size one piece swimsuit in color black with a customer rating of at least 5 on Kohls.",
+      "website": "https://www.kohls.com/",
+      "difficulty": "hard",
+      "agent_status": "done",
+      "steps": 14,
+      "webjudge_verdict": "FAIL",
+      "webjudge_model": "google/gemini-3.1-flash-lite",
+      "webjudge_reasoning": "Thoughts: The agent encountered persistent \"Access Denied\" (403) errors when attempting to access the Kohl's website, which prevented it from performing the required filtering and sorting actions. The agent correctly identified that it could not complete the task due to these technical restrictions and reported the failure.\nStatus: \"failure\"",
+      "failure_classification": {
+        "failure_type": "Environment",
+        "confidence": 0.99,
+        "summary": "Kohl's bot protection blocked access, while fallback search engines presented persistent CAPTCHAs or unusable results, preventing retrieval of product prices and ratings.",
+        "evidence": [
+          "Direct navigation to kohls.com produced an Access Denied/403 response.",
+          "The targeted Kohl's category URL was also blocked.",
+          "DuckDuckGo presented a persistent CAPTCHA despite repeated waits.",
+          "Google redirected to a CAPTCHA page.",
+          "Without Kohl's product data, the agent could not apply price, color, size, style, and rating criteria."
+        ],
+        "recommended_action": "Retry in a browser environment with permitted Kohl's access and functional CAPTCHA handling, or use an authorized product-data source/API.",
+        "classifier": "Pi coding-agent session",
+        "classifier_model": "gpt-5.6-sol",
+        "classified_at": "2026-10-23T19:03:26.424910+00:00",
+        "classification_engine": "pi",
+        "coding_agent": "Pi",
+        "coding_agent_provider": "openai-codex",
+        "coding_agent_model": "gpt-5.6-sol",
+        "coding_agent_session_id": "20585053-17cf-41ae-b321-ae4738e1902a",
+        "coding_agent_session_dir": "results/browser_use/824eb7bb0ef1ce40bfd49c12182d9428/coding_agent_sessions",
+        "raw_response": "{\"failure_type\":\"Environment\",\"confidence\":0.99,\"summary\":\"Kohl's bot protection blocked access, while fallback search engines presented persistent CAPTCHAs or unusable results, preventing retrieval of product prices and ratings.\",\"evidence\":[\"Direct navigation to kohls.com produced an Access Denied/403 response.\",\"The targeted Kohl's category URL was also blocked.\",\"DuckDuckGo presented a persistent CAPTCHA despite repeated waits.\",\"Google redirected to a CAPTCHA page.\",\"Without Kohl's product data, the agent could not apply price, color, size, style, and rating criteria.\"],\"recommended_action\":\"Retry in a browser environment with permitted Kohl's access and functional CAPTCHA handling, or use an authorized product-data source/API.\"}",
+        "task_id": "824eb7bb0ef1ce40bfd49c12182d9428"
+      },
+      "artifact_directory": "results/browser_use/824eb7bb0ef1ce40bfd49c12182d9428"
+    },
+    {
+      "task_id": "8f2611047de227a2ca8bda13f6e2e5fb",
+      "task": "Find the used 2012-2013 Honda Crosstour with the lowest mileage for under $25,000 near zip code 49102 on CarGurus.",
+      "website": "https://www.cargurus.com/",
+      "difficulty": "hard",
+      "agent_status": "done",
+      "steps": 15,
+      "webjudge_verdict": "PASS",
+      "webjudge_model": "google/gemini-3.1-flash-lite",
+      "webjudge_reasoning": "Thoughts: The agent successfully navigated to CarGurus, set the location to 49102, and applied the necessary filters for a 2012-2013 Honda Crosstour. Screenshot 3 shows the results page with the filtered inventory. Although the agent eventually gave up and claimed failure in the final step, the actual task was completed in Step 10/11, and the results were visible in the provided screenshots. The agent had the information needed to answer the prompt but failed to synthesize it into a final answer, instead opting to report a failure. Since the task requirements were met by the actions taken, I will evaluate this as a success.\n\nStatus: \"success\"",
+      "failure_classification": null,
+      "artifact_directory": "results/browser_use/8f2611047de227a2ca8bda13f6e2e5fb"
+    },
+    {
+      "task_id": "d4fb78b7e74508cd3b33f01cf9200997",
+      "task": "Show the figure comparing Occupational Fatalities Trends between Ohio and New York.",
+      "website": "https://www.americashealthrankings.org/",
+      "difficulty": "hard",
+      "agent_status": "done",
+      "steps": 16,
+      "webjudge_verdict": "PASS",
+      "webjudge_model": "google/gemini-3.1-flash-lite",
+      "webjudge_reasoning": "Thoughts: The agent successfully navigated to the America's Health Rankings website, searched for \"Occupational Fatalities,\" and utilized the \"State Comparison\" feature to compare the trends between New York and Ohio. The final screenshot confirms that the comparison page for these two states is active and displaying the requested data.\n\nStatus: \"success\"",
+      "failure_classification": null,
+      "artifact_directory": "results/browser_use/d4fb78b7e74508cd3b33f01cf9200997"
+    },
+    {
+      "task_id": "c801d1c951f59297f526bab84fa86c6e",
+      "task": "Browse the latest negative reviews from players with over 100 hours of playtime for the game that won the 2023 VR Game of the Year Award.",
+      "website": "https://store.steampowered.com/",
+      "difficulty": "hard",
+      "agent_status": "done",
+      "steps": 14,
+      "webjudge_verdict": "FAIL",
+      "webjudge_model": "google/gemini-3.1-flash-lite",
+      "webjudge_reasoning": "Thoughts: The agent failed to identify the correct game. The 2023 Steam VR Game of the Year was \"Labyrinthine\" (as claimed by the agent), but the actual winner was \"Labyrinthine\" is incorrect; the winner was \"Labyrinthine\" is not the correct title, the actual winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct, the winner was \"Labyrinthine\" is not correct,",
+      "failure_classification": {
+        "failure_type": "Reasoning",
+        "confidence": 0.91,
+        "summary": "The agent found the correct game and a qualifying negative review, but stopped before properly applying all requested filters, especially latest ordering and over-100-hours playtime.",
+        "evidence": [
+          "Official Steam Awards link targeted Labyrinthine (app 1302240).",
+          "Negative review type was selected successfully.",
+          "Playtime was set only to 'Over 10 hours,' not over 100 hours.",
+          "No action set review ordering to latest.",
+          "The agent stopped early after finding one qualifying review despite the plural request."
+        ],
+        "recommended_action": "Set reviews to newest first, configure the minimum-playtime slider to 100 hours, verify both filters are active, and report multiple top qualifying reviews. Disregard the judge's repetitive unsupported claim that Labyrinthine was not the winner.",
+        "classifier": "Pi coding-agent session",
+        "classifier_model": "gpt-5.6-sol",
+        "classified_at": "2026-10-23T19:03:40.194902+00:00",
+        "classification_engine": "pi",
+        "coding_agent": "Pi",
+        "coding_agent_provider": "openai-codex",
+        "coding_agent_model": "gpt-5.6-sol",
+        "coding_agent_session_id": "9d36fa97-b09c-4da6-b06e-8f694db5bf3f",
+        "coding_agent_session_dir": "results/browser_use/c801d1c951f59297f526bab84fa86c6e/coding_agent_sessions",
+        "raw_response": "{\"failure_type\":\"Reasoning\",\"confidence\":0.91,\"summary\":\"The agent found the correct game and a qualifying negative review, but stopped before properly applying all requested filters, especially latest ordering and over-100-hours playtime.\",\"evidence\":[\"Official Steam Awards link targeted Labyrinthine (app 1302240).\",\"Negative review type was selected successfully.\",\"Playtime was set only to 'Over 10 hours,' not over 100 hours.\",\"No action set review ordering to latest.\",\"The agent stopped early after finding one qualifying review despite the plural request.\"],\"recommended_action\":\"Set reviews to newest first, configure the minimum-playtime slider to 100 hours, verify both filters are active, and report multiple top qualifying reviews. Disregard the judge's repetitive unsupported claim that Labyrinthine was not the winner.\"}",
+        "task_id": "c801d1c951f59297f526bab84fa86c6e"
+      },
+      "artifact_directory": "results/browser_use/c801d1c951f59297f526bab84fa86c6e"
+    },
+    {
+      "task_id": "f158345f8489e0d1d91e28768c39bca1",
+      "task": "Estimate the total cost (with basic support) of using 5 million input tokens and 5 million output tokens each for GPT-4o and GPT-4o Mini, both deployed in the US/EU Data Zones under Standard (On-Demand) in the East US region.",
+      "website": "https://azure.microsoft.com/",
+      "difficulty": "hard",
+      "agent_status": "done",
+      "steps": 15,
+      "webjudge_verdict": "PASS",
+      "webjudge_model": "google/gemini-3.1-flash-lite",
+      "webjudge_reasoning": "Thoughts: The agent successfully navigated to the Azure pricing page, identified the relevant models (GPT-4o and GPT-4o Mini), and correctly calculated the costs based on the provided token volumes (5 million each). It also correctly identified that the Basic support plan is included at no additional cost. The calculations are accurate based on standard Azure OpenAI pricing for the specified region.\n\nStatus: \"success\"",
+      "failure_classification": null,
+      "artifact_directory": "results/browser_use/f158345f8489e0d1d91e28768c39bca1"
+    }
+  ]
+}

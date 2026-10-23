@@ -1207,13 +1207,13 @@ def _verification_data(tasks: dict, results: dict) -> list[dict]:
         "task-metadata": tasks["runnable"] > 0,
         "single-trajectory": trajectory_ok,
         "single-evaluation": results["evaluated"] > 0,
-        "evaluation-set": len(evaluation_ids) == 90 and len(set(evaluation_ids)) == 90,
-        "balanced-split": all(split[level] == 30 for level in ("easy", "medium", "hard")),
+        "evaluation-set": len(evaluation_ids) == 91 and len(set(evaluation_ids)) == 91,
+        "balanced-split": split["easy"] == 30 and split["medium"] == 30 and split["hard"] == 31,
         "pilot-set": len(pilot_ids) == 5 and len(set(pilot_ids)) == 5 and set(pilot_ids).issubset(evaluation_ids),
         "pilot-trajectories": len(pilot_ids) == 5 and set(pilot_ids).issubset(trajectory_ids & browser_use_ids),
         "pilot-evaluations": len(pilot_ids) == 5 and set(pilot_ids).issubset(evaluated_ids) and set(pilot_ids).issubset(browser_use_ids),
-        "baseline-90": len(evaluation_ids) == 90 and set(evaluation_ids).issubset(trajectory_ids & browser_use_ids),
-        "evaluated-90": len(evaluation_ids) == 90 and set(evaluation_ids).issubset(evaluated_ids) and set(evaluation_ids).issubset(browser_use_ids),
+        "baseline-90": len(evaluation_ids) == 91 and set(evaluation_ids).issubset(trajectory_ids & browser_use_ids),
+        "evaluated-90": len(evaluation_ids) == 91 and set(evaluation_ids).issubset(evaluated_ids) and set(evaluation_ids).issubset(browser_use_ids),
         "classifications": len(human_annotations) == 40 and all(item.get("humanLabel") for item in human_annotations.values()),
         "cause-recovery": (PROJECT_ROOT / "src" / "healing" / "cause_recovery.py").exists(),
         "cause-recovery-tests": (PROJECT_ROOT / "tests" / "test_cause_recovery.py").exists(),
@@ -1769,7 +1769,7 @@ def build_status() -> dict:
     if phase1_checks.get("browser-use-integration") and phase1_checks.get("browser-use-adapter") and not phase1_checks.get("single-browser-use-run"):
         next_steps.append({"title": "Verify one no-healing Browser Use task", "detail": "Run the selected baseline once and record the WebJudge pass/fail result.", "command": "python3 scripts/run_browser_use_task.py --task-id <TASK_ID>"})
     if not (phase2_checks.get("evaluation-set") and phase2_checks.get("balanced-split")):
-        next_steps.append({"title": "Create the balanced 90-task set", "detail": "Save 30 easy, 30 medium, and 30 hard unique tasks to data/evaluation_set.json.", "command": "data/evaluation_set.json"})
+        next_steps.append({"title": "Create the amended 91-task set", "detail": "Save 30 easy, 30 medium, and 31 hard unique tasks to data/evaluation_set.json.", "command": "data/evaluation_set.json"})
     elif not phase2_checks.get("pilot-set"):
         next_steps.append({"title": "Define the 5-task pilot", "detail": "Choose exactly 5 IDs from the fixed 90 and save them in execution order.", "command": "data/pilot_task_ids.json"})
     elif not (phase2_checks.get("pilot-trajectories") and phase2_checks.get("pilot-evaluations")):
@@ -1777,7 +1777,7 @@ def build_status() -> dict:
     elif not phase2_human.get("pilot-review"):
         next_steps.append({"title": "Inspect and sign off the pilot", "detail": "Review all five trajectories and judgments in Phase Verification before scaling up.", "command": "results/<pilot-task-id>/"})
     elif not (phase2_checks.get("baseline-90") and phase2_checks.get("evaluated-90")):
-        next_steps.append({"title": "Run the complete 90-task baseline", "detail": "The pilot is approved; run the fixed evaluation set.", "command": "python3 scripts/run_browser_use_batch.py --task-ids-file data/evaluation_set.json --n 90 --resume"})
+        next_steps.append({"title": "Run the complete 91-task baseline", "detail": "The pilot is approved; run the amended evaluation set.", "command": "python3 scripts/run_browser_use_batch.py --task-ids-file data/evaluation_set.json --n 91 --resume"})
 
     return {
         "generatedAt": datetime.now(timezone.utc).isoformat(),

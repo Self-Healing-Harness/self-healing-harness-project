@@ -37,7 +37,7 @@ Online-Mind2Web is a standalone benchmark (not part of BrowserGym). Agents submi
 
 ## Experimental Conditions
 
-We compare three conditions on the same fixed 90-task set, using **Browser Use 0.13.11 as the selected baseline agent**. The cause assigned to each baseline failure is the reviewed **Human Label** in `data/annotations/all_40_failures.xlsx`; GPT-generated labels are retained only as historical provenance and are not used to select a recovery:
+We compare three conditions on the amended 91-task set (30 easy / 30 medium / 31 hard), using **Browser Use 0.13.11 as the selected baseline agent**. The cause assigned to each baseline failure is the reviewed **Human Label** in `data/annotations/all_40_failures.xlsx`; GPT-generated labels are retained only as historical provenance and are not used to select a recovery:
 
 1. **Browser Use with no healing (control):** Run Browser Use once with its configuration frozen. Record the original trajectory and WebJudge result without harness-level recovery.
 2. **Browser Use with deterministic cause-aware recovery (comparison A):** Look up the audited human cause label, apply the corresponding bounded recovery, and enforce its stop rule. No model classifies the failure and no repair-model call is added.
@@ -57,14 +57,14 @@ The Browser Use version, task set, model configuration, human labels, and evalua
 ## Experimental Design
 
 ### Task Selection
-1. Select a balanced evaluation set of **90 tasks** from Online-Mind2Web:
+1. Use the amended evaluation set of **91 tasks** from Online-Mind2Web:
    - 30 **easy**
    - 30 **medium**
-   - 30 **hard**
+   - 31 **hard**
 2. Select **5 tasks from that fixed set** for a pilot run
 3. Run the baseline agent and WebJudge on the 5 pilot tasks and inspect their trajectories
-4. After the pilot passes verification, run all 90 tasks as the baseline
-5. Use the same fixed 90-task set for every later experiment
+4. After the pilot passes verification, run the full task set as the baseline
+5. Use the same amended 91-task set for every later experiment
 
 Online-Mind2Web defines difficulty by step count: Easy (1-5 steps, 83 tasks), Medium (6-10 steps, 143 tasks), Hard (11+ steps, 74 tasks).
 
@@ -77,7 +77,7 @@ Online-Mind2Web defines difficulty by step count: Easy (1-5 steps, 83 tasks), Me
 
 Save the balanced set as `data/evaluation_set.json`, using the normal task objects with `task_id`, `task`, `website`, and `difficulty`. Save the five pilot IDs as:
 
-The fixed set was selected reproducibly with random seed `20261009`. Its selection metadata and checksum are stored in `data/evaluation_set_manifest.json`; regenerate the same set with `python3 scripts/select_evaluation_tasks.py`.
+The original fixed set was selected reproducibly with random seed `20261009`. Its selection metadata, audited task replacements, and current checksum are stored in `data/evaluation_set_manifest.json`. Running `python3 scripts/select_evaluation_tasks.py` restores the original seeded selection; reapply recorded amendments to reproduce the current set.
 
 ```json
 {
@@ -108,13 +108,13 @@ Set up the project, integrate the pinned Browser Use baseline, adapt its output 
 Phase 1 verification is complete when one task has been run with Browser Use, without a harness recovery layer, and WebJudge records a pass or fail. The task itself does not need to pass; this verifies the complete baseline execution and evaluation workflow.
 
 ### Phase 2: Baseline Run & Task Selection ✓ COMPLETE
-Select 90 Online-Mind2Web tasks (30 easy / 30 medium / 30 hard), verify the workflow with a 5-task pilot drawn from that set, run the full baseline, and have a person label each failure as one of the 4 types.
+Maintain 91 Online-Mind2Web tasks (30 easy / 30 medium / 31 hard), verify the workflow with a 5-task pilot drawn from that set, run the full baseline, and have a person label each failure as one of the 4 types.
 
-- [x] Select the fixed 90-task evaluation set (30 easy / 30 medium / 30 hard)
+- [x] Amend the evaluation set to 91 tasks (30 easy / 30 medium / 31 hard)
 - [x] Define a 5-task pilot drawn from the fixed evaluation set
 - [x] Run and evaluate all 5 pilot tasks
 - [x] Inspect the pilot trajectories and resolve workflow issues
-- [x] Run and evaluate all 90 tasks with the baseline agent
+- [x] Run and evaluate all 91 selected tasks with the baseline agent
 - [x] Human-review and label all failures (Environment / Reasoning / Grounding / Task-Judge)
 - [x] **Deliverable:** Pilot verification + failure distribution report + selected task list (`experiments/phase2_report.md`)
 
@@ -138,7 +138,7 @@ python3 scripts/select_recovery_pilot.py --seed 42 --per-cause 5
 - [ ] Implement Grounding recovery and stop rules
 - [ ] Implement Task/Judge recovery and escalation rules
 - [ ] Log the diagnosed cause, recovery action, retry count, and outcome
-- [ ] Replay the 40 human-labeled failures, then run all 90 tasks to measure both recoveries and regressions against the no-healing Browser Use baseline
+- [ ] Replay the human-labeled failures, then run all 91 tasks to measure both recoveries and regressions against the no-healing Browser Use baseline
 - [ ] **Deliverable:** Pass-rate delta and recovery success by failure cause
 
 ### Phase 4: LLM-Assisted Meta-Harness (WIP)
@@ -147,7 +147,7 @@ Apply deterministic recovery first. When it cannot recover, use a separate Claud
 - [ ] Define the meta-harness boundary, allowed repairs, and safety constraints
 - [ ] Design the repair prompt (failure cause + trajectory + DOM + error → proposed harness fix)
 - [ ] Build validate-and-retry loop with immutable original trajectories
-- [ ] Run on all 90 tasks, compare to baseline and deterministic recovery
+- [ ] Run on all 91 tasks, compare to baseline and deterministic recovery
 - [ ] Track repair source, tokens, API calls, cost, regressions, and abstentions
 - [ ] **Deliverable:** Meta-harness repair success rate and cost-benefit analysis
 
@@ -243,6 +243,14 @@ python3 scripts/project_dashboard.py --open
 ```
 
 Then visit [http://127.0.0.1:8080](http://127.0.0.1:8080). The dashboard reads the README checklist and project files live and refreshes overview data every 30 minutes.
+
+Export all selected tasks, WebJudge verdicts/reasoning, post-WebJudge GPT failure classifications, and authoritative human labels to Excel:
+
+```bash
+python3 scripts/export_evaluation_results.py
+```
+
+The workbook is written to `results/evaluation_results.xlsx` with **Summary** and **All Tasks** sheets. WebJudge produces the PASS/FAIL verdict and reasoning; failure cause is generated separately after failed judgments and is clearly labeled as such in the workbook.
 
 The **Research & design options** section explains the selected Browser Use baseline, distinguishes the archived SeeAct and Playwright integrations, compares other alternatives, and outlines deterministic and LLM-assisted healing designs. Each option includes tradeoffs, a project decision, and primary sources; individual options or the complete outline can be copied as plain text.
 

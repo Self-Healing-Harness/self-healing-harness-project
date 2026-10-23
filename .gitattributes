@@ -2,3 +2,4 @@ results/browser_use/**/*.jsonl filter=lfs diff=lfs merge=lfs -text
 results/batches/20261017T151053Z-a1cf28.json filter=lfs diff=lfs merge=lfs -text
 results/browser_use/**/*.png filter=lfs diff=lfs merge=lfs -text
 results/browser_use/**/*.json filter=lfs diff=lfs merge=lfs -text
+results/*.xlsx filter=lfs diff=lfs merge=lfs -text
