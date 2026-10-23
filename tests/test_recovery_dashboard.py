@@ -74,6 +74,12 @@ def test_reasoning_recovery_versions_are_paired_in_dashboard():
     assert pilot["reasoningVersions"]["v1"]["recovered"] == 1
     assert pilot["reasoningVersions"]["v2"]["completed"] == 5
     assert pilot["reasoningVersions"]["v2"]["recovered"] == 0
+    assert pilot["reasoningVersions"]["v1_30"]["browserRuns"] == 5
+    assert pilot["reasoningVersions"]["v1_30"]["scoreable"] == 4
+    assert pilot["reasoningVersions"]["v1_30"]["recovered"] == 2
+    assert pilot["reasoningVersions"]["v1_30"]["evaluationsPending"] == 0
+    assert pilot["reasoningVersions"]["v1_30"]["providerExcluded"] == 1
+    assert pilot["reasoningVersions"]["v1_30"]["evaluationMode"] == "sequential_saved_trajectory"
     assert all(task["reasoningV2Run"]["available"] for task in reasoning_tasks)
     assert all(task["reasoningV2Run"]["checklistValidation"] for task in reasoning_tasks)
 
@@ -97,10 +103,21 @@ def test_recovery_showcase_separates_twenty_task_method_and_reasoning_method():
     methods = _recovery_pilot()["recoveryMethods"]
 
     assert [(method["id"], method["selected"]) for method in methods] == [
-        ("method-1", 20), ("method-2", 5)
+        ("method-1", 20), ("method-1-30", 5), ("method-1-50", 2), ("method-2", 5)
     ]
     assert [item["selected"] for item in methods[0]["causes"]] == [5, 5, 5, 5]
     assert [item["cause"] for item in methods[1]["causes"]] == ["Reasoning"]
+    assert [item["cause"] for item in methods[2]["causes"]] == ["Reasoning"]
+    assert [item["cause"] for item in methods[3]["causes"]] == ["Reasoning"]
+
+
+def test_dashboard_monitors_reasoning_50_step_provider_exclusions():
+    version = _recovery_pilot()["reasoningVersions"]["v1_50"]
+
+    assert version["browserRuns"] == 2
+    assert version["scoreable"] == 0
+    assert version["providerExcluded"] == 2
+    assert version["maxSteps"] == 50
 
 
 def test_runs_view_has_reasoning_v2_batch():
@@ -110,3 +127,22 @@ def test_runs_view_has_reasoning_v2_batch():
     assert batch["completedTasks"] == 5
     assert batch["passedTasks"] == 0
     assert batch["failedTasks"] == 5
+
+
+def test_runs_view_monitors_reasoning_30_step_budget_batch():
+    batch = next(item for item in _past_batches(_past_runs()) if item["batchId"] == "reasoning-recovery-30-steps")
+
+    assert batch["totalTasks"] == 5
+    assert batch["availableTasks"] == 5
+    assert batch["passedTasks"] == 2
+    assert batch["recoveryVersion"] == "reasoning-v1-prompt-only-30-steps"
+
+
+def test_runs_view_monitors_reasoning_50_step_follow_up():
+    batch = next(item for item in _past_batches(_past_runs()) if item["batchId"] == "reasoning-recovery-50-steps")
+
+    assert batch["totalTasks"] == 2
+    assert batch["availableTasks"] == 2
+    assert batch["completedTasks"] == 0
+    assert batch["providerBlocked"] == 2
+    assert batch["status"] == "provider-blocked"

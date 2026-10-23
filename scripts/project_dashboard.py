@@ -759,7 +759,7 @@ def _past_runs() -> list[dict]:
                 previous_actions.append(step.get("action", ""))
         passed = evaluation.get("pass") if isinstance(evaluation.get("pass"), bool) else None
         benchmark_task_id = result.get("task_id", result_path.parent.name)
-        is_recovery_run = task_id.startswith(("recovery_pilot/", "recovery_reasoning_v2/"))
+        is_recovery_run = task_id.startswith(("recovery_pilot/", "recovery_reasoning_v2/", "recovery_reasoning_30_steps/", "recovery_reasoning_50_steps/"))
         human_annotation = human_annotations.get(benchmark_task_id) if (
             (passed is False or is_recovery_run)
             and str(result.get("agent", result.get("agent_name", ""))).lower() == "browser_use"
@@ -932,6 +932,70 @@ def _past_batches(runs: list[dict]) -> list[dict]:
             "durationSeconds": _duration_seconds(started, finished) if started and finished else 0,
             "recoveryPilot": True,
             "recoveryVersion": "reasoning-v2-mechanical-checklist",
+        })
+
+    reasoning_30_summary = _read_json(PROJECT_ROOT / "experiments" / "recovery_reasoning_30_steps_results.json", {})
+    reasoning_30_ids = [f"recovery_reasoning_30_steps/{item.get('task_id')}" for item in reasoning_30_summary.get("records", [])]
+    reasoning_30_available = [run_by_id[run_id] for run_id in reasoning_30_ids if run_id in run_by_id]
+    if reasoning_30_ids:
+        referenced.update(reasoning_30_ids)
+        records = reasoning_30_summary.get("records", [])
+        started = min((item.get("started_at", "") for item in records), default="")
+        finished = max((item.get("finished_at", "") for item in records), default="")
+        batches.append({
+            "batchId": "reasoning-recovery-30-steps",
+            "label": "Reasoning Method 1 · 30-step budget",
+            "agent": "browser_use",
+            "difficulty": "paired five-task budget comparison",
+            "status": "completed" if len(reasoning_30_available) == 5 else "incomplete",
+            "runIds": reasoning_30_ids,
+            "totalTasks": 5,
+            "completedTasks": len(reasoning_30_available),
+            "availableTasks": len(reasoning_30_available),
+            "passedTasks": sum(run.get("passed") is True for run in reasoning_30_available),
+            "failedTasks": sum(run.get("passed") is False for run in reasoning_30_available),
+            "classifiedFailures": 0,
+            "selectionSeed": "42",
+            "workers": 5,
+            "startedAt": started,
+            "updatedAt": finished,
+            "finishedAt": finished,
+            "durationSeconds": _duration_seconds(started, finished) if started and finished else 0,
+            "recoveryPilot": True,
+            "recoveryVersion": "reasoning-v1-prompt-only-30-steps",
+        })
+
+    reasoning_50_summary = _read_json(PROJECT_ROOT / "experiments" / "recovery_reasoning_50_steps_results.json", {})
+    reasoning_50_ids = [f"recovery_reasoning_50_steps/{item.get('task_id')}" for item in reasoning_50_summary.get("records", [])]
+    reasoning_50_available = [run_by_id[run_id] for run_id in reasoning_50_ids if run_id in run_by_id]
+    if reasoning_50_ids:
+        referenced.update(reasoning_50_ids)
+        records = reasoning_50_summary.get("records", [])
+        started = min((item.get("started_at", "") for item in records), default="")
+        finished = max((item.get("finished_at", "") for item in records), default="")
+        total = reasoning_50_summary.get("selected", len(reasoning_50_ids))
+        batches.append({
+            "batchId": "reasoning-recovery-50-steps",
+            "label": "Reasoning Method 1 · 50-step follow-up",
+            "agent": "browser_use",
+            "difficulty": "failed 30-step cases only",
+            "status": "provider-blocked" if reasoning_50_summary.get("provider_blocked") == total else "completed",
+            "runIds": reasoning_50_ids,
+            "totalTasks": total,
+            "completedTasks": reasoning_50_summary.get("scoreable", 0),
+            "availableTasks": len(reasoning_50_available),
+            "passedTasks": sum(run.get("passed") is True for run in reasoning_50_available),
+            "failedTasks": sum(run.get("passed") is False for run in reasoning_50_available),
+            "classifiedFailures": 0,
+            "selectionSeed": "30-step failures",
+            "workers": 2,
+            "startedAt": started,
+            "updatedAt": finished,
+            "finishedAt": finished,
+            "durationSeconds": _duration_seconds(started, finished) if started and finished else 0,
+            "recoveryPilot": True,
+            "recoveryVersion": "reasoning-v1-prompt-only-50-steps",
+            "providerBlocked": reasoning_50_summary.get("provider_blocked", 0),
         })
 
     legacy_ids = [run_id for run_id in run_by_id if run_id not in referenced]
@@ -1392,6 +1456,8 @@ def _recovery_pilot() -> dict:
         }
         if record.get("human_cause") == "Reasoning":
             task_record["reasoningV2Run"] = artifact_snapshot("recovery_reasoning_v2", task_id)
+            task_record["reasoning30Run"] = artifact_snapshot("recovery_reasoning_30_steps", task_id)
+            task_record["reasoning50Run"] = artifact_snapshot("recovery_reasoning_50_steps", task_id)
         tasks.append(task_record)
     valid_tasks = [item for item in tasks if item["validForEffectiveness"]]
     browser_tasks = [item for item in valid_tasks if item["mode"] == "browser_rerun"]
@@ -1412,6 +1478,8 @@ def _recovery_pilot() -> dict:
             "matchesRecordedPilot": len(recorded) == 1 and pilot_policy == RECOVERY_INSTRUCTIONS[cause],
         })
     reasoning_v2 = _read_json(PROJECT_ROOT / "experiments" / "recovery_reasoning_v2_results.json", {})
+    reasoning_30 = _read_json(PROJECT_ROOT / "experiments" / "recovery_reasoning_30_steps_results.json", {})
+    reasoning_50 = _read_json(PROJECT_ROOT / "experiments" / "recovery_reasoning_50_steps_results.json", {})
     retrospective = _read_json(PROJECT_ROOT / "experiments" / "reasoning_checklist_retrospective.json", {})
     retrospective_versions = retrospective.get("versions", {})
     return {
@@ -1448,6 +1516,31 @@ def _recovery_pilot() -> dict:
                 "checklistGatePassed": reasoning_v2.get("checklist_gate_passed", 0),
                 **retrospective_versions.get("v2", {}),
             },
+            "v1_30": {
+                "label": "Method 1 · prompt-only · 30 steps",
+                "completed": reasoning_30.get("completed", 0),
+                "recovered": reasoning_30.get("recovered", 0),
+                "webjudgePassed": reasoning_30.get("webjudge_passed", 0),
+                "browserRuns": reasoning_30.get("browser_runs_completed", 0),
+                "scoreable": reasoning_30.get("scoreable", reasoning_30.get("completed", 0)),
+                "evaluationsPending": reasoning_30.get("evaluations_pending", 0),
+                "providerExcluded": reasoning_30.get("excluded_provider_capacity", reasoning_30.get("provider_blocked", 0)),
+                "evaluationMode": reasoning_30.get("evaluation_mode", ""),
+                "maxSteps": 30,
+                **retrospective_versions.get("v1_30", {}),
+            },
+            "v1_50": {
+                "label": "Method 1 · failed cases · 50 steps",
+                "completed": reasoning_50.get("completed", 0),
+                "recovered": reasoning_50.get("recovered", 0),
+                "webjudgePassed": reasoning_50.get("webjudge_passed", 0),
+                "browserRuns": reasoning_50.get("browser_runs_completed", 0),
+                "scoreable": reasoning_50.get("scoreable", reasoning_50.get("completed", 0)),
+                "evaluationsPending": reasoning_50.get("evaluations_pending", 0),
+                "providerExcluded": reasoning_50.get("excluded_provider_capacity", reasoning_50.get("provider_blocked", 0)),
+                "evaluationMode": reasoning_50.get("evaluation_mode", ""),
+                "maxSteps": 50,
+            },
         },
         "reasoningChecklistAudit": {
             "available": bool(retrospective),
@@ -1473,6 +1566,38 @@ def _recovery_pilot() -> dict:
                     for cause in ("Environment", "Reasoning", "Grounding", "Task/Judge")
                 ],
                 "description": "One bounded cause-specific browser rerun for five audited failures in each of four causes.",
+            },
+            {
+                "id": "method-1-30",
+                "label": "Method 1 budget variant",
+                "name": "Reasoning prompt-only · 30 steps",
+                "scope": "Same five Reasoning failures",
+                "selected": reasoning_30.get("selected", 5),
+                "completed": reasoning_30.get("completed", 0),
+                "recovered": reasoning_30.get("recovered", 0),
+                "causes": [{
+                    "cause": "Reasoning",
+                    "selected": reasoning_30.get("selected", 5),
+                    "completed": reasoning_30.get("completed", 0),
+                    "recovered": reasoning_30.get("recovered", 0),
+                }],
+                "description": "Original Method 1 Reasoning policy unchanged; only the browser action budget increases from 15 to 30 steps.",
+            },
+            {
+                "id": "method-1-50",
+                "label": "Method 1 failed-case follow-up",
+                "name": "Reasoning prompt-only · 50 steps",
+                "scope": "Two scoreable failures from the 30-step run",
+                "selected": reasoning_50.get("selected", 2),
+                "completed": reasoning_50.get("completed", 0),
+                "recovered": reasoning_50.get("recovered", 0),
+                "causes": [{
+                    "cause": "Reasoning",
+                    "selected": reasoning_50.get("selected", 2),
+                    "completed": reasoning_50.get("completed", 0),
+                    "recovered": reasoning_50.get("recovered", 0),
+                }],
+                "description": "Only PyPI and America's Health Rankings advance from 30 to 50 steps. Both current attempts are excluded because OpenRouter returned HTTP 402 before either reached 30 steps.",
             },
             {
                 "id": "method-2",

@@ -128,6 +128,7 @@ Reasoning recovery has two preserved versions for paired comparison. **v1** is t
 ```bash
 python3 scripts/select_recovery_pilot.py --seed 42 --per-cause 5
 .venv/bin/python scripts/run_recovery_pilot.py --resume
+.venv/bin/python scripts/run_reasoning_recovery_30.py --workers 5 --resume
 .venv/bin/python scripts/run_reasoning_recovery_v2.py --workers 5 --resume
 .venv/bin/python scripts/audit_reasoning_checklists.py --workers 5
 ```

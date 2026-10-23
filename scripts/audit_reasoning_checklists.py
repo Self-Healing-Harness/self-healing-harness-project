@@ -20,6 +20,7 @@ PROJECT_ROOT = Path(__file__).parent.parent
 RUNS = {
     "original": "browser_use",
     "v1": "recovery_pilot",
+    "v1_30": "recovery_reasoning_30_steps",
     "v2": "recovery_reasoning_v2",
 }
 
@@ -173,7 +174,12 @@ def main() -> None:
         complete = sum(item["requirements_complete"] for item in subset)
         total = sum(item["requirements_total"] for item in subset)
         versions[run_key] = {
-            "label": {"original": "Original baseline", "v1": "Recovery v1 · prompt-only", "v2": "Recovery v2 · mechanical gate"}[run_key],
+            "label": {
+                "original": "Original baseline",
+                "v1": "Recovery Method 1 · prompt-only · 15 steps",
+                "v1_30": "Recovery Method 1 · prompt-only · 30 steps",
+                "v2": "Recovery Method 2 · mechanical gate · 15 steps",
+            }[run_key],
             "tasks_audited": len(subset),
             "requirements_complete": complete,
             "requirements_total": total,

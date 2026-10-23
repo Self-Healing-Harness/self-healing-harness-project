@@ -914,7 +914,7 @@ function renderRecoveryPilot() {
     const recoveredWidth = result.completed ? result.recovered / result.completed * 100 : 0;
     const details = methodDetails.get(cause) || {summary: 'Deterministic recovery', steps: [], stop: '', pilotPolicy: '', matchesRecordedPilot: false};
     const versionComparison = cause === 'Reasoning' && data.reasoningVersions ? `<div class="reasoning-version-comparison">
-      ${['v1', 'v2'].map(version => { const item = data.reasoningVersions[version]; return `<div class="${version}"><span>${escapeHtml(item.label)}</span><strong>${item.recovered}/${item.completed || 5} recovered</strong>${version === 'v2' ? `<small>${item.webjudgePassed || 0} WebJudge pass · ${item.checklistGatePassed || 0} checklist gate</small>` : '<small>instruction only · no mechanical gate</small>'}</div>`; }).join('')}
+      ${['v1', 'v1_30', 'v1_50', 'v2'].map(version => { const item = data.reasoningVersions[version]; return `<div class="${version}"><span>${escapeHtml(item.label)}</span><strong>${item.recovered}/${item.scoreable ?? item.completed ?? 0} scoreable recovered</strong>${version === 'v2' ? `<small>${item.webjudgePassed || 0} WebJudge pass · ${item.checklistGatePassed || 0} checklist gate</small>` : version === 'v1_30' || version === 'v1_50' ? `<small>${item.browserRuns || 0} browser runs · ${item.scoreable || 0} scoreable · ${item.evaluationsPending || 0} pending · ${item.providerExcluded || 0} provider-excluded · ${item.maxSteps}-step budget</small>` : '<small>same policy · 15-step budget</small>'}</div>`; }).join('')}
     </div>` : '';
     return `<article class="recovery-cause-card ${escapeHtml(cause.toLowerCase().replace('/', '-'))}">
       <div><span>${escapeHtml(cause)}</span><strong>${result.recovered}/${result.completed}</strong></div>
@@ -928,13 +928,16 @@ function renderRecoveryPilot() {
     </article>`;
   }).join('');
 
-  const auditedVersions = ['original', 'v1', 'v2'].map(key => ({key, ...(data.reasoningVersions?.[key] || {})}));
+  const auditedVersions = ['original', 'v1', 'v1_30', 'v2']
+    .map(key => ({key, ...(data.reasoningVersions?.[key] || {})}))
+    .filter(item => item.requirements_total);
   $('#reasoning-checklist-comparison').innerHTML = data.reasoningChecklistAudit?.available ? auditedVersions.map(item => {
     const complete = item.requirements_complete || 0;
     const total = item.requirements_total || 29;
     const percent = total ? Math.round(complete / total * 100) : 0;
     const recovery = item.key === 'original' ? 'No recovery' : `${item.recovered || 0}/${item.completed || 5} tasks recovered`;
-    return `<article class="${escapeHtml(item.key)}"><header><span>${escapeHtml(item.label)}</span><b>${escapeHtml(recovery)}</b></header><strong>${complete}/${total}</strong><p>requirements visibly completed · ${percent}%</p><div><i style="width:${percent}%"></i></div>${item.key === 'v2' ? '<small>METHOD 2 · checklist completion mechanically gates recovery</small>' : item.key === 'v1' ? '<small>METHOD 1 · prompt-level Reasoning policy</small>' : '<small>ORIGINAL · no recovery instruction</small>'}</article>`;
+    const condition = item.key === 'v2' ? 'METHOD 2 · mechanical checklist gate' : item.key === 'v1_30' ? 'METHOD 1 · same policy · 30 steps' : item.key === 'v1' ? 'METHOD 1 · same policy · 15 steps' : 'ORIGINAL · no recovery instruction';
+    return `<article class="${escapeHtml(item.key)}"><header><span>${escapeHtml(item.label)}</span><b>${escapeHtml(recovery)}</b></header><strong>${complete}/${total}</strong><p>requirements visibly completed · ${percent}%</p><div><i style="width:${percent}%"></i></div><small>${condition}</small></article>`;
   }).join('') : '<div class="analytics-empty">Retrospective checklist audit is not available yet.</div>';
 
   const outcome = $('#recovery-outcome-filter').value;
@@ -972,10 +975,10 @@ function renderRecoveryPilot() {
     const som = task.mode === 'browser_rerun' ? `<span class="recovery-som ${task.somEnabled ? 'recorded' : ''}">SOM ${task.somCount} STEPS</span>` : '<span class="recovery-som">JUDGE ONLY</span>';
     return `<details class="recovery-task-card ${escapeHtml(task.outcome)}"><summary class="recovery-task ${escapeHtml(task.outcome)}">
       <div class="recovery-task-status"><span class="outcome ${recovered ? 'pass' : task.outcome === 'excluded' ? 'pending' : 'fail'}">${status}</span>${som}</div>
-      <div class="recovery-task-main"><strong>${escapeHtml(task.task)}</strong><small>${escapeHtml(task.website)} · ${escapeHtml(task.taskId)}</small><p>${escapeHtml(task.method)}</p><div class="recovery-inline-judgments">${inlineVerdict('ORIGINAL', task.originalRun)}${inlineVerdict('RECOVERY V1', task.recoveryRun)}${task.reasoningV2Run?.available ? inlineVerdict('RECOVERY V2', task.reasoningV2Run) : ''}</div></div>
+      <div class="recovery-task-main"><strong>${escapeHtml(task.task)}</strong><small>${escapeHtml(task.website)} · ${escapeHtml(task.taskId)}</small><p>${escapeHtml(task.method)}</p><div class="recovery-inline-judgments">${inlineVerdict('ORIGINAL', task.originalRun)}${inlineVerdict('METHOD 1 · 15 STEPS', task.recoveryRun)}${task.reasoning30Run?.available ? inlineVerdict('METHOD 1 · 30 STEPS', task.reasoning30Run) : ''}${task.reasoning50Run?.available ? inlineVerdict('METHOD 1 · 50 STEPS', task.reasoning50Run) : ''}${task.reasoningV2Run?.available ? inlineVerdict('METHOD 2', task.reasoningV2Run) : ''}</div></div>
       <div class="recovery-task-result"><span>${escapeHtml(task.cause)}</span><small>${escapeHtml(String(task.stopReason).replaceAll('_', ' '))}</small></div>
       <span class="recovery-compare-open">COMPARE RUNS ＋</span>
-    </summary><div class="recovery-run-pair">${runComparison('ORIGINAL RUN · 90-TASK BASELINE', task.originalRun, 'original')}${runComparison('RECOVERY V1 · PROMPT-ONLY PILOT', task.recoveryRun, 'recovered-run')}${task.reasoningV2Run?.available ? runComparison('RECOVERY V2 · MECHANICAL CHECKLIST', task.reasoningV2Run, 'reasoning-v2') : ''}</div></details>`;
+    </summary><div class="recovery-run-pair">${runComparison('ORIGINAL RUN · 90-TASK BASELINE', task.originalRun, 'original')}${runComparison('METHOD 1 · PROMPT-ONLY · 15 STEPS', task.recoveryRun, 'recovered-run')}${task.reasoning30Run?.available ? runComparison('METHOD 1 · PROMPT-ONLY · 30 STEPS', task.reasoning30Run, 'reasoning-30') : ''}${task.reasoning50Run?.available ? runComparison('METHOD 1 · PROMPT-ONLY · 50 STEPS · PROVIDER-EXCLUDED', task.reasoning50Run, 'reasoning-50') : ''}${task.reasoningV2Run?.available ? runComparison('METHOD 2 · MECHANICAL CHECKLIST · 15 STEPS', task.reasoningV2Run, 'reasoning-v2') : ''}</div></details>`;
   }).join('') : '<div class="analytics-empty">No pilot test cases match these filters.</div>';
 
   $('#recovery-boundary').innerHTML = `
