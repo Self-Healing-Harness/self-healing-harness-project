@@ -872,6 +872,38 @@ def _past_batches(runs: list[dict]) -> list[dict]:
         batch["classifiedFailures"] = sum(bool(run.get("classification")) for run in available)
         batches.append(batch)
 
+    selected_tasks = _read_json(PROJECT_ROOT / "data" / "evaluation_set.json", [])
+    selected_ids = [
+        f"browser_use/{item['task_id']}"
+        for item in selected_tasks
+        if isinstance(item, dict) and item.get("task_id")
+    ] if isinstance(selected_tasks, list) else []
+    selected_available = [run_by_id[run_id] for run_id in selected_ids if run_id in run_by_id]
+    if selected_ids:
+        referenced.update(selected_ids)
+        dates = [run["updatedAt"] for run in selected_available]
+        evaluated = sum(run.get("evaluated") is True for run in selected_available)
+        batches.append({
+            "batchId": "current-evaluation-set",
+            "label": "Current evaluation set · 91 tasks",
+            "agent": "browser_use",
+            "difficulty": "30 easy · 30 medium · 31 hard",
+            "status": "completed" if len(selected_available) == len(selected_ids) and evaluated == len(selected_ids) else "incomplete",
+            "runIds": selected_ids,
+            "totalTasks": len(selected_ids),
+            "completedTasks": len(selected_available),
+            "availableTasks": len(selected_available),
+            "passedTasks": sum(run.get("passed") is True for run in selected_available),
+            "failedTasks": sum(run.get("passed") is False for run in selected_available),
+            "classifiedFailures": sum(bool(run.get("classification")) for run in selected_available),
+            "costEstimate": _estimate_historical_runs_cost(selected_available, _openrouter_pricing()),
+            "startedAt": min(dates) if dates else "",
+            "updatedAt": max(dates) if dates else "",
+            "finishedAt": max(dates) if dates else "",
+            "durationSeconds": 0,
+            "virtual": True,
+        })
+
     pilot = _recovery_pilot()
     pilot_run_ids = [f"recovery_pilot/{item['taskId']}" for item in pilot.get("tasks", [])]
     pilot_available = [run_by_id[run_id] for run_id in pilot_run_ids if run_id in run_by_id]
@@ -1771,7 +1803,7 @@ def build_status() -> dict:
     if not (phase2_checks.get("evaluation-set") and phase2_checks.get("balanced-split")):
         next_steps.append({"title": "Create the amended 91-task set", "detail": "Save 30 easy, 30 medium, and 31 hard unique tasks to data/evaluation_set.json.", "command": "data/evaluation_set.json"})
     elif not phase2_checks.get("pilot-set"):
-        next_steps.append({"title": "Define the 5-task pilot", "detail": "Choose exactly 5 IDs from the fixed 90 and save them in execution order.", "command": "data/pilot_task_ids.json"})
+        next_steps.append({"title": "Define the 5-task pilot", "detail": "Choose exactly 5 IDs from the selected 91 and save them in execution order.", "command": "data/pilot_task_ids.json"})
     elif not (phase2_checks.get("pilot-trajectories") and phase2_checks.get("pilot-evaluations")):
         next_steps.append({"title": "Run the 5-task pilot", "detail": "Run and evaluate only the five selected pilot tasks.", "command": "python3 scripts/run_browser_use_batch.py --task-ids-file data/pilot_task_ids.json --n 5 --resume"})
     elif not phase2_human.get("pilot-review"):

@@ -26,9 +26,9 @@
   "2": {
     "objective": "Prove the amended 91-task set and its 5-task pilot are valid before the full baseline run.",
     "automated": [
-      {"id": "evaluation-set", "label": "Fixed evaluation set contains exactly 90 unique tasks"},
+      {"id": "evaluation-set", "label": "Amended evaluation set contains exactly 91 unique tasks"},
       {"id": "balanced-split", "label": "Evaluation set has 30 easy, 30 medium, and 31 hard tasks"},
-      {"id": "pilot-set", "label": "Pilot set contains exactly 5 tasks drawn from the fixed 90"},
+      {"id": "pilot-set", "label": "Pilot set contains exactly 5 tasks drawn from the selected set"},
       {"id": "pilot-trajectories", "label": "All 5 pilot tasks have saved trajectories"},
       {"id": "pilot-evaluations", "label": "All 5 pilot tasks have WebJudge evaluations"},
       {"id": "baseline-90", "label": "All 91 selected tasks have baseline trajectories"},
