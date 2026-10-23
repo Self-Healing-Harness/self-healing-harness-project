@@ -759,7 +759,7 @@ def _past_runs() -> list[dict]:
                 previous_actions.append(step.get("action", ""))
         passed = evaluation.get("pass") if isinstance(evaluation.get("pass"), bool) else None
         benchmark_task_id = result.get("task_id", result_path.parent.name)
-        is_recovery_run = task_id.startswith("recovery_pilot/")
+        is_recovery_run = task_id.startswith(("recovery_pilot/", "recovery_reasoning_v2/"))
         human_annotation = human_annotations.get(benchmark_task_id) if (
             (passed is False or is_recovery_run)
             and str(result.get("agent", result.get("agent_name", ""))).lower() == "browser_use"
@@ -901,6 +901,37 @@ def _past_batches(runs: list[dict]) -> list[dict]:
             "finishedAt": finished or (max(dates) if dates else ""),
             "durationSeconds": _duration_seconds(started, finished) if started and finished else 0,
             "recoveryPilot": True,
+        })
+
+    reasoning_v2_summary = _read_json(PROJECT_ROOT / "experiments" / "recovery_reasoning_v2_results.json", {})
+    reasoning_v2_ids = [f"recovery_reasoning_v2/{item.get('task_id')}" for item in reasoning_v2_summary.get("records", [])]
+    reasoning_v2_available = [run_by_id[run_id] for run_id in reasoning_v2_ids if run_id in run_by_id]
+    if reasoning_v2_ids:
+        referenced.update(reasoning_v2_ids)
+        records = reasoning_v2_summary.get("records", [])
+        started = min((item.get("started_at", "") for item in records), default="")
+        finished = max((item.get("finished_at", "") for item in records), default="")
+        batches.append({
+            "batchId": "reasoning-recovery-v2",
+            "label": "Reasoning recovery v2 · mechanical checklist",
+            "agent": "browser_use",
+            "difficulty": "paired five-task comparison",
+            "status": "completed" if len(reasoning_v2_available) == 5 else "incomplete",
+            "runIds": reasoning_v2_ids,
+            "totalTasks": 5,
+            "completedTasks": len(reasoning_v2_available),
+            "availableTasks": len(reasoning_v2_available),
+            "passedTasks": sum(run.get("passed") is True for run in reasoning_v2_available),
+            "failedTasks": sum(run.get("passed") is False for run in reasoning_v2_available),
+            "classifiedFailures": 0,
+            "selectionSeed": "42",
+            "workers": 5,
+            "startedAt": started,
+            "updatedAt": finished,
+            "finishedAt": finished,
+            "durationSeconds": _duration_seconds(started, finished) if started and finished else 0,
+            "recoveryPilot": True,
+            "recoveryVersion": "reasoning-v2-mechanical-checklist",
         })
 
     legacy_ids = [run_id for run_id in run_by_id if run_id not in referenced]
@@ -1314,6 +1345,9 @@ def _recovery_pilot() -> dict:
                     "url": f"/artifacts/results/{group}/{task_id}/trajectory/{name}",
                 })
         passed = evaluation.get("pass") if isinstance(evaluation.get("pass"), bool) else None
+        checklist = _read_json(directory / "requirement_checklist.json", {})
+        checklist_validation = _read_json(directory / "checklist_validation.json", {})
+        checklist_audit = _read_json(directory / "checklist_audit.json", {})
         return {
             "available": bool(result),
             "passed": passed,
@@ -1324,6 +1358,9 @@ def _recovery_pilot() -> dict:
             "screenshots": screenshots,
             "artifact": f"results/{group}/{task_id}",
             "runId": f"{group}/{task_id}",
+            "checklist": checklist or None,
+            "checklistValidation": checklist_validation or None,
+            "checklistAudit": checklist_audit or None,
         }
 
     for record in summary.get("records", []):
@@ -1334,7 +1371,7 @@ def _recovery_pilot() -> dict:
         som_count = len(list((artifact_dir / "trajectory_som").glob("*.png")))
         valid = record.get("valid_for_effectiveness") is True
         recovered = record.get("recovered") is True
-        tasks.append({
+        task_record = {
             "taskId": task_id,
             "task": selected.get("task", task_id),
             "website": selected.get("website", ""),
@@ -1352,7 +1389,10 @@ def _recovery_pilot() -> dict:
             "inspectorTaskId": f"recovery_pilot/{task_id}" if mode == "browser_rerun" else f"browser_use/{task_id}",
             "originalRun": artifact_snapshot("browser_use", task_id),
             "recoveryRun": artifact_snapshot("recovery_pilot", task_id),
-        })
+        }
+        if record.get("human_cause") == "Reasoning":
+            task_record["reasoningV2Run"] = artifact_snapshot("recovery_reasoning_v2", task_id)
+        tasks.append(task_record)
     valid_tasks = [item for item in tasks if item["validForEffectiveness"]]
     browser_tasks = [item for item in valid_tasks if item["mode"] == "browser_rerun"]
     methods = []
@@ -1371,6 +1411,9 @@ def _recovery_pilot() -> dict:
             "pilotPolicy": pilot_policy,
             "matchesRecordedPilot": len(recorded) == 1 and pilot_policy == RECOVERY_INSTRUCTIONS[cause],
         })
+    reasoning_v2 = _read_json(PROJECT_ROOT / "experiments" / "recovery_reasoning_v2_results.json", {})
+    retrospective = _read_json(PROJECT_ROOT / "experiments" / "reasoning_checklist_retrospective.json", {})
+    retrospective_versions = retrospective.get("versions", {})
     return {
         "available": bool(summary),
         "selected": summary.get("selected", len(tasks)),
@@ -1386,6 +1429,31 @@ def _recovery_pilot() -> dict:
         "historicalProviderBlocked": blocked.get("attempted_browser_tasks", 0),
         "byCause": summary.get("by_cause", {}),
         "methods": methods,
+        "reasoningVersions": {
+            "original": {
+                "label": "Original baseline",
+                **retrospective_versions.get("original", {}),
+            },
+            "v1": {
+                "label": "v1 · prompt-only checklist",
+                "completed": summary.get("by_cause", {}).get("Reasoning", {}).get("completed", 0),
+                "recovered": summary.get("by_cause", {}).get("Reasoning", {}).get("recovered", 0),
+                **retrospective_versions.get("v1", {}),
+            },
+            "v2": {
+                "label": "v2 · mechanically enforced checklist",
+                "completed": reasoning_v2.get("completed", 0),
+                "recovered": reasoning_v2.get("recovered", 0),
+                "webjudgePassed": reasoning_v2.get("webjudge_passed", 0),
+                "checklistGatePassed": reasoning_v2.get("checklist_gate_passed", 0),
+                **retrospective_versions.get("v2", {}),
+            },
+        },
+        "reasoningChecklistAudit": {
+            "available": bool(retrospective),
+            "method": retrospective.get("method", ""),
+            "requirementsTotal": 29,
+        },
         "tasks": tasks,
     }
 

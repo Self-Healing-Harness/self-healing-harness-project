@@ -123,9 +123,13 @@ Implement bounded recovery and stop rules for each diagnosed failure cause, with
 
 The initial effectiveness pilot uses the fixed seed-42 selection in `data/recovery_pilot_20.json`: five audited human-labeled failures per cause. All four causes receive one bounded Browser Use recovery run with a recorded Set-of-Marks overlay. Task/Judge reruns additionally require visible page evidence for every reported result. Each overlay-enabled browser step preserves both the raw screenshot (`trajectory/`) and its numbered SoM rendering (`trajectory_som/`).
 
+Reasoning recovery has two preserved versions for paired comparison. **v1** is the original prompt-only checklist instruction under `results/recovery_pilot/`. **v2** uses the fixed task-specific requirements in `data/reasoning_recovery_v2.json`, persists `requirement_checklist.json`, and applies a mechanical evidence gate: every requirement must be marked verified, cite an existing trajectory step with a screenshot, and include an evidence description. Recovery requires both that gate and WebJudge to pass. V2 artifacts are stored separately under `results/recovery_reasoning_v2/`.
+
 ```bash
 python3 scripts/select_recovery_pilot.py --seed 42 --per-cause 5
 .venv/bin/python scripts/run_recovery_pilot.py --resume
+.venv/bin/python scripts/run_reasoning_recovery_v2.py --workers 5 --resume
+.venv/bin/python scripts/audit_reasoning_checklists.py --workers 5
 ```
 
 - [ ] Implement Environment recovery and stop rules

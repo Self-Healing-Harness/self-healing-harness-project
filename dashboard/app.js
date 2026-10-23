@@ -78,6 +78,20 @@ function positionDomGrounding(container) {
   });
 }
 
+function conciseActionTitle(action) {
+  const value = recorded(action, 'Agent step');
+  try {
+    const parsed = JSON.parse(value);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const actionName = Object.keys(parsed)[0];
+      if (actionName) return `${actionName.replaceAll('_', ' ').toUpperCase()} action`;
+    }
+  } catch (_) {
+    // Legacy actions are often plain text rather than serialized JSON.
+  }
+  return value.length > 100 ? `${value.slice(0, 97)}…` : value;
+}
+
 function openStepOverlay(runId, stepIndex) {
   const run = runDataById.get(runId);
   const step = run?.stepDetails?.[stepIndex];
@@ -88,7 +102,7 @@ function openStepOverlay(runId, stepIndex) {
   activeStepOverlay = {runId, stepIndex};
   const modal = $('#step-modal');
   $('#step-modal-kicker').textContent = `TRAJECTORY STEP ${step.step}`;
-  $('#step-modal-title').textContent = step.step === 0 ? 'Initial browser state' : recorded(step.executedAction, 'Agent step');
+  $('#step-modal-title').textContent = step.step === 0 ? 'Initial browser state' : conciseActionTitle(step.executedAction);
   $('#step-modal-position').textContent = `${stepIndex + 1} / ${run.stepDetails.length}`;
   $('#step-modal-previous').disabled = stepIndex === 0;
   $('#step-modal-next').disabled = stepIndex === run.stepDetails.length - 1;
@@ -887,16 +901,29 @@ function renderRecoveryPilot() {
     const notRecovered = Math.max(0, result.completed - result.recovered);
     const recoveredWidth = result.completed ? result.recovered / result.completed * 100 : 0;
     const details = methodDetails.get(cause) || {summary: 'Deterministic recovery', steps: [], stop: '', pilotPolicy: '', matchesRecordedPilot: false};
+    const versionComparison = cause === 'Reasoning' && data.reasoningVersions ? `<div class="reasoning-version-comparison">
+      ${['v1', 'v2'].map(version => { const item = data.reasoningVersions[version]; return `<div class="${version}"><span>${escapeHtml(item.label)}</span><strong>${item.recovered}/${item.completed || 5} recovered</strong>${version === 'v2' ? `<small>${item.webjudgePassed || 0} WebJudge pass · ${item.checklistGatePassed || 0} checklist gate</small>` : '<small>instruction only · no mechanical gate</small>'}</div>`; }).join('')}
+    </div>` : '';
     return `<article class="recovery-cause-card ${escapeHtml(cause.toLowerCase().replace('/', '-'))}">
       <div><span>${escapeHtml(cause)}</span><strong>${result.recovered}/${result.completed}</strong></div>
       <p>${escapeHtml(details.summary)}</p>
       <ol>${details.steps.map(step => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
       <div class="recovery-method-stop"><b>STOP RULE</b>${escapeHtml(details.stop)}</div>
       <details class="recovery-exact-policy"><summary>EXACT POLICY USED IN THIS PILOT ${details.matchesRecordedPilot ? '· CURRENT' : '· HISTORICAL'}</summary><p>${escapeHtml(details.pilotPolicy || 'No recorded policy found.')}</p></details>
+      ${versionComparison}
       <div class="recovery-split" aria-label="${result.recovered} recovered and ${notRecovered} not recovered"><i style="width:${recoveredWidth}%"></i></div>
       <footer><b>${result.recovered} RECOVERED</b><span>${notRecovered} NOT RECOVERED</span></footer>
     </article>`;
   }).join('');
+
+  const auditedVersions = ['original', 'v1', 'v2'].map(key => ({key, ...(data.reasoningVersions?.[key] || {})}));
+  $('#reasoning-checklist-comparison').innerHTML = data.reasoningChecklistAudit?.available ? auditedVersions.map(item => {
+    const complete = item.requirements_complete || 0;
+    const total = item.requirements_total || 29;
+    const percent = total ? Math.round(complete / total * 100) : 0;
+    const recovery = item.key === 'original' ? 'No recovery' : `${item.recovered || 0}/${item.completed || 5} tasks recovered`;
+    return `<article class="${escapeHtml(item.key)}"><header><span>${escapeHtml(item.label)}</span><b>${escapeHtml(recovery)}</b></header><strong>${complete}/${total}</strong><p>requirements visibly completed · ${percent}%</p><div><i style="width:${percent}%"></i></div>${item.key === 'v2' ? '<small>SECOND METHOD · checklist completion mechanically gates recovery</small>' : item.key === 'v1' ? '<small>FIRST METHOD · checklist requested by prompt only</small>' : '<small>ORIGINAL · no recovery instruction</small>'}</article>`;
+  }).join('') : '<div class="analytics-empty">Retrospective checklist audit is not available yet.</div>';
 
   const outcome = $('#recovery-outcome-filter').value;
   const cause = $('#recovery-cause-filter').value;
@@ -913,10 +940,16 @@ function renderRecoveryPilot() {
   const runComparison = (label, run, kind) => {
     const verdict = run.passed === true ? ['PASS', 'pass'] : run.passed === false ? ['FAIL', 'fail'] : ['NOT EVALUATED', 'pending'];
     const screenshots = (run.screenshots || []).map(shot => `<button class="shot-trigger" type="button" data-run-id="${escapeHtml(run.runId)}" data-step-index="${Number(shot.stepIndex)}" aria-label="Open ${escapeHtml(label)} at step ${escapeHtml(shot.step)} in the trajectory inspector"><img src="${escapeHtml(shot.url)}" loading="lazy" alt="${escapeHtml(label)} step ${escapeHtml(shot.step)}"><span>STEP ${escapeHtml(shot.step)} · OPEN INSPECTOR</span></button>`).join('');
+    const checklist = run.checklistValidation;
+    const audit = run.checklistAudit;
+    const auditMarkup = audit ? `<details class="checklist-audit-detail" open><summary>SAME-CHECKLIST SCREENSHOT AUDIT · ${audit.requirements_complete}/${audit.requirements_total} COMPLETE</summary><p>${escapeHtml(audit.summary || '')}</p><div>${(audit.items || []).map(item => `<article class="${item.complete ? 'pass' : 'fail'}"><span>${escapeHtml(item.id)} · ${item.complete ? `COMPLETE · STEP ${item.step}` : 'INCOMPLETE'}</span><p>${escapeHtml(item.text)}</p><small>${escapeHtml(item.evidence || 'No visible evidence recorded.')}</small></article>`).join('')}</div></details>` : '';
+    const checklistMarkup = checklist ? `<details class="mechanical-checklist-detail"><summary>MECHANICAL CHECKLIST · ${checklist.requirementsVerified || checklist.requirements_verified || 0}/${checklist.requirementsTotal || checklist.requirements_total || 0} VERIFIED</summary><div>${(checklist.items || []).map(item => `<article class="${item.passed ? 'pass' : 'fail'}"><span>${escapeHtml(item.id)} · ${item.passed ? 'VERIFIED' : 'REJECTED'}${item.step === null ? '' : ` · STEP ${item.step}`}</span><p>${escapeHtml(item.text)}</p><small>${escapeHtml(item.evidence || (item.reasons || []).join('; ') || 'No evidence recorded')}</small></article>`).join('')}</div></details>` : '';
     return `<section class="recovery-run-comparison ${escapeHtml(kind)}">
       <header><div><span>${escapeHtml(label)}</span><small>${escapeHtml(run.artifact || '')}</small></div><span class="outcome ${verdict[1]}">WEBJUDGE ${verdict[0]}</span></header>
       <div class="recovery-run-facts"><span>${run.steps || 0} STEPS</span><span>JUDGE · ${escapeHtml(run.judgeModel || 'not recorded')}</span></div>
       <h4>Why WebJudge ${run.passed === true ? 'passed' : 'failed'}</h4><p>${escapeHtml(run.reasoning || 'No WebJudge reasoning was recorded.')}</p>
+      ${auditMarkup}
+      ${checklistMarkup}
       <details><summary>AGENT FINAL ANSWER</summary><p>${escapeHtml(run.finalAnswer || 'No final answer was recorded.')}</p></details>
       <div class="recovery-run-shots">${screenshots || '<span class="not-recorded">No screenshots recorded.</span>'}</div>
     </section>`;
@@ -927,10 +960,10 @@ function renderRecoveryPilot() {
     const som = task.mode === 'browser_rerun' ? `<span class="recovery-som ${task.somEnabled ? 'recorded' : ''}">SOM ${task.somCount} STEPS</span>` : '<span class="recovery-som">JUDGE ONLY</span>';
     return `<details class="recovery-task-card ${escapeHtml(task.outcome)}"><summary class="recovery-task ${escapeHtml(task.outcome)}">
       <div class="recovery-task-status"><span class="outcome ${recovered ? 'pass' : task.outcome === 'excluded' ? 'pending' : 'fail'}">${status}</span>${som}</div>
-      <div class="recovery-task-main"><strong>${escapeHtml(task.task)}</strong><small>${escapeHtml(task.website)} · ${escapeHtml(task.taskId)}</small><p>${escapeHtml(task.method)}</p><div class="recovery-inline-judgments">${inlineVerdict('ORIGINAL', task.originalRun)}${inlineVerdict('RECOVERY', task.recoveryRun)}</div></div>
+      <div class="recovery-task-main"><strong>${escapeHtml(task.task)}</strong><small>${escapeHtml(task.website)} · ${escapeHtml(task.taskId)}</small><p>${escapeHtml(task.method)}</p><div class="recovery-inline-judgments">${inlineVerdict('ORIGINAL', task.originalRun)}${inlineVerdict('RECOVERY V1', task.recoveryRun)}${task.reasoningV2Run?.available ? inlineVerdict('RECOVERY V2', task.reasoningV2Run) : ''}</div></div>
       <div class="recovery-task-result"><span>${escapeHtml(task.cause)}</span><small>${escapeHtml(String(task.stopReason).replaceAll('_', ' '))}</small></div>
       <span class="recovery-compare-open">COMPARE RUNS ＋</span>
-    </summary><div class="recovery-run-pair">${runComparison('ORIGINAL RUN · 90-TASK BASELINE', task.originalRun, 'original')}${runComparison('RECOVERED RUN · BALANCED 20-TASK PILOT', task.recoveryRun, 'recovered-run')}</div></details>`;
+    </summary><div class="recovery-run-pair">${runComparison('ORIGINAL RUN · 90-TASK BASELINE', task.originalRun, 'original')}${runComparison('RECOVERY V1 · PROMPT-ONLY PILOT', task.recoveryRun, 'recovered-run')}${task.reasoningV2Run?.available ? runComparison('RECOVERY V2 · MECHANICAL CHECKLIST', task.reasoningV2Run, 'reasoning-v2') : ''}</div></details>`;
   }).join('') : '<div class="analytics-empty">No pilot test cases match these filters.</div>';
 
   $('#recovery-boundary').innerHTML = `
