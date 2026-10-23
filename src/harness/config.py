@@ -32,7 +32,7 @@ PI_CLASSIFIER_PROVIDER = os.environ.get("PI_CLASSIFIER_PROVIDER", "openai-codex"
 PI_CLASSIFIER_MODEL = os.environ.get("PI_CLASSIFIER_MODEL", "gpt-5.6-sol")
 AGENT_MODEL = os.environ.get("AGENT_MODEL", DEFAULT_MODEL)
 SEEACT_MODEL = os.environ.get("SEEACT_MODEL", DEFAULT_MODEL)
-BROWSER_USE_MODEL = os.environ.get("BROWSER_USE_MODEL", SEEACT_MODEL)
+BROWSER_USE_MODEL = os.environ.get("BROWSER_USE_MODEL", DEFAULT_MODEL)
 SEEACT_GROUNDING_STRATEGY = os.environ.get("SEEACT_GROUNDING_STRATEGY", "text_choice_som")
 # Keep both browser agents visible by default so runs can be observed live.
 # Set either variable to true (or pass --headless to a task runner) for CI.

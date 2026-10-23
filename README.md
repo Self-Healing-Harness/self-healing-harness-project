@@ -28,8 +28,8 @@ This distribution tells us where self-healing can have the most impact — and w
 | **Benchmark** | [Online-Mind2Web](https://github.com/OSU-NLP-Group/Online-Mind2Web) | 300 tasks across 136 real-world websites |
 | **Browser automation** | Playwright (Python) | Drive the browser, capture screenshots |
 | **Evaluation** | WebJudge (o4-mini) | 3-stage LLM-as-judge, 85.7% human agreement |
-| **Baseline agent** | SeeAct | Selected no-healing control; integration in progress |
-| **Comparison agent** | Browser Use 0.13.11 | OpenRouter-powered secondary baseline using the same configured model |
+| **Baseline agent** | Browser Use 0.13.11 | Selected no-healing control, pinned and run through OpenRouter |
+| **Archived integration** | SeeAct | Retained for provenance, but not used in the current experiment |
 | **Prototype runner** | Playwright + GPT-4o-mini | Existing smoke-test agent; not the final experimental baseline |
 | **Repair agent** | Claude via Anthropic API | LLM-assisted meta-harness repair (Phase 4) |
 
@@ -37,22 +37,22 @@ Online-Mind2Web is a standalone benchmark (not part of BrowserGym). Agents submi
 
 ## Experimental Conditions
 
-We compare three conditions on the same fixed 90-task set, using **SeeAct as the selected baseline agent**:
+We compare three conditions on the same fixed 90-task set, using **Browser Use 0.13.11 as the selected baseline agent**. The cause assigned to each baseline failure is the reviewed **Human Label** in `data/annotations/all_40_failures.xlsx`; GPT-generated labels are retained only as historical provenance and are not used to select a recovery:
 
-1. **SeeAct with no healing (control):** Run SeeAct with its configuration frozen. Record the original trajectory and WebJudge result without harness-level recovery.
-2. **SeeAct with deterministic cause-aware recovery (comparison A):** Diagnose the failure as Environment, Reasoning, Grounding, or Task/Judge, then apply the corresponding bounded recovery and stop rule. No repair-model call is added.
-3. **SeeAct with deterministic recovery + LLM-assisted meta-harness (comparison B, work in progress):** Apply condition 2 first. If it cannot recover, a separate meta-harness uses the failure evidence to propose and validate a harness-level repair intended to help the agent complete the task.
+1. **Browser Use with no healing (control):** Run Browser Use once with its configuration frozen. Record the original trajectory and WebJudge result without harness-level recovery.
+2. **Browser Use with deterministic cause-aware recovery (comparison A):** Look up the audited human cause label, apply the corresponding bounded recovery, and enforce its stop rule. No model classifies the failure and no repair-model call is added.
+3. **Browser Use with deterministic recovery + LLM-assisted meta-harness (comparison B, work in progress):** Apply condition 2 first. If it cannot recover, a separate meta-harness uses the failure evidence to propose and validate a harness-level repair intended to help the agent complete the task.
 
-The SeeAct version, task set, model configuration, and evaluation remain fixed so pass-rate changes can be attributed to the healing layer. We compare pass rate, repairs, regressions, failure-type performance, and—where applicable—token/API cost. The existing custom Playwright + GPT-4o-mini agent remains a smoke-test prototype, not the selected experimental baseline.
+The Browser Use version, task set, model configuration, human labels, and evaluation remain fixed so pass-rate changes can be attributed to the healing layer. We compare pass rate, repairs, regressions, failure-type performance, and—where applicable—token/API cost. The SeeAct integration and custom Playwright agent remain available for provenance and smoke tests, but are not experimental conditions.
 
 ### Deterministic Recovery Policy
 
 | Diagnosed cause | Recovery and stop rule |
 |---|---|
-| **Environment** — timeout, access denied, CAPTCHA | Retry the load twice and restart a clean session. For CAPTCHA, use an approved managed browser or a person. Stop if access stays blocked. |
-| **Reasoning** — missed requirement | Turn the request into a checklist, compare every requirement with evidence, then revise the plan. Ask when required information is missing. |
-| **Grounding** — wrong or unseen state | Observe after each action, target through the page structure, then undo and try once. Stop when the same state mismatch repeats. |
-| **Task or Judge** — ambiguous or mislabeled | Task: ask the user to clarify. Judge: score again from screenshots and history, then send disagreements to a person. |
+| **Environment** — timeout, access denied, CAPTCHA | Reload once; if still blocked, start one clean browser session and retry once. Preserve the same task and agent configuration. Never bypass a CAPTCHA or access control. Stop as `persistent_environment_block` after the clean-session retry fails. |
+| **Reasoning** — missed requirement, loop, premature stop | Before retrying, convert the task into an explicit requirement checklist and inject the fixed instruction to verify every item before completion. Allow one fresh run with the normal action budget. Stop on success, a repeated omitted requirement, or budget exhaustion. |
+| **Grounding** — wrong target or unverified UI state | Refresh the DOM/accessibility state, resolve the target by role/name/text rather than a stale index, execute one corrective action, and verify the expected state change. Allow one retarget attempt per blocked action; stop when the same state mismatch occurs twice. |
+| **Task/Judge** — ambiguous, impossible, stale, or misjudged | Rerun once from a clean state with an explicit evidence checklist. Require visible page evidence for every reported item; stop without claiming success if the task remains ambiguous, impossible, or unsupported. |
 
 ## Experimental Design
 
@@ -88,45 +88,52 @@ The fixed set was selected reproducibly with random seed `20261009`. Its selecti
 Run the pilot before the full baseline:
 
 ```bash
-python3 scripts/run_seeact_batch.py --task-ids-file data/pilot_task_ids.json --n 5 --resume
+python3 scripts/run_browser_use_batch.py --task-ids-file data/pilot_task_ids.json --n 5 --resume
 # After inspecting and signing off all five tasks in the dashboard:
-python3 scripts/run_seeact_batch.py --task-ids-file data/evaluation_set.json --n 90 --resume
+python3 scripts/run_browser_use_batch.py --task-ids-file data/evaluation_set.json --n 90 --resume
 ```
 
 ## Project Phases
 
-### Phase 1: Setup & SeeAct Baseline
-Set up the project, integrate a pinned SeeAct baseline, adapt its output to Online-Mind2Web v2 trajectories, and verify one no-healing task end-to-end with WebJudge.
+### Phase 1: Setup & Browser Use Baseline
+Set up the project, integrate the pinned Browser Use baseline, adapt its output to Online-Mind2Web v2 trajectories, and verify one no-healing task end-to-end with WebJudge.
 
 - [x] Project skeleton (pyproject.toml, directory structure)
-- [x] Pin and integrate the selected SeeAct baseline
-- [x] Adapt SeeAct output to Online-Mind2Web v2 trajectory format
+- [x] Pin and integrate the selected Browser Use baseline
+- [x] Adapt Browser Use output to Online-Mind2Web v2 trajectory format
 - [x] WebJudge wrapper (3-stage evaluation pipeline)
-- [x] Update setup and execution scripts for SeeAct
-- [x] Verify: run 1 SeeAct task end-to-end with no healing
+- [x] Update setup and execution scripts for Browser Use
+- [x] Verify: run 1 Browser Use task end-to-end with no healing
 
-Phase 1 verification is complete when one task has been run with SeeAct, without a harness recovery layer, and WebJudge records a pass or fail. The task itself does not need to pass; this verifies the complete baseline execution and evaluation workflow.
+Phase 1 verification is complete when one task has been run with Browser Use, without a harness recovery layer, and WebJudge records a pass or fail. The task itself does not need to pass; this verifies the complete baseline execution and evaluation workflow.
 
 ### Phase 2: Baseline Run & Task Selection ✓ COMPLETE
-Select 90 Online-Mind2Web tasks (30 easy / 30 medium / 30 hard), verify the workflow with a 5-task pilot drawn from that set, and then run the full baseline. Classify each failure into the 4 types.
+Select 90 Online-Mind2Web tasks (30 easy / 30 medium / 30 hard), verify the workflow with a 5-task pilot drawn from that set, run the full baseline, and have a person label each failure as one of the 4 types.
 
 - [x] Select the fixed 90-task evaluation set (30 easy / 30 medium / 30 hard)
 - [x] Define a 5-task pilot drawn from the fixed evaluation set
 - [x] Run and evaluate all 5 pilot tasks
 - [x] Inspect the pilot trajectories and resolve workflow issues
 - [x] Run and evaluate all 90 tasks with the baseline agent
-- [x] Classify failures (Environment / Reasoning / Grounding / Task-Judge)
+- [x] Human-review and label all failures (Environment / Reasoning / Grounding / Task-Judge)
 - [x] **Deliverable:** Pilot verification + failure distribution report + selected task list (`experiments/phase2_report.md`)
 
 ### Phase 3: Deterministic Cause-Aware Healing ← CURRENT
 Implement bounded recovery and stop rules for each diagnosed failure cause, with no additional repair-model call.
+
+The initial effectiveness pilot uses the fixed seed-42 selection in `data/recovery_pilot_20.json`: five audited human-labeled failures per cause. All four causes receive one bounded Browser Use recovery run with a recorded Set-of-Marks overlay. Task/Judge reruns additionally require visible page evidence for every reported result. Each overlay-enabled browser step preserves both the raw screenshot (`trajectory/`) and its numbered SoM rendering (`trajectory_som/`).
+
+```bash
+python3 scripts/select_recovery_pilot.py --seed 42 --per-cause 5
+.venv/bin/python scripts/run_recovery_pilot.py --resume
+```
 
 - [ ] Implement Environment recovery and stop rules
 - [ ] Implement Reasoning recovery and stop rules
 - [ ] Implement Grounding recovery and stop rules
 - [ ] Implement Task/Judge recovery and escalation rules
 - [ ] Log the diagnosed cause, recovery action, retry count, and outcome
-- [ ] Run on all 90 tasks, compare to the no-healing SeeAct baseline
+- [ ] Replay the 40 human-labeled failures, then run all 90 tasks to measure both recoveries and regressions against the no-healing Browser Use baseline
 - [ ] **Deliverable:** Pass-rate delta and recovery success by failure cause
 
 ### Phase 4: LLM-Assisted Meta-Harness (WIP)
@@ -194,36 +201,21 @@ bash scripts/setup.sh
 # 4. Optional: smoke-test the existing custom prototype
 python scripts/run_single_task.py
 
-# Run one frozen SeeAct task and evaluate its trajectory with WebJudge
-python3 scripts/run_seeact_task.py
-
-# Run the same task set with Browser Use via OpenRouter
+# Run one frozen Browser Use task and evaluate its trajectory with WebJudge
 python3 scripts/run_browser_use_task.py --task-id <TASK_ID>
 
 # Run the five-task Browser Use pilot
 python3 scripts/run_browser_use_batch.py --task-ids-file data/pilot_task_ids.json --n 5 --resume
 
 # Launch the dashboard to select a harness, seeded task batch, models, costs,
-# and 1–4 parallel workers (2 by default). Runs can be stopped and resumed:
+# and 1–5 parallel workers (5 by default). Runs can be stopped and resumed:
 # complete checkpoints are skipped, while saved trajectories missing judge
 # reasoning resume directly at WebJudge. Batch elapsed time is recorded.
-# Agent + WebJudge run first; failure classification is a separate later action.
+# Agent + WebJudge run first. Failure causes come from human review, not GPT classification.
 python3 scripts/project_dashboard.py --open
 
-# Classify using only a persistent Pi session and the Codex subscription (no JEV/API-key call)
-python3 scripts/classify_failure.py --task-dir results/<TASK_ID> --engine pi --model gpt-5.6-sol
-
-# Use the combined Pi coding-agent session + JEV pipeline
-python3 scripts/classify_failure.py --task-dir results/<TASK_ID> --engine pi_jev
-
-# Or use JEV 1.13 directly (typed classification, no chat agent)
-python3 scripts/classify_failure.py --task-dir results/<TASK_ID> --engine jev
-
-# Legacy direct chat-model classification remains available
-python3 scripts/classify_failure.py --task-dir results/<TASK_ID> --engine llm --model openai/gpt-4o-mini
-
 # If WebJudge is interrupted after the browser run, evaluate the saved trajectory only
-python3 scripts/run_seeact_task.py --task-id <TASK_ID> --eval-only
+python3 scripts/run_browser_use_task.py --task-id <TASK_ID> --eval-only
 
 # Optional: list available tasks
 python scripts/run_single_task.py --list
@@ -233,9 +225,9 @@ python scripts/run_single_task.py --task-id 42
 ```
 
 `JUDGE_MAX_TOKENS` defaults to 800 and can be overridden for providers that
-need a different WebJudge response budget. All direct Agent, WebJudge, and
-chat-classifier calls use the shared fixed `MODEL_TEMPERATURE = 0.0` setting.
-JEV's typed endpoint and Pi's Codex provider do not expose a temperature option.
+need a different WebJudge response budget. Direct Agent and WebJudge calls use
+the shared fixed `MODEL_TEMPERATURE = 0.0` setting. Historical GPT classification
+artifacts remain in the repository but are not inputs to the recovery experiment.
 
 ## Progress Dashboard
 
@@ -247,7 +239,7 @@ python3 scripts/project_dashboard.py --open
 
 Then visit [http://127.0.0.1:8080](http://127.0.0.1:8080). The dashboard reads the README checklist and project files live and refreshes overview data every 30 minutes.
 
-The **Research & design options** section explains the selected SeeAct baseline, distinguishes the current Playwright + GPT-4o-mini smoke-test prototype, compares other alternatives (Browser Use, Agent-E, and BrowserGym), and outlines deterministic, LLM-assisted, meta-harness, and combined healing designs. Each option includes tradeoffs, a project decision, and primary sources; individual options or the complete outline can be copied as plain text.
+The **Research & design options** section explains the selected Browser Use baseline, distinguishes the archived SeeAct and Playwright integrations, compares other alternatives, and outlines deterministic and LLM-assisted healing designs. Each option includes tradeoffs, a project decision, and primary sources; individual options or the complete outline can be copied as plain text.
 
 Roadmap requirements can be checked or unchecked directly on each phase card; changes are saved back to the matching README checklist. Requirement text is selectable for normal copy/paste, and each row also exposes a **COPY** button on hover.
 
@@ -265,6 +257,8 @@ Open the **Runs** view from the dashboard navigation to:
 - Select and launch one baseline Online-Mind2Web task.
 - Follow agent and WebJudge output live.
 - Inspect past trajectories, screenshots, actions, and judgments.
+
+Open the **Recovery** view for the completed balanced pilot. It shows recovered versus not-recovered totals by deterministic method, provides outcome and human-cause filters for all 20 test cases, links each case to its evidence, and keeps historical provider-capacity failures outside the effectiveness denominator.
 
 The run button makes real API calls and therefore asks for confirmation before starting. Overview data refreshes every 30 minutes; while the Runs view is open, only the lightweight live-run status is polled for output updates.
 

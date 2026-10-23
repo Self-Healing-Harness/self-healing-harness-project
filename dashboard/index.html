@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Live progress dashboard for the Self-Healing Harness project">
   <title>Self-Healing Harness · Project Console</title>
-  <link rel="stylesheet" href="styles.css?v=20261020-analytics-layout">
+  <link rel="stylesheet" href="styles.css?v=20261023-canonical-recovery-policy">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -18,11 +18,47 @@
       <a href="/" data-view="overview" class="nav-overview">Overview</a>
       <a href="/?view=runs" data-view="runs" class="nav-runs">Runs</a>
       <a href="/?view=analytics" data-view="analytics" class="nav-analytics">Visualization</a>
+      <a href="/?view=recovery" data-view="recovery" class="nav-recovery">Recovery</a>
     </nav>
     <div class="live-state"><span class="pulse"></span> LIVE <span id="updated">connecting…</span></div>
   </header>
 
   <main id="top">
+    <section class="recovery-view" aria-labelledby="recovery-dashboard-title">
+      <div class="runs-heading analytics-heading">
+        <div><p class="eyebrow">BALANCED 20-TASK PILOT</p><h1 id="recovery-dashboard-title">Recovery<br><em>outcomes.</em></h1></div>
+        <a href="/?view=analytics" data-view="analytics" class="back-link">Open all-run visualization →</a>
+      </div>
+
+      <section class="recovery-metrics" aria-label="Recovery pilot totals">
+        <article><span>COMPLETED</span><strong id="recovery-completed">—</strong><small>of 20 selected</small></article>
+        <article class="recovered"><span>RECOVERED</span><strong id="recovery-recovered">—</strong><small>valid pilot tasks</small></article>
+        <article class="not-recovered"><span>NOT RECOVERED</span><strong id="recovery-not-recovered">—</strong><small>valid pilot tasks</small></article>
+        <article><span>BROWSER EFFECTIVENESS</span><strong id="recovery-rate">—</strong><small id="recovery-rate-detail">browser reruns</small></article>
+        <article><span>TASK/JUDGE RECOVERED</span><strong id="recovery-judge-changes">—</strong><small>5 browser reruns</small></article>
+      </section>
+
+      <section class="analytics-panel recovery-cause-panel">
+        <div class="analytics-panel-title"><span>01</span><div><h2>Recovered by deterministic method</h2><p>Recovered and not-recovered outcomes within each audited human cause</p></div></div>
+        <div id="recovery-causes" class="recovery-causes"></div>
+      </section>
+
+      <section class="recovery-focus-grid">
+        <section class="analytics-panel">
+          <div class="analytics-panel-title"><span>02</span><div><h2>Focused test-case outcomes</h2><p>Filter the fixed pilot and open browser trajectories for evidence</p></div></div>
+          <div class="recovery-filters">
+            <label>OUTCOME<select id="recovery-outcome-filter"><option value="all">All outcomes</option><option value="recovered">Recovered</option><option value="not-recovered">Not recovered</option></select></label>
+            <label>HUMAN CAUSE<select id="recovery-cause-filter"><option value="all">All causes</option><option>Environment</option><option>Reasoning</option><option>Grounding</option><option>Task/Judge</option></select></label>
+          </div>
+          <div id="recovery-tasks" class="recovery-task-list"></div>
+        </section>
+        <aside class="analytics-panel recovery-protocol-note">
+          <div class="analytics-panel-title"><span>03</span><div><h2>Scoring boundary</h2><p>What is included in these counts</p></div></div>
+          <dl id="recovery-boundary"></dl>
+        </aside>
+      </section>
+    </section>
+
     <section class="analytics-view" aria-labelledby="analytics-title">
       <div class="runs-heading analytics-heading">
         <div><p class="eyebrow">EXPERIMENT RESULTS</p><h1 id="analytics-title">Run<br><em>visualization.</em></h1></div>
@@ -33,8 +69,8 @@
         <label>MODEL<select id="analytics-model"><option value="all">All models</option></select></label>
         <label>HARNESS<select id="analytics-harness"><option value="all">All harnesses</option></select></label>
         <label>RUN BATCH<select id="analytics-batch"><option value="all">All run batches</option></select></label>
-        <label>GPT LABEL<select id="analytics-classification"><option value="all">All GPT labels</option></select></label>
-        <label>HUMAN LABEL<select id="analytics-human-classification"><option value="all">All human labels</option></select></label>
+        <label hidden>LEGACY GPT LABEL<select id="analytics-classification"><option value="all">All legacy GPT labels</option></select></label>
+        <label>HUMAN CAUSE LABEL<select id="analytics-human-classification"><option value="all">All human labels</option></select></label>
         <button id="analytics-reset" type="button">RESET FILTERS</button>
       </section>
 
@@ -52,27 +88,18 @@
           <div id="analytics-batches" class="analytics-batches"></div>
         </section>
         <section class="analytics-panel">
-          <div class="analytics-panel-title"><span>02</span><div><h2>Failure causes · GPT label</h2><p>Original LLM classifications for failed tasks</p></div></div>
-          <div id="analytics-gpt-failures" class="analytics-failures"></div>
-        </section>
-        <section class="analytics-panel">
-          <div class="analytics-panel-title"><span>03</span><div><h2>Failure causes · Human label</h2><p>Reviewed labels from data/annotations/all_40_failures.xlsx</p></div></div>
+          <div class="analytics-panel-title"><span>02</span><div><h2>Failure causes · Human label</h2><p>Authoritative reviewed labels from data/annotations/all_40_failures.xlsx</p></div></div>
           <div id="analytics-human-failures" class="analytics-failures"></div>
         </section>
       </div>
 
-      <section class="analytics-panel annotation-agreement-panel">
-        <div class="analytics-panel-title"><span>04</span><div><h2>GPT ↔ human agreement</h2><p>Agreement is calculated only for filtered failures with a human annotation</p></div></div>
-        <div id="analytics-agreement" class="analytics-agreement"></div>
-      </section>
-
       <section class="analytics-panel analytics-recovery-panel">
-        <div class="analytics-panel-title"><span>05</span><div><h2>Recovery strategy by failure cause</h2><p>Bounded response and stop rule used for each diagnosed cause</p></div></div>
+        <div class="analytics-panel-title"><span>03</span><div><h2>Recovery strategy by human-labeled cause</h2><p>Bounded response and stop rule selected from each audited label</p></div></div>
         <div id="analytics-recovery-strategies" class="analytics-recovery-strategies"></div>
       </section>
 
       <section class="analytics-panel analytics-task-panel">
-        <div class="analytics-panel-title"><span>06</span><div><h2>Filtered task results</h2><p>Open any task in the run inspector</p></div></div>
+        <div class="analytics-panel-title"><span>04</span><div><h2>Filtered task results</h2><p>Open any task in the run inspector</p></div></div>
         <div id="analytics-tasks" class="analytics-task-table"></div>
       </section>
     </section>
@@ -88,7 +115,7 @@
           <div class="panel-title"><span>01</span><h2>Agent run control</h2><strong id="ready-badge">CHECKING</strong></div>
           <div id="readiness-checks" class="readiness-checks"></div>
           <div class="run-form-grid">
-            <label class="task-picker">HARNESS<select id="run-agent"><option value="seeact">SeeAct · primary baseline</option><option value="browser_use" selected>Browser Use · OpenRouter comparison</option></select></label>
+            <label class="task-picker">HARNESS<select id="run-agent"><option value="browser_use" selected>Browser Use · primary baseline</option><option value="seeact">SeeAct · archived comparison</option></select></label>
           </div>
           <fieldset class="difficulty-groups">
             <legend>TASKS BY DIFFICULTY</legend>
@@ -106,21 +133,21 @@
           </fieldset>
           <div class="run-options">
             <label><input id="run-resume" type="checkbox" checked><span><strong>Resume safely</strong><small>Skip complete checkpoints; run WebJudge when reasoning is missing</small></span></label>
-            <label class="worker-control"><span><strong>Parallel workers</strong><small>Run up to two browser tasks at once</small></span><select id="run-workers" aria-label="Parallel workers"><option value="1">1 worker</option><option value="2" selected>2 workers</option><option value="3">3 workers</option><option value="4">4 workers</option></select></label>
+            <label class="worker-control"><span><strong>Parallel workers</strong><small>Run up to five browser tasks at once</small></span><select id="run-workers" aria-label="Parallel workers"><option value="1">1 worker</option><option value="2">2 workers</option><option value="3">3 workers</option><option value="4">4 workers</option><option value="5" selected>5 workers</option></select></label>
           </div>
           <div class="selection-preview"><span>SELECTED BATCH</span><strong id="selection-summary">6 tasks · 2 per difficulty</strong><div id="selection-preview" class="selected-task-list">Loading deterministic task selection…</div></div>
           <div class="cost-estimate"><div><span>RUN COST · AGENT + WEBJUDGE</span><strong id="cost-estimate">—</strong></div><p id="cost-detail">Classification is not included in this run.</p></div>
           <div class="model-plan" aria-label="Models used by this run">
             <label><span>AGENT MODEL</span><select id="agent-model" aria-label="Agent model"></select></label>
             <label><span>WEBJUDGE MODEL</span><select id="judge-model" aria-label="WebJudge model"></select></label>
-            <label><span>CLASSIFICATION PIPELINE</span><select id="classification-engine" aria-label="Classification pipeline"></select></label>
-            <label id="classifier-model-row"><span id="classifier-model-label">CODING AGENT MODEL</span><select id="classifier-model" aria-label="Classification coding-agent model"></select></label>
+            <label hidden><span>LEGACY CLASSIFICATION PIPELINE</span><select id="classification-engine" aria-label="Legacy classification pipeline"></select></label>
+            <label id="classifier-model-row" hidden><span id="classifier-model-label">LEGACY CLASSIFIER MODEL</span><select id="classifier-model" aria-label="Legacy classification model"></select></label>
             <label id="pi-classifier-model-row" hidden><span>PI CODEX MODEL</span><select id="pi-classifier-model" aria-label="Pi Codex classification model"></select></label>
             <button id="save-model-defaults" type="button">SAVE AS DEFAULTS</button>
           </div>
-          <div class="classification-estimate"><div><span>SEPARATE CLASSIFICATION COST</span><strong id="classification-cost">—</strong></div><p id="classification-cost-detail">Run classification later from a completed batch.</p></div>
-          <p class="cost-explanation"><strong>Why is this a range?</strong> The run range covers short trajectories through runs with up to 15 agent steps, screenshot scoring, and retries. Classification is estimated separately and only runs when you click its button. <span id="pricing-source">Loading OpenRouter prices…</span></p>
-          <button id="start-run" class="run-button" type="button" disabled>Run 5 tasks with SeeAct</button>
+          <div class="classification-estimate"><div><span>CAUSE LABEL SOURCE</span><strong id="classification-cost">HUMAN REVIEW</strong></div><p id="classification-cost-detail">The audited workbook labels select the deterministic recovery; no GPT classification is run.</p></div>
+          <p class="cost-explanation"><strong>Why is this a range?</strong> The run range covers short trajectories through runs with up to 15 agent steps, screenshot scoring, and retries. <span id="pricing-source">Loading OpenRouter prices…</span></p>
+          <button id="start-run" class="run-button" type="button" disabled>Run 40 tasks with Browser Use</button>
           <p class="cost-warning">Estimate only. Actual cost varies with trajectory length, screenshots, retries, and current provider pricing.</p>
         </section>
         <section class="run-panel live-panel">
@@ -167,10 +194,10 @@
     <div class="section-heading research-heading"><div><span>02</span><h2>Research &amp; design options</h2></div><button id="copy-research" class="outline-copy" type="button">COPY FULL OUTLINE</button></div>
     <section id="research" class="research" aria-live="polite">
       <article class="baseline-explainer">
-        <span>WHY SEEACT IS THE SELECTED BASELINE</span>
-        <div><strong>SeeAct is the task agent.</strong><p>It is a published generalist web agent built around multimodal planning and visual grounding, and it already appears in Online-Mind2Web comparisons.</p></div>
-        <div><strong>No healing is the control.</strong><p>We freeze the SeeAct version and configuration, run each task once, and preserve the original trajectory without harness recovery.</p></div>
-        <div><strong>The current custom runner is only a prototype.</strong><p>Playwright provides browser actions and GPT-4o-mini chooses actions from screenshots, but this runner is retained only for harness smoke tests.</p></div>
+        <span>WHY BROWSER USE IS THE SELECTED BASELINE</span>
+        <div><strong>Browser Use is the task agent.</strong><p>The completed 90-task baseline and all 40 audited failures were produced with pinned Browser Use 0.13.11.</p></div>
+        <div><strong>No healing is the control.</strong><p>We freeze the Browser Use version and configuration, run each task once, and preserve the original trajectory without harness recovery.</p></div>
+        <div><strong>Human labels select recovery.</strong><p>The reviewed Human Label column is authoritative; historical GPT labels are not used by condition 2.</p></div>
       </article>
       <div class="research-column"><div class="research-title"><span>QUESTION 1</span><h3>Which baseline should we consider?</h3></div><div id="baseline-options" class="option-list"></div></div>
       <div class="research-column"><div class="research-title"><span>QUESTION 2</span><h3>Which self-healing method should we implement?</h3></div><div id="healing-options" class="option-list"></div></div>
@@ -227,6 +254,6 @@
     </article>
   </template>
 
-  <script src="app.js?v=20261020-analytics-layout"></script>
+  <script src="app.js?v=20261023-canonical-recovery-policy"></script>
 </body>
 </html>

@@ -1,24 +1,24 @@
 {
   "1": {
-    "objective": "Integrate SeeAct and run one no-healing task end-to-end with a WebJudge pass/fail result.",
+    "objective": "Integrate Browser Use and run one no-healing task end-to-end with a WebJudge pass/fail result.",
     "automated": [
       {
-        "id": "seeact-integration",
-        "label": "Pinned SeeAct integration exists",
+        "id": "browser-use-integration",
+        "label": "Pinned Browser Use integration exists",
         "proves": "The selected baseline is reproducible and the project can launch it through its own wrapper.",
-        "pass_condition": "SeeAct 0.2.9.0 and commit 2434627… are pinned in the wrapper and setup script."
+        "pass_condition": "Browser Use 0.13.11 is pinned in the adapter and project dependencies."
       },
       {
-        "id": "seeact-adapter",
-        "label": "SeeAct output adapter produces Online-Mind2Web v2 trajectories",
-        "proves": "SeeAct actions, reasoning, URLs, and screenshots are saved in the format consumed by WebJudge.",
+        "id": "browser-use-adapter",
+        "label": "Browser Use output adapter produces Online-Mind2Web v2 trajectories",
+        "proves": "Browser Use actions, reasoning, URLs, and screenshots are saved in the format consumed by WebJudge.",
         "pass_condition": "The v2 adapter and its automated tests exist and declare the online-mind2web-v2 schema."
       },
       {
-        "id": "single-seeact-run",
-        "label": "One no-healing SeeAct task has a trajectory and WebJudge pass/fail result",
-        "proves": "The complete baseline workflow works: SeeAct runs, evidence is saved, and WebJudge returns a boolean outcome.",
-        "pass_condition": "The result identifies pinned SeeAct, v2 schema, baseline_no_healing, healing=false, screenshots, and a boolean WebJudge result. The task may pass or fail."
+        "id": "single-browser-use-run",
+        "label": "One no-healing Browser Use task has a trajectory and WebJudge pass/fail result",
+        "proves": "The complete baseline workflow works: Browser Use runs, evidence is saved, and WebJudge returns a boolean outcome.",
+        "pass_condition": "The result identifies Browser Use 0.13.11, v2 schema, browser_use_no_healing, healing=false, screenshots, and a boolean WebJudge result. The task may pass or fail."
       }
     ],
     "human": []
@@ -33,16 +33,16 @@
       {"id": "pilot-evaluations", "label": "All 5 pilot tasks have WebJudge evaluations"},
       {"id": "baseline-90", "label": "All 90 fixed tasks have baseline trajectories"},
       {"id": "evaluated-90", "label": "All 90 fixed tasks have baseline evaluations"},
-      {"id": "classifications", "label": "Failure classification artifact exists"}
+      {"id": "classifications", "label": "All 40 failures have an audited human label"}
     ],
     "human": [
       {"id": "pilot-review", "label": "Inspect all 5 pilot trajectories and judgments", "instructions": "Review every pilot task screenshot-by-screenshot. Confirm actions, saved output, and pass/fail judgments are credible before running the other 85 tasks."},
       {"id": "selection-review", "label": "Inspect the fixed 90-task selection", "instructions": "Confirm there are no duplicates, each difficulty has exactly 30 tasks, and the pilot task IDs are included in the fixed set."},
-      {"id": "classification-audit", "label": "Audit a sample of failure classifications", "instructions": "After the 90-task run, review at least 5 examples from each failure category against screenshots and action histories."}
+      {"id": "classification-audit", "label": "Confirm the human-label review", "instructions": "Confirm all 40 failed tasks have a Human Label, root cause, failure step, evidence, and recovery note in data/annotations/all_40_failures.xlsx."}
     ]
   },
   "3": {
-    "objective": "Prove deterministic cause-aware recovery improves SeeAct without uncontrolled retries or regressions.",
+    "objective": "Prove deterministic recovery selected by audited human cause labels improves Browser Use without uncontrolled retries or regressions.",
     "automated": [
       {"id": "cause-recovery", "label": "Recovery and stop rules exist for all four failure causes"},
       {"id": "cause-recovery-tests", "label": "Automated tests cover every recovery and stop rule"},

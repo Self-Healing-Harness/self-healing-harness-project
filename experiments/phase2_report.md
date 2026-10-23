@@ -4,7 +4,7 @@ Phase 2 is complete. The fixed task selection is stored in `data/evaluation_set.
 
 ## Pilot verification
 
-The deterministic seed-42 pilot exercised two tasks from each difficulty level with both SeeAct and Browser Use. Trajectory inspection exposed and resolved missing-screenshot handling in WebJudge and established the separate failure-classification workflow.
+The deterministic seed-42 pilot exercised two tasks from each difficulty level with both SeeAct and Browser Use. Trajectory inspection exposed and resolved missing-screenshot handling in WebJudge. The completed Browser Use baseline was then reviewed by a person, with all 40 failures labeled in `data/annotations/all_40_failures.xlsx`.
 
 ## Full 90-task baseline
 
@@ -19,7 +19,7 @@ The deterministic seed-42 pilot exercised two tasks from each difficulty level w
 | Passed | 50 |
 | Failed | 40 |
 | Pass rate | 55.6% |
-| Classified failures | 40 / 40 |
+| Human-labeled failures | 40 / 40 |
 | Runtime | 2h 0m 40.7s |
 | Estimated Agent + WebJudge cost | $2.06–$8.56 USD |
 
@@ -29,15 +29,15 @@ The cost is a retrospective range based on the pricing snapshot and estimated to
 
 | Primary cause | Count | Share of failures |
 |---|---:|---:|
-| Reasoning | 21 | 52.5% |
-| Grounding | 10 | 25.0% |
-| Task/Judge | 7 | 17.5% |
-| Environment | 2 | 5.0% |
+| Reasoning | 14 | 35.0% |
+| Grounding | 15 | 37.5% |
+| Task/Judge | 5 | 12.5% |
+| Environment | 6 | 15.0% |
 | **Total** | **40** | **100%** |
 
 ## Reproducibility and artifacts
 
-- Direct Agent, WebJudge, and chat-classifier calls use temperature `0.0`.
-- JEV and Pi Codex do not expose a temperature parameter through their selected interfaces.
-- The complete 90-task Browser Use trajectories, screenshots, evaluations, and classifications are versioned under `results/browser_use/` using Git LFS.
+- Direct Agent and WebJudge calls use temperature `0.0`.
+- The authoritative cause for each failure is the reviewed `Human Label` in `data/annotations/all_40_failures.xlsx`. Historical GPT labels are not used to choose recoveries.
+- The complete 90-task Browser Use trajectories, screenshots, and evaluations are versioned under `results/browser_use/` using Git LFS.
 - Batch metadata is stored at `results/batches/20261017T151053Z-a1cf28.json`.

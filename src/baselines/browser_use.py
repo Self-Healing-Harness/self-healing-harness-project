@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from importlib import metadata
+from pathlib import Path
 from typing import Any, Optional
 
 from src.baselines.browser_use_adapter import BROWSER_USE_VERSION, save_browser_use_result
@@ -36,6 +37,11 @@ async def run_browser_use_task(
     max_steps: int = MAX_STEPS,
     headless: bool = BROWSER_USE_HEADLESS,
     model: str = BROWSER_USE_MODEL,
+    task_dir: Optional[Path] = None,
+    recovery_instructions: Optional[str] = None,
+    condition: str = "browser_use_no_healing",
+    recovery_metadata: Optional[dict[str, Any]] = None,
+    som_overlay: bool = False,
 ) -> dict[str, Any]:
     """Run Browser Use locally with OpenRouter and save an isolated v2 trajectory."""
     if not OPENROUTER_API_KEY:
@@ -45,12 +51,15 @@ async def run_browser_use_task(
     except ImportError as error:
         raise RuntimeError("Browser Use is not installed. Use Python 3.11+ and run 'bash scripts/setup.sh'.") from error
 
-    task_dir = RESULTS_DIR / "browser_use" / task_id
-    browser = Browser(
+    task_dir = task_dir or RESULTS_DIR / "browser_use" / task_id
+    browser_options = dict(
         headless=headless,
         window_size={"width": SCREENSHOT_WIDTH, "height": SCREENSHOT_HEIGHT},
         keep_alive=False,
     )
+    if som_overlay:
+        browser_options.update(highlight_elements=True, filter_highlight_ids=False, dom_highlight_elements=False)
+    browser = Browser(**browser_options)
     llm = ChatOpenRouter(
         model=model,
         api_key=OPENROUTER_API_KEY,
@@ -63,6 +72,8 @@ async def run_browser_use_task(
         "Do not complete purchases, send messages, create accounts, or make irreversible submissions. "
         "Stop immediately before any such final action."
     )
+    if recovery_instructions:
+        prompt += f"\n\nDETERMINISTIC RECOVERY INSTRUCTIONS:\n{recovery_instructions}"
     dom_snapshots: dict[int, list[dict[str, Any]]] = {}
 
     def capture_dom_snapshot(browser_state, _model_output, step_number: int) -> None:
@@ -139,7 +150,14 @@ async def run_browser_use_task(
             "max_actions_per_step": 1,
             "provider": "openrouter",
             "dom_snapshot_capture": "bounded_interactive_selector_map",
+            "som_overlay_enabled": som_overlay,
+            "som_overlay_agent_view": "browser_use_python_highlights" if som_overlay else None,
+            "som_overlay_recording": "trajectory_som" if som_overlay else None,
         },
         dom_snapshots=dom_snapshots,
+        condition=condition,
+        healing_enabled=condition != "browser_use_no_healing",
+        recovery_metadata=recovery_metadata,
+        som_overlay=som_overlay,
     )
     return {"task_id": task_id, "status": status, "steps": result["action_history"], "result": result}

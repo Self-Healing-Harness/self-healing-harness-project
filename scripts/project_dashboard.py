@@ -29,6 +29,10 @@ from threading import Event, Lock, Thread, Timer
 from urllib.parse import urlparse
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.healing.cause_recovery import RECOVERY_INSTRUCTIONS, RECOVERY_METHODS
+
 DASHBOARD_DIR = PROJECT_ROOT / "dashboard"
 README = PROJECT_ROOT / "README.md"
 VERIFICATION_FILE = PROJECT_ROOT / "verification" / "phase_checks.json"
@@ -39,7 +43,7 @@ ACTIVE_PROCESSES: dict[str, subprocess.Popen] = {}
 RUN_STATE = {
     "status": "idle", "taskId": None, "taskIds": [], "startedAt": None, "finishedAt": None,
     "returnCode": None, "output": [], "completedTasks": 0, "totalTasks": 0,
-    "activeTaskIds": [], "workers": 2,
+    "activeTaskIds": [], "workers": 5,
 }
 BATCHES_DIR = PROJECT_ROOT / "results" / "batches"
 
@@ -245,7 +249,7 @@ def _run_readiness() -> dict:
         {"id": "credential", "label": "OpenAI-compatible API credential configured", "passed": _api_credential_compatible()},
         {"id": "browser", "label": "Playwright Chromium installed", "passed": _browser_installed()},
         {"id": "task", "label": "Fixed evaluation tasks available", "passed": bool(tasks)},
-        {"id": "judge", "label": "WebJudge and failure classifier available", "passed": all((PROJECT_ROOT / path).exists() for path in ("src/harness/judge.py", "src/harness/failure_classifier.py"))},
+        {"id": "judge", "label": "WebJudge available", "passed": (PROJECT_ROOT / "src/harness/judge.py").exists()},
     ]
     seeact_checks = [
         {"id": "seeact", "label": "Pinned SeeAct integration available", "passed": (PROJECT_ROOT / "src/baselines/seeact.py").exists()},
@@ -290,8 +294,8 @@ def _run_readiness() -> dict:
             if qualified in pricing["models"]:
                 pricing["models"][choice["id"]] = pricing["models"][qualified]
     return {
-        "ready": harnesses["seeact"]["ready"],
-        "checks": harnesses["seeact"]["checks"],
+        "ready": harnesses["browser_use"]["ready"],
+        "checks": harnesses["browser_use"]["checks"],
         "tasks": tasks,
         "humanFailureTaskIds": human_failure_task_ids,
         "harnesses": harnesses,
@@ -427,9 +431,9 @@ def _task_checkpoint_mode(task_dir: Path, resume: bool) -> str:
 
 
 def _run_tasks_process(
-    tasks: list[dict], agent: str = "seeact", resume: bool = True,
-    classify: bool = True, batch_id: str = "", models: dict[str, str] | None = None,
-    workers: int = 2,
+    tasks: list[dict], agent: str = "browser_use", resume: bool = True,
+    classify: bool = False, batch_id: str = "", models: dict[str, str] | None = None,
+    workers: int = 5,
 ) -> None:
     """Run task checkpoints concurrently while keeping batch progress resumable."""
     runner = "run_browser_use_task.py" if agent == "browser_use" else "run_seeact_task.py"
@@ -546,17 +550,20 @@ def _run_tasks_process(
 
 
 def _start_task_run(
-    agent: str = "seeact", difficulty: str = "all", count: int | str = 1,
-    resume: bool = True, classify: bool = True, task_id: str | None = None,
+    agent: str = "browser_use", difficulty: str = "all", count: int | str = 1,
+    resume: bool = True, classify: bool = False, task_id: str | None = None,
     task_ids: list[str] | None = None, models: dict[str, str] | None = None,
-    seed: str = "42", workers: int = 2, resumed_from: str | None = None,
+    seed: str = "42", workers: int = 5, resumed_from: str | None = None,
 ) -> dict:
+    # Condition 2 uses audited human labels. Dashboard runs must never create
+    # or replace those labels with an LLM classification.
+    classify = False
     if agent not in {"seeact", "browser_use"}:
         raise ValueError("Unknown agent; choose seeact or browser_use")
     seed = str(seed).strip()[:80] or "42"
     workers = int(workers)
-    if workers < 1 or workers > 4:
-        raise ValueError("Workers must be between 1 and 4")
+    if workers < 1 or workers > 5:
+        raise ValueError("Workers must be between 1 and 5")
     readiness = _run_readiness()
     harness = readiness["harnesses"][agent]
     selected_models = models or {
@@ -637,8 +644,8 @@ def _start_task_run(
             "returnCode": None, "completedTasks": 0, "totalTasks": len(tasks),
             "activeTaskIds": [], "workers": workers,
             "output": [
-                f"Starting {agent} batch: {len(tasks)} task(s), difficulty={difficulty}, seed={seed}, resume={resume}, workers={workers}, classify_failures={classify}",
-                f"Models: agent={selected_models['agent']} · WebJudge={selected_models['judge']} · classifier={selected_models['classifier'] if classify else 'disabled'}",
+                f"Starting {agent} batch: {len(tasks)} task(s), difficulty={difficulty}, seed={seed}, resume={resume}, workers={workers}, label_source=human_review",
+                f"Models: agent={selected_models['agent']} · WebJudge={selected_models['judge']} · failure label=audited human annotation",
                 (
                     f"Recorded Agent + WebJudge cost estimate: ${cost_estimate['minimumUsd']:.4f}–${cost_estimate['maximumUsd']:.4f} USD"
                     if cost_estimate else "Cost estimate unavailable because live model pricing could not be resolved."
@@ -668,12 +675,12 @@ def _stop_task_run() -> dict:
     return dict(RUN_STATE)
 
 
-def _resume_task_batch(batch_id: str, workers: int = 2) -> dict:
+def _resume_task_batch(batch_id: str, workers: int = 5) -> dict:
     batch = _read_json(BATCHES_DIR / f"{Path(batch_id).name}.json", {})
     if not batch or batch.get("batchId") != batch_id:
         raise ValueError("Run batch not found")
     return _start_task_run(
-        agent=batch.get("agent", "seeact"), task_ids=list(batch.get("taskIds", [])),
+        agent=batch.get("agent", "browser_use"), task_ids=list(batch.get("taskIds", [])),
         models=batch.get("models"), seed=str(batch.get("selectionSeed", "42")),
         resume=True, classify=False, workers=workers, resumed_from=batch_id,
     )
@@ -684,7 +691,7 @@ def _past_runs() -> list[dict]:
     results_root = PROJECT_ROOT / "results"
     difficulty_by_id = {task["taskId"]: task["difficulty"] for task in _runnable_tasks()}
     human_annotations = _human_failure_annotations()
-    result_paths = list(results_root.glob("*/result.json")) + list(results_root.glob("browser_use/*/result.json"))
+    result_paths = list(results_root.glob("*/result.json")) + list(results_root.glob("*/*/result.json"))
     for result_path in result_paths:
         result = _read_json(result_path, {})
         task_id = result_path.parent.relative_to(results_root).as_posix()
@@ -701,6 +708,11 @@ def _past_runs() -> list[dict]:
             if name and (result_path.parent / "trajectory" / name).exists():
                 screenshot_url = f"/artifacts/results/{task_id}/trajectory/{name}"
                 screenshots.append(screenshot_url)
+            som_name = step.get("som_screenshot") if isinstance(step, dict) else None
+            som_url = (
+                f"/artifacts/results/{task_id}/trajectory_som/{som_name}"
+                if som_name and (result_path.parent / "trajectory_som" / som_name).exists() else None
+            )
             prior_name = history[index - 1].get("screenshot") if index > 0 and isinstance(history[index - 1], dict) else name
             observed_url = (
                 f"/artifacts/results/{task_id}/trajectory/{prior_name}"
@@ -731,6 +743,8 @@ def _past_runs() -> list[dict]:
                 "url": step.get("url", "") if isinstance(step, dict) else "",
                 "observedScreenshot": observed_url,
                 "resultScreenshot": screenshot_url,
+                "somScreenshot": som_url,
+                "somElementCount": step.get("som_element_count", 0) if isinstance(step, dict) else 0,
                 "previousActions": list(previous_actions),
                 "thought": step.get("thought") if isinstance(step, dict) else None,
                 "grounding": step.get("grounding") if isinstance(step, dict) else None,
@@ -745,8 +759,10 @@ def _past_runs() -> list[dict]:
                 previous_actions.append(step.get("action", ""))
         passed = evaluation.get("pass") if isinstance(evaluation.get("pass"), bool) else None
         benchmark_task_id = result.get("task_id", result_path.parent.name)
+        is_recovery_run = task_id.startswith("recovery_pilot/")
         human_annotation = human_annotations.get(benchmark_task_id) if (
-            passed is False and str(result.get("agent", result.get("agent_name", ""))).lower() == "browser_use"
+            (passed is False or is_recovery_run)
+            and str(result.get("agent", result.get("agent_name", ""))).lower() == "browser_use"
         ) else None
         runs.append({
             "taskId": task_id, "task": result.get("task", ""), "steps": len(history),
@@ -772,6 +788,8 @@ def _past_runs() -> list[dict]:
             "stepDetails": step_details,
             "actions": [step.get("action", "") for step in history if isinstance(step, dict)],
             "reasoning": evaluation.get("reasoning", ""),
+            "judgeKeyPoints": evaluation.get("key_points", ""),
+            "agentFinalAnswer": result.get("agent_final_answer", result.get("final_answer", "")),
             "classification": classification or None,
             "humanAnnotation": human_annotation,
         })
@@ -853,6 +871,37 @@ def _past_batches(runs: list[dict]) -> list[dict]:
         batch["failedTasks"] = sum(run.get("passed") is False for run in available)
         batch["classifiedFailures"] = sum(bool(run.get("classification")) for run in available)
         batches.append(batch)
+
+    pilot = _recovery_pilot()
+    pilot_run_ids = [f"recovery_pilot/{item['taskId']}" for item in pilot.get("tasks", [])]
+    pilot_available = [run_by_id[run_id] for run_id in pilot_run_ids if run_id in run_by_id]
+    if pilot_run_ids:
+        referenced.update(pilot_run_ids)
+        dates = [run["updatedAt"] for run in pilot_available]
+        records = _read_json(PROJECT_ROOT / "experiments" / "recovery_pilot_20_results.json", {}).get("records", [])
+        started = min((item.get("started_at", "") for item in records), default="")
+        finished = max((item.get("finished_at", "") for item in records), default="")
+        batches.append({
+            "batchId": "recovery-pilot-20",
+            "label": "Cause-aware recovery pilot · 20 paired tasks",
+            "agent": "browser_use",
+            "difficulty": "four causes · five each",
+            "status": "completed" if len(pilot_available) == 20 else "incomplete",
+            "runIds": pilot_run_ids,
+            "totalTasks": 20,
+            "completedTasks": len(pilot_available),
+            "availableTasks": len(pilot_available),
+            "passedTasks": sum(run.get("passed") is True for run in pilot_available),
+            "failedTasks": sum(run.get("passed") is False for run in pilot_available),
+            "classifiedFailures": 0,
+            "selectionSeed": "42",
+            "workers": 5,
+            "startedAt": started or (min(dates) if dates else ""),
+            "updatedAt": finished or (max(dates) if dates else ""),
+            "finishedAt": finished or (max(dates) if dates else ""),
+            "durationSeconds": _duration_seconds(started, finished) if started and finished else 0,
+            "recoveryPilot": True,
+        })
 
     legacy_ids = [run_id for run_id in run_by_id if run_id not in referenced]
     if legacy_ids:
@@ -957,8 +1006,8 @@ def _artifact_has_keys(path: Path, keys: set[str]) -> bool:
 def _verification_data(tasks: dict, results: dict) -> list[dict]:
     manifest = _read_json(VERIFICATION_FILE, {})
     reviews = _read_json(HUMAN_REVIEWS_FILE, {})
-    result_dirs = list((PROJECT_ROOT / "results").glob("*/result.json"))
-    evaluation_files = list((PROJECT_ROOT / "results").glob("*/evaluation.json"))
+    result_dirs = list((PROJECT_ROOT / "results" / "browser_use").glob("*/result.json"))
+    evaluation_files = list((PROJECT_ROOT / "results" / "browser_use").glob("*/evaluation.json"))
     evaluation_set = _read_json(PROJECT_ROOT / "data" / "evaluation_set.json", [])
     if isinstance(evaluation_set, dict):
         evaluation_set = evaluation_set.get("tasks", [])
@@ -981,9 +1030,9 @@ def _verification_data(tasks: dict, results: dict) -> list[dict]:
         path.parent.name for path in evaluation_files
         if isinstance(_read_json(path, {}).get("pass"), bool)
     }
-    seeact_ids = {
+    browser_use_ids = {
         path.parent.name for path in result_dirs
-        if str(_read_json(path, {}).get("agent", _read_json(path, {}).get("agent_name", ""))).lower().startswith("seeact")
+        if str(_read_json(path, {}).get("agent", _read_json(path, {}).get("agent_name", ""))).lower() == "browser_use"
     }
 
     # A Phase 1 run is valid only when the saved artifacts prove the exact
@@ -999,9 +1048,9 @@ def _verification_data(tasks: dict, results: dict) -> list[dict]:
         ]
         valid = all([
             result_data.get("schema_version") == "online-mind2web-v2",
-            str(result_data.get("agent", "")).lower() == "seeact",
-            result_data.get("agent_version") == "0.2.9.0",
-            result_data.get("condition") == "baseline_no_healing",
+            str(result_data.get("agent", "")).lower() == "browser_use",
+            result_data.get("agent_version") == "0.13.11",
+            result_data.get("condition") == "browser_use_no_healing",
             result_data.get("healing_enabled") is False,
             bool(history),
             any(path.exists() for path in referenced_screenshots),
@@ -1045,18 +1094,18 @@ def _verification_data(tasks: dict, results: dict) -> list[dict]:
     phase3 = PROJECT_ROOT / "experiments" / "phase3_results.json"
     phase4 = PROJECT_ROOT / "experiments" / "phase4_results.json"
     final_report = PROJECT_ROOT / "reports" / "final_report.md"
+    human_annotations = _human_failure_annotations()
     check_values = {
-        "single-seeact-run": bool(phase1_runs),
-        "seeact-integration": all([
-            (PROJECT_ROOT / "src" / "baselines" / "seeact.py").exists(),
-            (PROJECT_ROOT / "scripts" / "setup.sh").exists(),
-            "2434627b196b33d1b0668a418188dd2f348883bb" in (PROJECT_ROOT / "src" / "baselines" / "seeact_adapter.py").read_text(errors="ignore"),
-            "2434627b196b33d1b0668a418188dd2f348883bb" in (PROJECT_ROOT / "scripts" / "setup.sh").read_text(errors="ignore"),
+        "single-browser-use-run": bool(phase1_runs),
+        "browser-use-integration": all([
+            (PROJECT_ROOT / "src" / "baselines" / "browser_use.py").exists(),
+            (PROJECT_ROOT / "scripts" / "run_browser_use_task.py").exists(),
+            "0.13.11" in (PROJECT_ROOT / "src" / "baselines" / "browser_use_adapter.py").read_text(errors="ignore"),
         ]),
-        "seeact-adapter": all([
-            (PROJECT_ROOT / "src" / "baselines" / "seeact_adapter.py").exists(),
-            (PROJECT_ROOT / "tests" / "test_seeact_adapter.py").exists(),
-            "online-mind2web-v2" in (PROJECT_ROOT / "src" / "baselines" / "seeact_adapter.py").read_text(errors="ignore"),
+        "browser-use-adapter": all([
+            (PROJECT_ROOT / "src" / "baselines" / "browser_use_adapter.py").exists(),
+            (PROJECT_ROOT / "tests" / "test_browser_use_adapter.py").exists(),
+            "online-mind2web-v2" in (PROJECT_ROOT / "src" / "baselines" / "browser_use_adapter.py").read_text(errors="ignore"),
         ]),
         "foundation-files": all(path.exists() and path.stat().st_size > 0 for path in core_files),
         "python-syntax": syntax_ok,
@@ -1066,11 +1115,11 @@ def _verification_data(tasks: dict, results: dict) -> list[dict]:
         "evaluation-set": len(evaluation_ids) == 90 and len(set(evaluation_ids)) == 90,
         "balanced-split": all(split[level] == 30 for level in ("easy", "medium", "hard")),
         "pilot-set": len(pilot_ids) == 5 and len(set(pilot_ids)) == 5 and set(pilot_ids).issubset(evaluation_ids),
-        "pilot-trajectories": len(pilot_ids) == 5 and set(pilot_ids).issubset(trajectory_ids & seeact_ids),
-        "pilot-evaluations": len(pilot_ids) == 5 and set(pilot_ids).issubset(evaluated_ids) and set(pilot_ids).issubset(seeact_ids),
-        "baseline-90": len(evaluation_ids) == 90 and set(evaluation_ids).issubset(trajectory_ids & seeact_ids),
-        "evaluated-90": len(evaluation_ids) == 90 and set(evaluation_ids).issubset(evaluated_ids) and set(evaluation_ids).issubset(seeact_ids),
-        "classifications": (PROJECT_ROOT / "experiments" / "failure_classifications.json").exists(),
+        "pilot-trajectories": len(pilot_ids) == 5 and set(pilot_ids).issubset(trajectory_ids & browser_use_ids),
+        "pilot-evaluations": len(pilot_ids) == 5 and set(pilot_ids).issubset(evaluated_ids) and set(pilot_ids).issubset(browser_use_ids),
+        "baseline-90": len(evaluation_ids) == 90 and set(evaluation_ids).issubset(trajectory_ids & browser_use_ids),
+        "evaluated-90": len(evaluation_ids) == 90 and set(evaluation_ids).issubset(evaluated_ids) and set(evaluation_ids).issubset(browser_use_ids),
+        "classifications": len(human_annotations) == 40 and all(item.get("humanLabel") for item in human_annotations.values()),
         "cause-recovery": (PROJECT_ROOT / "src" / "healing" / "cause_recovery.py").exists(),
         "cause-recovery-tests": (PROJECT_ROOT / "tests" / "test_cause_recovery.py").exists(),
         "phase3-results": phase3.exists(),
@@ -1086,26 +1135,25 @@ def _verification_data(tasks: dict, results: dict) -> list[dict]:
     }
 
     phase1_evidence = {
-        "seeact-integration": [
-            {"label": "VERSION", "value": "SeeAct 0.2.9.0"},
-            {"label": "SOURCE PIN", "value": "2434627b196b33d1b0668a418188dd2f348883bb"},
-            {"label": "WRAPPER", "value": "src/baselines/seeact.py"},
-            {"label": "INSTALL", "value": "scripts/setup.sh"},
+        "browser-use-integration": [
+            {"label": "VERSION", "value": "Browser Use 0.13.11"},
+            {"label": "WRAPPER", "value": "src/baselines/browser_use.py"},
+            {"label": "RUNNER", "value": "scripts/run_browser_use_task.py"},
         ],
-        "seeact-adapter": [
+        "browser-use-adapter": [
             {"label": "SCHEMA", "value": "online-mind2web-v2"},
-            {"label": "ADAPTER", "value": "src/baselines/seeact_adapter.py"},
-            {"label": "TESTS", "value": "tests/test_seeact_adapter.py"},
+            {"label": "ADAPTER", "value": "src/baselines/browser_use_adapter.py"},
+            {"label": "TESTS", "value": "tests/test_browser_use_adapter.py"},
         ],
-        "single-seeact-run": [],
+        "single-browser-use-run": [],
     }
     if phase1_runs:
         run = phase1_runs[0]
         task_id = run["task_id"]
-        phase1_evidence["single-seeact-run"] = [
+        phase1_evidence["single-browser-use-run"] = [
             {"label": "TASK", "value": run["task"] or task_id},
             {"label": "TASK ID", "value": task_id},
-            {"label": "CONDITION", "value": "baseline_no_healing · healing=false"},
+            {"label": "CONDITION", "value": "browser_use_no_healing · healing=false"},
             {"label": "TRAJECTORY", "value": f"{run['screenshots']} screenshots", "href": f"/?view=runs#{task_id}"},
             {"label": "WEBJUDGE", "value": "PASS" if run["judge_pass"] else "FAIL", "href": f"/artifacts/results/{task_id}/evaluation.json"},
             {"label": "RESULT JSON", "value": "Open artifact", "href": f"/artifacts/results/{task_id}/result.json"},
@@ -1138,9 +1186,9 @@ def _verification_data(tasks: dict, results: dict) -> list[dict]:
             phase_output["acceptance"] = {
                 "workflowPassed": bool(run),
                 "sampleSuitable": sample_suitable,
-                "summary": "Phase 1 verifies the execution pipeline, not whether SeeAct succeeds at the task.",
+                "summary": "Phase 1 verifies the execution pipeline, not whether Browser Use succeeds at the task.",
                 "criteria": [
-                    {"label": "Pinned SeeAct launched", "passed": bool(check_values["seeact-integration"])},
+                    {"label": "Pinned Browser Use launched", "passed": bool(check_values["browser-use-integration"])},
                     {"label": "No healing or recovery was enabled", "passed": bool(run)},
                     {"label": "Trajectory is inspectable", "passed": bool(run and run["screenshots"] > 0)},
                     {"label": "WebJudge recorded PASS or FAIL", "passed": bool(run)},
@@ -1151,7 +1199,7 @@ def _verification_data(tasks: dict, results: dict) -> list[dict]:
                     if run and not sample_suitable else
                     "This run has no detected access block or infrastructure error and can be considered for later task selection."
                     if run else
-                    "Run one SeeAct task and obtain a WebJudge outcome to complete this rubric."
+                    "Run one Browser Use task and obtain a WebJudge outcome to complete this rubric."
                 ),
             }
         output.append(phase_output)
@@ -1197,36 +1245,149 @@ def _save_human_review(phase: str, check_id: str, passed: bool, note: str) -> No
 def _experimental_methods() -> list[dict]:
     return [
         {
-            "id": "baseline", "name": "SeeAct · No Healing", "role": "CONTROL", "status": "selected",
-            "model": "Pinned SeeAct configuration", "automation": "SeeAct browser agent",
-            "strategy": "Original SeeAct policy; one frozen no-healing run", "repair": "None",
-            "description": "SeeAct is the selected baseline. Its version, prompts, model, browser settings, and action budget stay fixed, and the harness records the original outcome without recovery.",
+            "id": "baseline", "name": "Browser Use · No Healing", "role": "CONTROL", "status": "selected",
+            "model": "Pinned Browser Use 0.13.11 configuration", "automation": "Browser Use agent",
+            "strategy": "Original Browser Use policy; one frozen no-healing run", "repair": "None",
+            "description": "Browser Use is the selected baseline. Its version, prompts, model, browser settings, and action budget stay fixed, and the harness records the original outcome without recovery.",
             "measures": "The pass rate and failure distribution before any harness-level intervention.",
         },
         {
-            "id": "heuristic", "name": "Cause-Aware Deterministic Recovery", "role": "COMPARISON A", "status": "planned",
-            "model": "Same frozen SeeAct baseline", "automation": "SeeAct + bounded recovery rules",
-            "strategy": "Diagnose cause → apply matching response → enforce stop rule", "repair": "Deterministic; no additional repair-model call",
-            "description": "Classifies each blocker as Environment, Reasoning, Grounding, or Task/Judge and applies the corresponding bounded response from the recovery policy.",
-            "measures": "Recovery success and regressions by diagnosed failure cause without added repair-model cost.",
+            "id": "heuristic", "name": "Cause-Aware Deterministic Recovery", "role": "COMPARISON A", "status": "implemented",
+            "model": "Same frozen Browser Use baseline", "automation": "Browser Use + bounded recovery rules",
+            "strategy": "Read audited human label → apply matching response → enforce stop rule", "repair": "Deterministic; no classifier or repair-model call",
+            "description": "Uses the reviewed Human Label in data/annotations/all_40_failures.xlsx and applies the corresponding bounded response from the recovery policy. The balanced 20-task pilot is complete.",
+            "measures": "Recovery success and regressions by human-labeled failure cause without classifier or repair-model cost.",
         },
         {
             "id": "llm", "name": "LLM-Assisted Meta-Harness", "role": "COMPARISON B", "status": "wip",
-            "model": "SeeAct + deterministic recovery + Claude", "automation": "Separate validated meta-harness",
+            "model": "Browser Use + deterministic recovery + Claude", "automation": "Separate validated meta-harness",
             "strategy": "Run deterministic recovery first → diagnose remaining failure → propose harness fix → validate → retry", "repair": "Harness-level repair; work in progress",
-            "description": "Implements comparison A first. If it cannot recover, a separate meta-harness uses trajectory and failure evidence to try to repair the web-agent harness so SeeAct can complete the task better.",
+            "description": "Implements comparison A first. If it cannot recover, a separate meta-harness uses trajectory and failure evidence to try to repair the web-agent harness so Browser Use can complete the task better.",
             "measures": "Additional repairs, abstentions, regressions, token/API cost, and which harness changes generalize.",
         },
     ]
 
 
 def _recovery_rules() -> list[dict]:
+    presentation = {
+        "Environment": ("Timeout, access denied, CAPTCHA", "environment"),
+        "Reasoning": ("Missed requirement, loop, premature stop", "reasoning"),
+        "Grounding": ("Wrong target or unverified UI state", "grounding"),
+        "Task/Judge": ("Ambiguous, impossible, stale, or misjudged", "judge"),
+    }
     return [
-        {"cause": "Environment", "signal": "Timeout, access denied, CAPTCHA", "tone": "environment", "rule": "Retry the load twice and restart a clean session. For CAPTCHA, use an approved managed browser or a person. Stop if access stays blocked."},
-        {"cause": "Reasoning", "signal": "Missed requirement", "tone": "reasoning", "rule": "Turn the request into a checklist, compare every requirement with evidence, then revise the plan. Ask when required information is missing."},
-        {"cause": "Grounding", "signal": "Wrong or unseen state", "tone": "grounding", "rule": "Observe after each action, target through the page structure, then undo and try once. Stop when the same state mismatch repeats."},
-        {"cause": "Task or Judge", "signal": "Ambiguous or mislabeled", "tone": "judge", "rule": "Task: ask the user to clarify. Judge: score again from screenshots and history, then send disagreements to a person."},
+        {
+            "cause": cause,
+            "signal": presentation[cause][0],
+            "tone": presentation[cause][1],
+            "rule": RECOVERY_INSTRUCTIONS[cause],
+            "summary": method["summary"],
+            "steps": list(method["steps"]),
+            "stop": method["stop"],
+        }
+        for cause, method in RECOVERY_METHODS.items()
     ]
+
+
+def _recovery_pilot() -> dict:
+    """Return the completed balanced pilot with task names and artifact links."""
+    summary = _read_json(PROJECT_ROOT / "experiments" / "recovery_pilot_20_results.json", {})
+    selection = _read_json(PROJECT_ROOT / "data" / "recovery_pilot_20.json", {})
+    blocked = _read_json(PROJECT_ROOT / "experiments" / "recovery_pilot_20_blocked.json", {})
+    selected_by_id = {
+        item.get("task_id"): item for item in selection.get("tasks", []) if item.get("task_id")
+    }
+    tasks = []
+
+    def artifact_snapshot(group: str, task_id: str) -> dict:
+        directory = PROJECT_ROOT / "results" / group / task_id
+        result = _read_json(directory / "result.json", {})
+        evaluation = _read_json(directory / "evaluation.json", {})
+        screenshots = []
+        history = result.get("action_history", [])
+        for step_index, step in list(enumerate(history))[-4:]:
+            name = step.get("screenshot") if isinstance(step, dict) else None
+            if name and (directory / "trajectory" / name).exists():
+                screenshots.append({
+                    "step": step.get("step", len(screenshots)) if isinstance(step, dict) else len(screenshots),
+                    "stepIndex": step_index,
+                    "url": f"/artifacts/results/{group}/{task_id}/trajectory/{name}",
+                })
+        passed = evaluation.get("pass") if isinstance(evaluation.get("pass"), bool) else None
+        return {
+            "available": bool(result),
+            "passed": passed,
+            "reasoning": evaluation.get("reasoning", ""),
+            "judgeModel": evaluation.get("judge_model", evaluation.get("model", "not recorded")),
+            "finalAnswer": result.get("agent_final_answer", result.get("final_answer", "")),
+            "steps": len(result.get("action_history", [])),
+            "screenshots": screenshots,
+            "artifact": f"results/{group}/{task_id}",
+            "runId": f"{group}/{task_id}",
+        }
+
+    for record in summary.get("records", []):
+        task_id = record.get("task_id", "")
+        selected = selected_by_id.get(task_id, {})
+        mode = record.get("mode", "browser_rerun")
+        artifact_dir = PROJECT_ROOT / "results" / "recovery_pilot" / task_id
+        som_count = len(list((artifact_dir / "trajectory_som").glob("*.png")))
+        valid = record.get("valid_for_effectiveness") is True
+        recovered = record.get("recovered") is True
+        tasks.append({
+            "taskId": task_id,
+            "task": selected.get("task", task_id),
+            "website": selected.get("website", ""),
+            "cause": record.get("human_cause", selected.get("cause", "Unknown")),
+            "mode": mode,
+            "method": RECOVERY_METHODS.get(record.get("human_cause"), {}).get("summary", "Deterministic recovery"),
+            "policy": record.get("policy", ""),
+            "recovered": recovered,
+            "validForEffectiveness": valid,
+            "outcome": "recovered" if recovered else ("not-recovered" if valid else "excluded"),
+            "stopReason": record.get("stop_reason", "not recorded"),
+            "recoveryNote": record.get("human_recovery_note", selected.get("human_recovery_note", "")),
+            "somEnabled": record.get("som_overlay_enabled") is True,
+            "somCount": som_count,
+            "inspectorTaskId": f"recovery_pilot/{task_id}" if mode == "browser_rerun" else f"browser_use/{task_id}",
+            "originalRun": artifact_snapshot("browser_use", task_id),
+            "recoveryRun": artifact_snapshot("recovery_pilot", task_id),
+        })
+    valid_tasks = [item for item in tasks if item["validForEffectiveness"]]
+    browser_tasks = [item for item in valid_tasks if item["mode"] == "browser_rerun"]
+    methods = []
+    for cause, method in RECOVERY_METHODS.items():
+        recorded = sorted({
+            str(record.get("policy")) for record in summary.get("records", [])
+            if record.get("human_cause") == cause and record.get("policy")
+        })
+        pilot_policy = recorded[0] if len(recorded) == 1 else " | ".join(recorded)
+        methods.append({
+            "cause": cause,
+            "summary": method["summary"],
+            "steps": list(method["steps"]),
+            "stop": method["stop"],
+            "currentPolicy": RECOVERY_INSTRUCTIONS[cause],
+            "pilotPolicy": pilot_policy,
+            "matchesRecordedPilot": len(recorded) == 1 and pilot_policy == RECOVERY_INSTRUCTIONS[cause],
+        })
+    return {
+        "available": bool(summary),
+        "selected": summary.get("selected", len(tasks)),
+        "completed": summary.get("completed", len(tasks)),
+        "recovered": sum(item["recovered"] for item in valid_tasks),
+        "notRecovered": sum(not item["recovered"] for item in valid_tasks),
+        "browserRecovered": sum(item["recovered"] for item in browser_tasks),
+        "browserTotal": len(browser_tasks),
+        "judgeChanges": summary.get("judge_ruling_changes", 0),
+        "taskJudgeRecovered": sum(item["recovered"] for item in valid_tasks if item["cause"] == "Task/Judge"),
+        "taskJudgeTotal": sum(item["cause"] == "Task/Judge" for item in valid_tasks),
+        "providerBlocked": summary.get("provider_blocked", 0),
+        "historicalProviderBlocked": blocked.get("attempted_browser_tasks", 0),
+        "byCause": summary.get("by_cause", {}),
+        "methods": methods,
+        "tasks": tasks,
+    }
 
 
 def _research_outline() -> dict:
@@ -1245,11 +1406,11 @@ def _research_outline() -> dict:
                 ]
             },
             {
-                "name": "Browser Use", "tag": "SECONDARY EXTERNAL BASELINE",
+                "name": "Browser Use", "tag": "SELECTED PRIMARY BASELINE",
                 "summary": "An open-source web-agent framework that combines browser control, page extraction, agent loops, and multiple model providers. It represents a more mature packaged agent than our minimal control.",
                 "strengths": "Actively maintained, practical, quick to integrate, and already represented in Online-Mind2Web evaluation results.",
                 "limits": "Its own abstractions and recovery behavior can confound a self-healing experiment; version changes may affect reproducibility.",
-                "decision": "Add as a secondary baseline after the custom control works, budget permitting. Pin the exact package version and disable built-in recovery where possible.",
+                "decision": "Use pinned Browser Use 0.13.11 as the primary no-healing control. Keep its model, prompts, browser settings, action budget, and recovery settings fixed.",
                 "sources": [
                     {"label": "Browser Use repository", "url": "https://github.com/browser-use/browser-use"},
                     {"label": "Browser Use documentation", "url": "https://docs.browser-use.com"},
@@ -1257,11 +1418,11 @@ def _research_outline() -> dict:
                 ]
             },
             {
-                "name": "SeeAct", "tag": "SELECTED PRIMARY BASELINE",
+                "name": "SeeAct", "tag": "ARCHIVED INTEGRATION / NOT SELECTED",
                 "summary": "A generalist web agent designed around multimodal language models and visual grounding. It separates action generation from grounding the action to a concrete web element.",
                 "strengths": "Research-oriented architecture, directly relevant to grounding failures, and included in Online-Mind2Web comparisons.",
                 "limits": "More integration effort and potentially older model/browser assumptions than Browser Use.",
-                "decision": "Integrate and pin SeeAct as the primary no-healing control. Adapt its trajectories to Online-Mind2Web v2 and freeze its configuration before the pilot.",
+                "decision": "Retain the existing integration for provenance and optional future comparisons, but do not use it in the current three-condition study.",
                 "sources": [
                     {"label": "SeeAct paper (arXiv:2401.01614)", "url": "https://arxiv.org/abs/2401.01614"},
                     {"label": "SeeAct repository", "url": "https://github.com/OSU-NLP-Group/SeeAct"}
@@ -1327,7 +1488,7 @@ def _research_outline() -> dict:
             },
             {
                 "name": "Selected Three-Condition Study", "tag": "CURRENT DESIGN",
-                "summary": "Compare: (1) frozen SeeAct with no healing, (2) SeeAct plus cause-aware deterministic recovery, and (3) condition 2 plus an LLM-assisted meta-harness. Stop on success and preserve every original trajectory.",
+                "summary": "Compare: (1) frozen Browser Use with no healing, (2) Browser Use plus deterministic recovery selected by audited human labels, and (3) condition 2 plus an LLM-assisted meta-harness. Stop on success and preserve every original trajectory.",
                 "strengths": "Supports clean ablations, controls cost, and reveals which layer produced each repair.",
                 "limits": "Requires careful experiment IDs, replay protection, and per-layer logging.",
                 "decision": "Use this as the target study design. Implement and validate each condition separately so the incremental effect of deterministic recovery and the meta-harness remains measurable.",
@@ -1338,7 +1499,7 @@ def _research_outline() -> dict:
                 ]
             }
         ],
-        "recommendation": "Selected design: SeeAct is the frozen no-healing baseline. Condition 2 adds bounded cause-aware deterministic recovery. Condition 3 includes condition 2 and adds an LLM-assisted meta-harness that attempts validated harness-level repairs when deterministic recovery cannot complete the task. Condition 3 remains work in progress."
+        "recommendation": "Selected design: Browser Use 0.13.11 is the frozen no-healing baseline. Condition 2 uses audited human cause labels to select bounded deterministic recovery. Condition 3 includes condition 2 and adds an LLM-assisted meta-harness that attempts validated harness-level repairs when deterministic recovery cannot complete the task. Condition 3 remains work in progress."
     }
 
 
@@ -1355,8 +1516,8 @@ def build_status() -> dict:
     total = sum(phase["total"] for phase in phases)
 
     blockers = []
-    if not phase1_checks.get("seeact-integration"):
-        blockers.append({"level": "critical", "title": "Selected SeeAct baseline is not integrated", "detail": "Phase 1 cannot execute until SeeAct is pinned, wrapped, and connected to the Online-Mind2Web trajectory adapter."})
+    if not phase1_checks.get("browser-use-integration"):
+        blockers.append({"level": "critical", "title": "Selected Browser Use baseline is not integrated", "detail": "Phase 1 cannot execute until Browser Use is pinned, wrapped, and connected to the Online-Mind2Web trajectory adapter."})
     if tasks["total"] == 0:
         blockers.append({"level": "critical", "title": "No benchmark tasks", "detail": "Create data/task_list.json before running the harness."})
     elif tasks["runnable"] == 0:
@@ -1369,24 +1530,24 @@ def build_status() -> dict:
         blockers.append({"level": "info", "title": "No project snapshot", "detail": "The repository has no commits; create one after the first verified run."})
 
     next_steps = []
-    if not phase1_checks.get("seeact-integration"):
-        next_steps.append({"title": "Integrate the selected SeeAct baseline", "detail": "Pin SeeAct and add the project wrapper at src/baselines/seeact.py.", "command": "src/baselines/seeact.py"})
-    if not phase1_checks.get("seeact-adapter"):
-        next_steps.append({"title": "Build the SeeAct trajectory adapter", "detail": "Convert SeeAct steps into Online-Mind2Web v2 result.json and trajectory screenshots.", "command": "src/baselines/seeact_adapter.py"})
+    if not phase1_checks.get("browser-use-integration"):
+        next_steps.append({"title": "Integrate the selected Browser Use baseline", "detail": "Pin Browser Use and add the project wrapper at src/baselines/browser_use.py.", "command": "src/baselines/browser_use.py"})
+    if not phase1_checks.get("browser-use-adapter"):
+        next_steps.append({"title": "Build the Browser Use trajectory adapter", "detail": "Convert Browser Use steps into Online-Mind2Web v2 result.json and trajectory screenshots.", "command": "src/baselines/browser_use_adapter.py"})
     if tasks["runnable"] == 0:
         next_steps.append({"title": "Repair task metadata", "detail": "Populate task descriptions and website URLs in data/task_list.json.", "command": "python3 scripts/run_single_task.py --list"})
-    if phase1_checks.get("seeact-integration") and phase1_checks.get("seeact-adapter") and not phase1_checks.get("single-seeact-run"):
-        next_steps.append({"title": "Verify one no-healing SeeAct task", "detail": "Run the selected baseline once and record the WebJudge pass/fail result.", "command": "python3 scripts/run_seeact_task.py --task-id <TASK_ID>"})
+    if phase1_checks.get("browser-use-integration") and phase1_checks.get("browser-use-adapter") and not phase1_checks.get("single-browser-use-run"):
+        next_steps.append({"title": "Verify one no-healing Browser Use task", "detail": "Run the selected baseline once and record the WebJudge pass/fail result.", "command": "python3 scripts/run_browser_use_task.py --task-id <TASK_ID>"})
     if not (phase2_checks.get("evaluation-set") and phase2_checks.get("balanced-split")):
         next_steps.append({"title": "Create the balanced 90-task set", "detail": "Save 30 easy, 30 medium, and 30 hard unique tasks to data/evaluation_set.json.", "command": "data/evaluation_set.json"})
     elif not phase2_checks.get("pilot-set"):
         next_steps.append({"title": "Define the 5-task pilot", "detail": "Choose exactly 5 IDs from the fixed 90 and save them in execution order.", "command": "data/pilot_task_ids.json"})
     elif not (phase2_checks.get("pilot-trajectories") and phase2_checks.get("pilot-evaluations")):
-        next_steps.append({"title": "Run the 5-task pilot", "detail": "Run and evaluate only the five selected pilot tasks.", "command": "python3 scripts/run_seeact_batch.py --task-ids-file data/pilot_task_ids.json --n 5 --resume"})
+        next_steps.append({"title": "Run the 5-task pilot", "detail": "Run and evaluate only the five selected pilot tasks.", "command": "python3 scripts/run_browser_use_batch.py --task-ids-file data/pilot_task_ids.json --n 5 --resume"})
     elif not phase2_human.get("pilot-review"):
         next_steps.append({"title": "Inspect and sign off the pilot", "detail": "Review all five trajectories and judgments in Phase Verification before scaling up.", "command": "results/<pilot-task-id>/"})
     elif not (phase2_checks.get("baseline-90") and phase2_checks.get("evaluated-90")):
-        next_steps.append({"title": "Run the complete 90-task baseline", "detail": "The pilot is approved; run the fixed evaluation set.", "command": "python3 scripts/run_seeact_batch.py --task-ids-file data/evaluation_set.json --n 90 --resume"})
+        next_steps.append({"title": "Run the complete 90-task baseline", "detail": "The pilot is approved; run the fixed evaluation set.", "command": "python3 scripts/run_browser_use_batch.py --task-ids-file data/evaluation_set.json --n 90 --resume"})
 
     return {
         "generatedAt": datetime.now(timezone.utc).isoformat(),
@@ -1442,6 +1603,9 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 "recoveryStrategies": _recovery_rules(),
             })
             return
+        if path == "/api/recovery-pilot":
+            self._send_json(200, _recovery_pilot())
+            return
         if path.startswith("/artifacts/results/"):
             requested = (PROJECT_ROOT / path.removeprefix("/artifacts/")).resolve()
             try:
@@ -1490,7 +1654,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 return
             if path == "/api/start-run":
                 self._send_json(202, _start_task_run(
-                    agent=str(body.get("agent", "seeact")),
+                    agent=str(body.get("agent", "browser_use")),
                     difficulty=str(body.get("difficulty", "all")),
                     count=body.get("count", 1),
                     resume=body.get("resume") is not False,
@@ -1501,14 +1665,14 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                     task_ids=[str(item) for item in body["taskIds"]] if "taskIds" in body else None,
                     models={key: str(body["models"][key]) for key in ("agent", "judge", "classifier")} if "models" in body else None,
                     seed=str(body.get("seed", "42")),
-                    workers=int(body.get("workers", 2)),
+                    workers=int(body.get("workers", 5)),
                 ))
                 return
             if path == "/api/stop-run":
                 self._send_json(202, _stop_task_run())
                 return
             if path == "/api/resume-batch":
-                self._send_json(202, _resume_task_batch(str(body["batchId"]), int(body.get("workers", 2))))
+                self._send_json(202, _resume_task_batch(str(body["batchId"]), int(body.get("workers", 5))))
                 return
             if path == "/api/classify-run":
                 run_id = str(body["runId"])
