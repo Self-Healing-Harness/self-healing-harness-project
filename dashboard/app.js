@@ -895,6 +895,18 @@ function renderRecoveryPilot() {
   const taskJudgeTotal = data.taskJudgeTotal ?? taskJudge.completed ?? 0;
   $('#recovery-judge-changes').textContent = `${taskJudgeRecovered}/${taskJudgeTotal}`;
 
+  $('#recovery-method-showcase').innerHTML = (data.recoveryMethods || []).map(method => {
+    const percent = method.completed ? Math.round(method.recovered / method.completed * 100) : 0;
+    const causes = (method.causes || []).map(item => `<div><span>${escapeHtml(item.cause)}</span><strong>${item.recovered}/${item.completed}</strong><small>${item.selected} selected</small></div>`).join('');
+    return `<article class="${escapeHtml(method.id)}">
+      <header><div><span>${escapeHtml(method.label)}</span><h3>${escapeHtml(method.name)}</h3></div><b>${escapeHtml(method.scope)}</b></header>
+      <p>${escapeHtml(method.description)}</p>
+      <div class="method-showcase-total"><strong>${method.recovered}/${method.completed}</strong><span>tasks recovered · ${percent}%</span></div>
+      <div class="method-showcase-bar"><i style="width:${percent}%"></i></div>
+      <div class="method-showcase-causes">${causes}</div>
+    </article>`;
+  }).join('');
+
   const methodDetails = new Map((data.methods || []).map(method => [method.cause, method]));
   $('#recovery-causes').innerHTML = ['Environment', 'Reasoning', 'Grounding', 'Task/Judge'].map(cause => {
     const result = data.byCause[cause] || {selected: 0, completed: 0, recovered: 0};
@@ -922,7 +934,7 @@ function renderRecoveryPilot() {
     const total = item.requirements_total || 29;
     const percent = total ? Math.round(complete / total * 100) : 0;
     const recovery = item.key === 'original' ? 'No recovery' : `${item.recovered || 0}/${item.completed || 5} tasks recovered`;
-    return `<article class="${escapeHtml(item.key)}"><header><span>${escapeHtml(item.label)}</span><b>${escapeHtml(recovery)}</b></header><strong>${complete}/${total}</strong><p>requirements visibly completed · ${percent}%</p><div><i style="width:${percent}%"></i></div>${item.key === 'v2' ? '<small>SECOND METHOD · checklist completion mechanically gates recovery</small>' : item.key === 'v1' ? '<small>FIRST METHOD · checklist requested by prompt only</small>' : '<small>ORIGINAL · no recovery instruction</small>'}</article>`;
+    return `<article class="${escapeHtml(item.key)}"><header><span>${escapeHtml(item.label)}</span><b>${escapeHtml(recovery)}</b></header><strong>${complete}/${total}</strong><p>requirements visibly completed · ${percent}%</p><div><i style="width:${percent}%"></i></div>${item.key === 'v2' ? '<small>METHOD 2 · checklist completion mechanically gates recovery</small>' : item.key === 'v1' ? '<small>METHOD 1 · prompt-level Reasoning policy</small>' : '<small>ORIGINAL · no recovery instruction</small>'}</article>`;
   }).join('') : '<div class="analytics-empty">Retrospective checklist audit is not available yet.</div>';
 
   const outcome = $('#recovery-outcome-filter').value;

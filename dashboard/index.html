@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Live progress dashboard for the Self-Healing Harness project">
   <title>Self-Healing Harness · Project Console</title>
-  <link rel="stylesheet" href="styles.css?v=20261023-overlay-scroll">
+  <link rel="stylesheet" href="styles.css?v=20261023-method-showcase">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -38,19 +38,24 @@
         <article><span>TASK/JUDGE RECOVERED</span><strong id="recovery-judge-changes">—</strong><small>5 browser reruns</small></article>
       </section>
 
+      <section class="analytics-panel recovery-method-showcase-panel">
+        <div class="analytics-panel-title"><span>01</span><div><h2>Recovery methods evaluated</h2><p>Method 1 covers the balanced 20-task pilot; Method 2 is an additional paired Reasoning experiment</p></div></div>
+        <div id="recovery-method-showcase" class="recovery-method-showcase"></div>
+      </section>
+
       <section class="analytics-panel recovery-cause-panel">
-        <div class="analytics-panel-title"><span>01</span><div><h2>Recovered by deterministic method</h2><p>Recovered and not-recovered outcomes within each audited human cause</p></div></div>
+        <div class="analytics-panel-title"><span>02</span><div><h2>Method 1 outcomes by cause</h2><p>Five audited tasks for each cause in the balanced 20-task recovery pilot</p></div></div>
         <div id="recovery-causes" class="recovery-causes"></div>
       </section>
 
       <section class="analytics-panel reasoning-comparison-panel">
-        <div class="analytics-panel-title"><span>02</span><div><h2>Reasoning checklist comparison</h2><p>The same 29 requirements audited against original, v1, and v2 raw screenshots</p></div></div>
+        <div class="analytics-panel-title"><span>03</span><div><h2>Method 2 · Reasoning checklist comparison</h2><p>The same 29 requirements audited against original, Method 1, and Method 2 raw screenshots</p></div></div>
         <div id="reasoning-checklist-comparison" class="reasoning-checklist-comparison"></div>
       </section>
 
       <section class="recovery-focus-grid">
         <section class="analytics-panel">
-          <div class="analytics-panel-title"><span>03</span><div><h2>Focused test-case outcomes</h2><p>Filter the fixed pilot and open browser trajectories for evidence</p></div></div>
+          <div class="analytics-panel-title"><span>04</span><div><h2>Focused test-case outcomes</h2><p>Filter the fixed pilot and open original, Method 1, and Method 2 trajectories</p></div></div>
           <div class="recovery-filters">
             <label>OUTCOME<select id="recovery-outcome-filter"><option value="all">All outcomes</option><option value="recovered">Recovered</option><option value="not-recovered">Not recovered</option></select></label>
             <label>HUMAN CAUSE<select id="recovery-cause-filter"><option value="all">All causes</option><option>Environment</option><option>Reasoning</option><option>Grounding</option><option>Task/Judge</option></select></label>
@@ -58,7 +63,7 @@
           <div id="recovery-tasks" class="recovery-task-list"></div>
         </section>
         <aside class="analytics-panel recovery-protocol-note">
-          <div class="analytics-panel-title"><span>04</span><div><h2>Scoring boundary</h2><p>What is included in these counts</p></div></div>
+          <div class="analytics-panel-title"><span>05</span><div><h2>Scoring boundary</h2><p>What is included in these counts</p></div></div>
           <dl id="recovery-boundary"></dl>
         </aside>
       </section>
@@ -259,6 +264,6 @@
     </article>
   </template>
 
-  <script src="app.js?v=20261023-overlay-scroll"></script>
+  <script src="app.js?v=20261023-method-showcase"></script>
 </body>
 </html>

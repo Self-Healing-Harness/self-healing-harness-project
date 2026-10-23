@@ -1,0 +1,10 @@
+{
+  "status": "blocked",
+  "reason": "OpenRouter HTTP 402: the configured Browser Use model requested up to 65536 output tokens, but the account could afford only 11564 during the latest rerun.",
+  "valid_effectiveness_results": false,
+  "attempted_browser_tasks": 15,
+  "valid_judge_only_tasks": 5,
+  "judge_ruling_changes": 0,
+  "excluded_reason": "No agent decision was produced; these are provider-capacity failures, not deterministic-recovery outcomes.",
+  "resolution": "Add OpenRouter credit and resume with the frozen model configuration, or explicitly approve a lower max_tokens cap as a protocol change."
+}

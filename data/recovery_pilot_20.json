@@ -1,0 +1,147 @@
+{
+  "seed": 42,
+  "per_cause": 5,
+  "label_source": "data/annotations/all_40_failures.xlsx#Human Label",
+  "tasks": [
+    {
+      "task_id": "fc53ddd3421411a41c1020a3fdc84ec4",
+      "cause": "Environment",
+      "website": "API / Open-box",
+      "task": "Open-box Galaxy S25 Plus purchase and Galaxy S20 trade-in price",
+      "human_recovery_note": "API_402_BACKOFF_AND_RESUME"
+    },
+    {
+      "task_id": "1ab384fb3a791edfb410213cc6b82151",
+      "cause": "Environment",
+      "website": "API / Beryllium",
+      "task": "Beryllium nucleus proton-emission simulation",
+      "human_recovery_note": "API_402_BACKOFF_AND_RESUME"
+    },
+    {
+      "task_id": "e43cbc8a0bf9e999884928d11006f894",
+      "cause": "Environment",
+      "website": "API / Miami",
+      "task": "Miami activities with date, rating, duration, and price constraints",
+      "human_recovery_note": "API_402_BACKOFF_AND_RESUME"
+    },
+    {
+      "task_id": "b64f938af842f6a1b4489d0e49a785a7",
+      "cause": "Environment",
+      "website": "Target",
+      "task": "Find frozen vegan cheese pizza priced $5–$10 on Target",
+      "human_recovery_note": "CAPTCHA_ESCALATION_AND_EVIDENCE_GATE: Do not attempt to bypass challenge; wait for supported verification or pause for authorized human intervention. If using outside sources, label results provisional and require target-site confirmation of seller, price, frozen/vegan attributes before success."
+    },
+    {
+      "task_id": "9d090a15c214eb070d9caa8a034d03c1",
+      "cause": "Environment",
+      "website": "Student.com",
+      "task": "Find lowest-priced housing near Liverpool International College, £100–£300, private bathroom",
+      "human_recovery_note": "REGION_AVAILABILITY_CHECK: Detect explicit regional restriction; stop repeating blocked routes; report unavailable on requested site, preserve task state, retry when region reopens or seek authorized alternative only if task allows."
+    },
+    {
+      "task_id": "28e7574e7bd6d14f36d2988a5ef2bd23",
+      "cause": "Reasoning",
+      "website": "OhioMeansJobs",
+      "task": "OhioMeansJobs Chef Search",
+      "human_recovery_note": "Prioritize remaining hard constraints; resume from preserved browser state or extend the step budget."
+    },
+    {
+      "task_id": "fe33894188d20d7469f37a9fd855e7ff",
+      "cause": "Reasoning",
+      "website": "PyPI",
+      "task": "PyPI Python Package Classifiers",
+      "human_recovery_note": "Use a five-item constraint checklist and apply Developers before extracting eligible projects."
+    },
+    {
+      "task_id": "1b867afecf072cb877ebfa4069263746",
+      "cause": "Reasoning",
+      "website": "America's Health Rankings",
+      "task": "Illinois vs. Michigan Unemployment Trends",
+      "human_recovery_note": "Find the true Compare/Trends workflow and verify both states are simultaneously represented."
+    },
+    {
+      "task_id": "1223b07536a87e0170ff87cbbebd1d3c",
+      "cause": "Reasoning",
+      "website": "Coolmath4Kids",
+      "task": "Coolmath4Kids multiplication quiz 11–12, 10 questions, unlimited",
+      "human_recovery_note": "RESUME_WITH_STEP_BUDGET"
+    },
+    {
+      "task_id": "afcebfed28bea091d58f49ea6cb8194b",
+      "cause": "Reasoning",
+      "website": "CVS",
+      "task": "CVS Gluten-Free Multivitamins",
+      "human_recovery_note": "Verify product-level gluten-free claim, brand, price, and review counts; rank only fully eligible items."
+    },
+    {
+      "task_id": "2dd41b1d0e8f389d0683f4a4627abfe6",
+      "cause": "Grounding",
+      "website": "LandWatch",
+      "task": "LandWatch Maryland Houses",
+      "human_recovery_note": "Escalate after failed input verification: inspect the actual editable field, select the autocomplete suggestion, then complete property and price filters."
+    },
+    {
+      "task_id": "b7258ee05d75e6c50673a59914db412e",
+      "cause": "Grounding",
+      "website": "GameStop",
+      "task": "Find nearest store for 90028, hours, and set Home Store",
+      "human_recovery_note": "Inspect matching text node, clickable ancestor, visibility, disabled state and possible login requirements; click only if actionable; verify Home Store indicator."
+    },
+    {
+      "task_id": "aafd1fddea1558466ac6133934d35156",
+      "cause": "Grounding",
+      "website": "Apartments.com",
+      "task": "Find 1-bedroom single-family rental in Houston",
+      "human_recovery_note": "Re-open Beds/Baths; resolve exact 1-bed option by label and container; verify selection and URL; then set and verify House property type."
+    },
+    {
+      "task_id": "2d5a7f95f951a26838289dfd629ae850",
+      "cause": "Grounding",
+      "website": "Redfin",
+      "task": "Find rental listings with a private pool",
+      "human_recovery_note": "Locate Pool filter within active panel; inspect available options; apply and verify selected filter and result state."
+    },
+    {
+      "task_id": "c94551d2b18f9ad0ab31b0bd98ca42e3",
+      "cause": "Grounding",
+      "website": "Petfinder",
+      "task": "Cats within 10 miles of 94587; Young or Adult; sort Oldest Addition",
+      "human_recovery_note": "Inspect complete distance options and DOM; if 10 miles unavailable, flag constraint; set age labels explicitly and verify; reserve steps for sorting."
+    },
+    {
+      "task_id": "01abae9608f2d8752a83e08f136f720c",
+      "cause": "Task/Judge",
+      "website": "Cboe",
+      "task": "Cboe BEPTEC top mover code",
+      "human_recovery_note": "JUDGE_DISAGREEMENT_REVIEW"
+    },
+    {
+      "task_id": "2c8ef01a92c71ba9ef2e59bb17eea2b3",
+      "cause": "Task/Judge",
+      "website": "Costco",
+      "task": "Costco Apple Mac Studio discounted-or-cheapest add to cart",
+      "human_recovery_note": "CART_AND_COMPARISON_AUDIT"
+    },
+    {
+      "task_id": "b6d10e9bd19b4009a02dea0e98f4e1ae",
+      "cause": "Task/Judge",
+      "website": "FOX",
+      "task": "FOX Sports current MLS standings",
+      "human_recovery_note": "STANDINGS_SNAPSHOT_AUDIT"
+    },
+    {
+      "task_id": "4e3f6a538cc1f7321cfc50260db9545d",
+      "cause": "Task/Judge",
+      "website": "The",
+      "task": "The Weather Network temperature ZIP 10019",
+      "human_recovery_note": "LOCATION_UNIT_JUDGE_AUDIT"
+    },
+    {
+      "task_id": "949dc965a6c23a95663b3bc2ca2c3a8a",
+      "cause": "Task/Judge",
+      "website": "FlightAware",
+      "task": "FlightAware UA or AA London–New York arriving 8–11 PM",
+      "human_recovery_note": "FLIGHT_TIME_AND_SNAPSHOT_AUDIT"
+    }
+  ]
+}

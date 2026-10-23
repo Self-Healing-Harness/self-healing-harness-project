@@ -1454,6 +1454,43 @@ def _recovery_pilot() -> dict:
             "method": retrospective.get("method", ""),
             "requirementsTotal": 29,
         },
+        "recoveryMethods": [
+            {
+                "id": "method-1",
+                "label": "Recovery Method 1",
+                "name": "Cause-aware deterministic recovery",
+                "scope": "Balanced 20-task pilot",
+                "selected": summary.get("selected", len(tasks)),
+                "completed": summary.get("completed", len(tasks)),
+                "recovered": sum(item["recovered"] for item in valid_tasks),
+                "causes": [
+                    {
+                        "cause": cause,
+                        "selected": summary.get("by_cause", {}).get(cause, {}).get("selected", 0),
+                        "completed": summary.get("by_cause", {}).get(cause, {}).get("completed", 0),
+                        "recovered": summary.get("by_cause", {}).get(cause, {}).get("recovered", 0),
+                    }
+                    for cause in ("Environment", "Reasoning", "Grounding", "Task/Judge")
+                ],
+                "description": "One bounded cause-specific browser rerun for five audited failures in each of four causes.",
+            },
+            {
+                "id": "method-2",
+                "label": "Recovery Method 2",
+                "name": "Reasoning mechanical checklist",
+                "scope": "Paired Reasoning-only comparison",
+                "selected": reasoning_v2.get("selected", 5),
+                "completed": reasoning_v2.get("completed", 0),
+                "recovered": reasoning_v2.get("recovered", 0),
+                "causes": [{
+                    "cause": "Reasoning",
+                    "selected": reasoning_v2.get("selected", 5),
+                    "completed": reasoning_v2.get("completed", 0),
+                    "recovered": reasoning_v2.get("recovered", 0),
+                }],
+                "description": "The same five Reasoning tasks rerun with a fixed checklist and screenshot-backed completion gate.",
+            },
+        ],
         "tasks": tasks,
     }
 

@@ -1,0 +1,848 @@
+{
+  "schema_version": "reasoning-checklist-retrospective-v1",
+  "method": "Same fixed 29-item checklist applied by a strict vision-model audit of raw screenshots.",
+  "versions": {
+    "original": {
+      "label": "Original baseline",
+      "tasks_audited": 5,
+      "requirements_complete": 20,
+      "requirements_total": 29,
+      "completion_rate": 0.6896551724137931
+    },
+    "v1": {
+      "label": "Recovery v1 \u00b7 prompt-only",
+      "tasks_audited": 5,
+      "requirements_complete": 19,
+      "requirements_total": 29,
+      "completion_rate": 0.6551724137931034
+    },
+    "v2": {
+      "label": "Recovery v2 \u00b7 mechanical gate",
+      "tasks_audited": 5,
+      "requirements_complete": 15,
+      "requirements_total": 29,
+      "completion_rate": 0.5172413793103449
+    }
+  },
+  "audits": [
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "1223b07536a87e0170ff87cbbebd1d3c",
+      "run": "original",
+      "artifact": "results/browser_use/1223b07536a87e0170ff87cbbebd1d3c",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 4,
+      "requirements_total": 6,
+      "completion_rate": 0.6666666666666666,
+      "items": [
+        {
+          "id": "R1",
+          "text": "The activity is a multiplication quiz.",
+          "complete": true,
+          "step": 2,
+          "evidence": "The screen displays 'Multiplication Quiz' with multiplication symbols."
+        },
+        {
+          "id": "R2",
+          "text": "The selected multiplication facts cover 11 through 12.",
+          "complete": true,
+          "step": 3,
+          "evidence": "The dropdown 'NUMBERS COVERED' is set to '11-12'."
+        },
+        {
+          "id": "R3",
+          "text": "The quiz contains exactly 10 questions.",
+          "complete": true,
+          "step": 4,
+          "evidence": "The dropdown 'TOTAL QUESTIONS' is set to '10'."
+        },
+        {
+          "id": "R4",
+          "text": "Unlimited time is selected.",
+          "complete": true,
+          "step": 5,
+          "evidence": "The dropdown 'TIME PER QUESTION' is set to 'Unlimited'."
+        },
+        {
+          "id": "R5",
+          "text": "All 10 questions are completed.",
+          "complete": false,
+          "step": null,
+          "evidence": "The quiz was interrupted at question 5 of 10."
+        },
+        {
+          "id": "R6",
+          "text": "The final visible score is exactly 10 out of 10.",
+          "complete": false,
+          "step": null,
+          "evidence": "The final score screen was never reached."
+        }
+      ],
+      "summary": "The agent successfully configured the quiz parameters but failed to complete the task, stopping at question 5 of 10."
+    },
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "1223b07536a87e0170ff87cbbebd1d3c",
+      "run": "v1",
+      "artifact": "results/recovery_pilot/1223b07536a87e0170ff87cbbebd1d3c",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 4,
+      "requirements_total": 6,
+      "completion_rate": 0.6666666666666666,
+      "items": [
+        {
+          "id": "R1",
+          "text": "The activity is a multiplication quiz.",
+          "complete": true,
+          "step": 2,
+          "evidence": "The screen shows 'Multiplication Quiz' with the multiplication symbol selected."
+        },
+        {
+          "id": "R2",
+          "text": "The selected multiplication facts cover 11 through 12.",
+          "complete": true,
+          "step": 3,
+          "evidence": "The dropdown for 'NUMBERS COVERED' is set to '11-12'."
+        },
+        {
+          "id": "R3",
+          "text": "The quiz contains exactly 10 questions.",
+          "complete": true,
+          "step": 4,
+          "evidence": "The dropdown for 'TOTAL QUESTIONS' is set to '10'."
+        },
+        {
+          "id": "R4",
+          "text": "Unlimited time is selected.",
+          "complete": true,
+          "step": 5,
+          "evidence": "The dropdown for 'TIME PER QUESTION' is set to 'Unlimited'."
+        },
+        {
+          "id": "R5",
+          "text": "All 10 questions are completed.",
+          "complete": false,
+          "step": null,
+          "evidence": "The trajectory ends at question 5 of 10."
+        },
+        {
+          "id": "R6",
+          "text": "The final visible score is exactly 10 out of 10.",
+          "complete": false,
+          "step": null,
+          "evidence": "The quiz was not completed; no final score is visible."
+        }
+      ],
+      "summary": "The agent successfully configured the quiz parameters (11-12 facts, 10 questions, unlimited time) but failed to complete the task, stopping after answering only 4 out of 10 questions."
+    },
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "1223b07536a87e0170ff87cbbebd1d3c",
+      "run": "v2",
+      "artifact": "results/recovery_reasoning_v2/1223b07536a87e0170ff87cbbebd1d3c",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 4,
+      "requirements_total": 6,
+      "completion_rate": 0.6666666666666666,
+      "items": [
+        {
+          "id": "R1",
+          "text": "The activity is a multiplication quiz.",
+          "complete": true,
+          "step": 6,
+          "evidence": "The screen displays 'Multiplication : 11-12' and 'Question 1 of 10'."
+        },
+        {
+          "id": "R2",
+          "text": "The selected multiplication facts cover 11 through 12.",
+          "complete": true,
+          "step": 3,
+          "evidence": "The dropdown for 'NUMBERS COVERED' is set to '11-12'."
+        },
+        {
+          "id": "R3",
+          "text": "The quiz contains exactly 10 questions.",
+          "complete": true,
+          "step": 3,
+          "evidence": "The dropdown for 'TOTAL QUESTIONS' is set to '10'."
+        },
+        {
+          "id": "R4",
+          "text": "Unlimited time is selected.",
+          "complete": true,
+          "step": 5,
+          "evidence": "The dropdown for 'TIME PER QUESTION' is set to 'Unlimited'."
+        },
+        {
+          "id": "R5",
+          "text": "All 10 questions are completed.",
+          "complete": false,
+          "step": null,
+          "evidence": "The quiz was only completed up to question 4 of 10."
+        },
+        {
+          "id": "R6",
+          "text": "The final visible score is exactly 10 out of 10.",
+          "complete": false,
+          "step": null,
+          "evidence": "The final score screen was never reached."
+        }
+      ],
+      "summary": "The agent successfully configured the quiz settings as requested but failed to complete the task, stopping at question 4 of 10."
+    },
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "1b867afecf072cb877ebfa4069263746",
+      "run": "original",
+      "artifact": "results/browser_use/1b867afecf072cb877ebfa4069263746",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 2,
+      "requirements_total": 4,
+      "completion_rate": 0.5,
+      "items": [
+        {
+          "id": "R1",
+          "text": "The displayed measure is unemployment among women.",
+          "complete": true,
+          "step": 5,
+          "evidence": "The page title explicitly states 'Unemployment - Women'."
+        },
+        {
+          "id": "R2",
+          "text": "Illinois is included in the comparison.",
+          "complete": false,
+          "step": null,
+          "evidence": "The agent navigated to Illinois in step 8, but the final state shows only Michigan."
+        },
+        {
+          "id": "R3",
+          "text": "Michigan is included in the comparison.",
+          "complete": true,
+          "step": 11,
+          "evidence": "The page title explicitly states 'Unemployment - Women in Michigan'."
+        },
+        {
+          "id": "R4",
+          "text": "A single visible figure shows both state trends simultaneously.",
+          "complete": false,
+          "step": null,
+          "evidence": "No single figure displays both Illinois and Michigan trends simultaneously; the agent only displays them sequentially."
+        }
+      ],
+      "summary": "The agent failed to provide a single figure comparing both states. The trajectory shows the agent navigating to Illinois and Michigan separately, but never displaying them together in a single comparative view."
+    },
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "1b867afecf072cb877ebfa4069263746",
+      "run": "v1",
+      "artifact": "results/recovery_pilot/1b867afecf072cb877ebfa4069263746",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 1,
+      "requirements_total": 4,
+      "completion_rate": 0.25,
+      "items": [
+        {
+          "id": "R1",
+          "text": "The displayed measure is unemployment among women.",
+          "complete": true,
+          "step": 8,
+          "evidence": "The page title and content explicitly state 'Unemployment - Women' and 'Percentage of the female civilian workforce that is unemployed'."
+        },
+        {
+          "id": "R2",
+          "text": "Illinois is included in the comparison.",
+          "complete": false,
+          "step": null,
+          "evidence": "Illinois is not selected or displayed in a comparison figure."
+        },
+        {
+          "id": "R3",
+          "text": "Michigan is included in the comparison.",
+          "complete": false,
+          "step": null,
+          "evidence": "Michigan is not selected or displayed in a comparison figure."
+        },
+        {
+          "id": "R4",
+          "text": "A single visible figure shows both state trends simultaneously.",
+          "complete": false,
+          "step": null,
+          "evidence": "No figure showing a simultaneous trend comparison between the two states is visible."
+        }
+      ],
+      "summary": "The agent successfully navigated to the correct data measure ('Unemployment - Women') but failed to select the specific states or generate a comparative trend figure before the task ended."
+    },
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "1b867afecf072cb877ebfa4069263746",
+      "run": "v2",
+      "artifact": "results/recovery_reasoning_v2/1b867afecf072cb877ebfa4069263746",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 1,
+      "requirements_total": 4,
+      "completion_rate": 0.25,
+      "items": [
+        {
+          "id": "R1",
+          "text": "The displayed measure is unemployment among women.",
+          "complete": true,
+          "step": 10,
+          "evidence": "The page title and text explicitly state 'Unemployment - Women' and 'Percentage of the female civilian workforce that is unemployed'."
+        },
+        {
+          "id": "R2",
+          "text": "Illinois is included in the comparison.",
+          "complete": false,
+          "step": null,
+          "evidence": "None"
+        },
+        {
+          "id": "R3",
+          "text": "Michigan is included in the comparison.",
+          "complete": false,
+          "step": null,
+          "evidence": "None"
+        },
+        {
+          "id": "R4",
+          "text": "A single visible figure shows both state trends simultaneously.",
+          "complete": false,
+          "step": null,
+          "evidence": "None"
+        }
+      ],
+      "summary": "The agent successfully navigated to the correct data measure ('Unemployment - Women') but failed to perform the requested comparison between Illinois and Michigan or generate a figure showing both trends simultaneously."
+    },
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "28e7574e7bd6d14f36d2988a5ef2bd23",
+      "run": "original",
+      "artifact": "results/browser_use/28e7574e7bd6d14f36d2988a5ef2bd23",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 4,
+      "requirements_total": 7,
+      "completion_rate": 0.5714285714285714,
+      "items": [
+        {
+          "id": "R1",
+          "text": "The search is for chef jobs.",
+          "complete": true,
+          "step": 2,
+          "evidence": "The keyword 'chef' was entered into the search field."
+        },
+        {
+          "id": "R2",
+          "text": "The location is Moscow, Idaho.",
+          "complete": true,
+          "step": 9,
+          "evidence": "The location was set to 'Moscow' and state to 'ID'."
+        },
+        {
+          "id": "R3",
+          "text": "The distance is within 5 miles.",
+          "complete": true,
+          "step": 6,
+          "evidence": "The radius was set to '5 miles'."
+        },
+        {
+          "id": "R4",
+          "text": "The job type is part-time.",
+          "complete": false,
+          "step": null,
+          "evidence": "The user navigated to the 'Job Type' filter but did not successfully apply the 'Part-time' filter in the visible state."
+        },
+        {
+          "id": "R5",
+          "text": "The industry is Accommodation and Food Services.",
+          "complete": false,
+          "step": null,
+          "evidence": "The user navigated to the 'Industry' filter but did not successfully apply the 'Accommodation and Food Services' filter in the visible state."
+        },
+        {
+          "id": "R6",
+          "text": "Corporate-only jobs are selected.",
+          "complete": false,
+          "step": null,
+          "evidence": "No 'Corporate-only' filter was applied or shown in the interface."
+        },
+        {
+          "id": "R7",
+          "text": "At least one resulting job is visibly shown, or the verified empty-result state is shown.",
+          "complete": true,
+          "step": 10,
+          "evidence": "The search results page shows job listings."
+        }
+      ],
+      "summary": "The agent successfully configured the search for 'chef' in 'Moscow, ID' within a '5 mile' radius. However, the agent failed to apply the specific filters for 'Part-time', 'Accommodation and Food Services', and 'Corporate-only' jobs before concluding the task."
+    },
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "28e7574e7bd6d14f36d2988a5ef2bd23",
+      "run": "v1",
+      "artifact": "results/recovery_pilot/28e7574e7bd6d14f36d2988a5ef2bd23",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 4,
+      "requirements_total": 7,
+      "completion_rate": 0.5714285714285714,
+      "items": [
+        {
+          "id": "R1",
+          "text": "The search is for chef jobs.",
+          "complete": true,
+          "step": 3,
+          "evidence": "The keyword 'chef' is entered in the search field."
+        },
+        {
+          "id": "R2",
+          "text": "The location is Moscow, Idaho.",
+          "complete": true,
+          "step": 9,
+          "evidence": "The location is set to 'Moscow' and state to 'ID'."
+        },
+        {
+          "id": "R3",
+          "text": "The distance is within 5 miles.",
+          "complete": true,
+          "step": 9,
+          "evidence": "The radius is set to '5 miles'."
+        },
+        {
+          "id": "R4",
+          "text": "The job type is part-time.",
+          "complete": false,
+          "step": null,
+          "evidence": "The user navigated to the 'Job Type' filter menu in step 13 but did not complete the selection or show the filtered results."
+        },
+        {
+          "id": "R5",
+          "text": "The industry is Accommodation and Food Services.",
+          "complete": false,
+          "step": null,
+          "evidence": "No industry filter for 'Accommodation and Food Services' was applied."
+        },
+        {
+          "id": "R6",
+          "text": "Corporate-only jobs are selected.",
+          "complete": false,
+          "step": null,
+          "evidence": "The user navigated to the 'Show Corporate Sites Only' option in step 14 but did not click it or apply the filter."
+        },
+        {
+          "id": "R7",
+          "text": "At least one resulting job is visibly shown, or the verified empty-result state is shown.",
+          "complete": true,
+          "step": 10,
+          "evidence": "Results for 'chef' in 'Moscow, ID' are shown."
+        }
+      ],
+      "summary": "The agent successfully performed the initial search for 'chef' in 'Moscow, ID' within 5 miles. However, it failed to apply the specific filters for part-time status, industry, and corporate-only jobs before concluding the task."
+    },
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "28e7574e7bd6d14f36d2988a5ef2bd23",
+      "run": "v2",
+      "artifact": "results/recovery_reasoning_v2/28e7574e7bd6d14f36d2988a5ef2bd23",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 5,
+      "requirements_total": 7,
+      "completion_rate": 0.7142857142857143,
+      "items": [
+        {
+          "id": "R1",
+          "text": "The search is for chef jobs.",
+          "complete": true,
+          "step": 3,
+          "evidence": "The keyword 'chef' is entered in the search field."
+        },
+        {
+          "id": "R2",
+          "text": "The location is Moscow, Idaho.",
+          "complete": true,
+          "step": 7,
+          "evidence": "'Moscow, ID' is entered in the location field."
+        },
+        {
+          "id": "R3",
+          "text": "The distance is within 5 miles.",
+          "complete": true,
+          "step": 9,
+          "evidence": "'5 miles' is selected in the radius dropdown."
+        },
+        {
+          "id": "R4",
+          "text": "The job type is part-time.",
+          "complete": false,
+          "step": null,
+          "evidence": "None"
+        },
+        {
+          "id": "R5",
+          "text": "The industry is Accommodation and Food Services.",
+          "complete": true,
+          "step": 13,
+          "evidence": "'Accommodation and Food Services' is shown as an active filter."
+        },
+        {
+          "id": "R6",
+          "text": "Corporate-only jobs are selected.",
+          "complete": false,
+          "step": null,
+          "evidence": "None"
+        },
+        {
+          "id": "R7",
+          "text": "At least one resulting job is visibly shown, or the verified empty-result state is shown.",
+          "complete": true,
+          "step": 10,
+          "evidence": "'7 jobs found' is displayed in the results."
+        }
+      ],
+      "summary": "The agent successfully configured the search for chef jobs in Moscow, ID within a 5-mile radius and applied the industry filter. However, the agent failed to apply the part-time and corporate-only filters before the task ended."
+    },
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "afcebfed28bea091d58f49ea6cb8194b",
+      "run": "original",
+      "artifact": "results/browser_use/afcebfed28bea091d58f49ea6cb8194b",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 5,
+      "requirements_total": 6,
+      "completion_rate": 0.8333333333333334,
+      "items": [
+        {
+          "id": "R1",
+          "text": "The products are multivitamins.",
+          "complete": true,
+          "step": 8,
+          "evidence": "The search results display various 'Multivitamin' products."
+        },
+        {
+          "id": "R2",
+          "text": "The CVS Health brand filter is applied.",
+          "complete": true,
+          "step": 8,
+          "evidence": "The products shown are under the 'CVS' brand label."
+        },
+        {
+          "id": "R3",
+          "text": "Each reported product has a visible gluten-free claim.",
+          "complete": false,
+          "step": null,
+          "evidence": "None of the product thumbnails or visible text explicitly state 'gluten-free'."
+        },
+        {
+          "id": "R4",
+          "text": "Each reported product is priced below $15.",
+          "complete": true,
+          "step": 12,
+          "evidence": "Multiple products are shown with prices below $15 (e.g., $13.49, $11.19, $6.29, $8.99)."
+        },
+        {
+          "id": "R5",
+          "text": "Review counts are visibly compared.",
+          "complete": true,
+          "step": 12,
+          "evidence": "Review counts are visible for multiple products (e.g., 247, 44, 52, 117)."
+        },
+        {
+          "id": "R6",
+          "text": "The reported product has the highest visible review count among eligible products.",
+          "complete": true,
+          "step": 12,
+          "evidence": "The 'CVS Women's Multivitamin Tablets, 120 CT' is shown with 247 reviews, which is the highest visible count among the displayed items."
+        }
+      ],
+      "summary": "The agent successfully identified products, prices, and review counts. However, the 'gluten-free' requirement (R3) is not visibly evidenced in the screenshots, as no product packaging or description text explicitly confirms this claim."
+    },
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "afcebfed28bea091d58f49ea6cb8194b",
+      "run": "v1",
+      "artifact": "results/recovery_pilot/afcebfed28bea091d58f49ea6cb8194b",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 4,
+      "requirements_total": 6,
+      "completion_rate": 0.6666666666666666,
+      "items": [
+        {
+          "id": "R1",
+          "text": "The products are multivitamins.",
+          "complete": true,
+          "step": 10,
+          "evidence": "The search results display various 'Multivitamin' products."
+        },
+        {
+          "id": "R2",
+          "text": "The CVS Health brand filter is applied.",
+          "complete": true,
+          "step": 12,
+          "evidence": "The 'CVS' brand filter is selected in the sidebar."
+        },
+        {
+          "id": "R3",
+          "text": "Each reported product has a visible gluten-free claim.",
+          "complete": false,
+          "step": null,
+          "evidence": "None of the visible product cards explicitly state 'gluten-free' on the front-facing labels or summary text."
+        },
+        {
+          "id": "R4",
+          "text": "Each reported product is priced below $15.",
+          "complete": true,
+          "step": 12,
+          "evidence": "The price filter '$5 - $10' and '$10 - $15' are selected, and visible products are within this range."
+        },
+        {
+          "id": "R5",
+          "text": "Review counts are visibly compared.",
+          "complete": true,
+          "step": 12,
+          "evidence": "Review counts (e.g., 193, 52, 247) are visible on the product cards."
+        },
+        {
+          "id": "R6",
+          "text": "The reported product has the highest visible review count among eligible products.",
+          "complete": false,
+          "step": null,
+          "evidence": "The agent failed to verify the 'gluten-free' claim for the products, making the identification of the 'most reviewed' eligible product impossible."
+        }
+      ],
+      "summary": "The agent successfully applied brand and price filters and identified products with review counts. However, it failed to verify the 'gluten-free' status for any of the products, which was a core requirement of the task."
+    },
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "afcebfed28bea091d58f49ea6cb8194b",
+      "run": "v2",
+      "artifact": "results/recovery_reasoning_v2/afcebfed28bea091d58f49ea6cb8194b",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 4,
+      "requirements_total": 6,
+      "completion_rate": 0.6666666666666666,
+      "items": [
+        {
+          "id": "R1",
+          "text": "The products are multivitamins.",
+          "complete": true,
+          "step": 9,
+          "evidence": "The search results display various 'CVS Health' brand multivitamins."
+        },
+        {
+          "id": "R2",
+          "text": "The CVS Health brand filter is applied.",
+          "complete": true,
+          "step": 9,
+          "evidence": "The 'CVS' brand filter is visibly applied at the top of the results page."
+        },
+        {
+          "id": "R3",
+          "text": "Each reported product has a visible gluten-free claim.",
+          "complete": false,
+          "step": null,
+          "evidence": "No product packaging or descriptions in the screenshots explicitly display a 'gluten-free' claim."
+        },
+        {
+          "id": "R4",
+          "text": "Each reported product is priced below $15.",
+          "complete": true,
+          "step": 9,
+          "evidence": "Multiple products are shown with prices below $15 (e.g., $10.99, $9.39, $8.99)."
+        },
+        {
+          "id": "R5",
+          "text": "Review counts are visibly compared.",
+          "complete": true,
+          "step": 9,
+          "evidence": "Review counts are visible on the product cards (e.g., 44, 43, 193, 152)."
+        },
+        {
+          "id": "R6",
+          "text": "The reported product has the highest visible review count among eligible products.",
+          "complete": false,
+          "step": null,
+          "evidence": "The agent failed to verify the gluten-free status of the products, therefore the highest reviewed eligible product could not be determined."
+        }
+      ],
+      "summary": "The agent successfully filtered for CVS Health brand multivitamins under $15 and displayed review counts. However, the agent failed to provide evidence for the 'gluten-free' requirement, which is a critical constraint for the task."
+    },
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "fe33894188d20d7469f37a9fd855e7ff",
+      "run": "original",
+      "artifact": "results/browser_use/fe33894188d20d7469f37a9fd855e7ff",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 5,
+      "requirements_total": 6,
+      "completion_rate": 0.8333333333333334,
+      "items": [
+        {
+          "id": "R1",
+          "text": "Programming Language :: Python :: 3.9 is selected.",
+          "complete": true,
+          "step": 7,
+          "evidence": "Programming Language :: Python :: 3.9 is selected in the filter bar."
+        },
+        {
+          "id": "R2",
+          "text": "Environment :: Web Environment is selected.",
+          "complete": true,
+          "step": 9,
+          "evidence": "Environment :: Web Environment is selected in the filter bar."
+        },
+        {
+          "id": "R3",
+          "text": "License :: OSI Approved :: MIT License is selected.",
+          "complete": true,
+          "step": 12,
+          "evidence": "License :: OSI Approved :: MIT License is selected in the filter bar."
+        },
+        {
+          "id": "R4",
+          "text": "Development Status :: 5 - Production/Stable is selected.",
+          "complete": true,
+          "step": 14,
+          "evidence": "Development Status :: 5 - Production/Stable is selected in the filter bar."
+        },
+        {
+          "id": "R5",
+          "text": "Intended Audience :: Developers is selected.",
+          "complete": false,
+          "step": null,
+          "evidence": "The 'Intended Audience :: Developers' classifier was never selected in the trajectory."
+        },
+        {
+          "id": "R6",
+          "text": "Reported packages are visibly present after all five classifiers are applied.",
+          "complete": true,
+          "step": 14,
+          "evidence": "Packages are visibly present after applying four of the five requested filters."
+        }
+      ],
+      "summary": "The agent successfully applied four of the five requested classifiers. The 'Intended Audience :: Developers' filter was never selected, meaning the final results do not strictly meet all criteria."
+    },
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "fe33894188d20d7469f37a9fd855e7ff",
+      "run": "v1",
+      "artifact": "results/recovery_pilot/fe33894188d20d7469f37a9fd855e7ff",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 6,
+      "requirements_total": 6,
+      "completion_rate": 1.0,
+      "items": [
+        {
+          "id": "R1",
+          "text": "Programming Language :: Python :: 3.9 is selected.",
+          "complete": true,
+          "step": 14,
+          "evidence": "The filter 'PROGRAMMING LANGUAGE :: PYTHON :: 3.9' is visibly applied in the blue tag bar."
+        },
+        {
+          "id": "R2",
+          "text": "Environment :: Web Environment is selected.",
+          "complete": true,
+          "step": 14,
+          "evidence": "The filter 'ENVIRONMENT :: WEB ENVIRONMENT' is visibly applied in the blue tag bar."
+        },
+        {
+          "id": "R3",
+          "text": "License :: OSI Approved :: MIT License is selected.",
+          "complete": true,
+          "step": 14,
+          "evidence": "The filter 'LICENSE :: OSI APPROVED :: MIT LICENSE' is visibly applied in the blue tag bar."
+        },
+        {
+          "id": "R4",
+          "text": "Development Status :: 5 - Production/Stable is selected.",
+          "complete": true,
+          "step": 14,
+          "evidence": "The filter 'DEVELOPMENT STATUS :: 5 - PRODUCTION/STABLE' is visibly applied in the blue tag bar."
+        },
+        {
+          "id": "R5",
+          "text": "Intended Audience :: Developers is selected.",
+          "complete": true,
+          "step": 14,
+          "evidence": "The filter 'INTENDED AUDIENCE :: DEVELOPERS' is visibly applied in the blue tag bar."
+        },
+        {
+          "id": "R6",
+          "text": "Reported packages are visibly present after all five classifiers are applied.",
+          "complete": true,
+          "step": 14,
+          "evidence": "Packages such as 'healthy-api' and 'hiphp' are visibly listed under the applied filters."
+        }
+      ],
+      "summary": "The agent successfully applied all five required PyPI classifiers and displayed the resulting package list in the final step."
+    },
+    {
+      "schema_version": "reasoning-checklist-retrospective-v1",
+      "task_id": "fe33894188d20d7469f37a9fd855e7ff",
+      "run": "v2",
+      "artifact": "results/recovery_reasoning_v2/fe33894188d20d7469f37a9fd855e7ff",
+      "auditor": "vision-model screenshot evidence audit",
+      "model": "google/gemini-3.1-flash-lite",
+      "requirements_complete": 1,
+      "requirements_total": 6,
+      "completion_rate": 0.16666666666666666,
+      "items": [
+        {
+          "id": "R1",
+          "text": "Programming Language :: Python :: 3.9 is selected.",
+          "complete": true,
+          "step": 6,
+          "evidence": "The 'Programming Language :: Python :: 3.9' filter is visibly applied in the active filters bar."
+        },
+        {
+          "id": "R2",
+          "text": "Environment :: Web Environment is selected.",
+          "complete": false,
+          "step": null,
+          "evidence": "No evidence of the 'Environment :: Web Environment' filter being applied."
+        },
+        {
+          "id": "R3",
+          "text": "License :: OSI Approved :: MIT License is selected.",
+          "complete": false,
+          "step": null,
+          "evidence": "No evidence of the 'License :: OSI Approved :: MIT License' filter being applied."
+        },
+        {
+          "id": "R4",
+          "text": "Development Status :: 5 - Production/Stable is selected.",
+          "complete": false,
+          "step": null,
+          "evidence": "No evidence of the 'Development Status :: 5 - Production/Stable' filter being applied."
+        },
+        {
+          "id": "R5",
+          "text": "Intended Audience :: Developers is selected.",
+          "complete": false,
+          "step": null,
+          "evidence": "No evidence of the 'Intended Audience :: Developers' filter being applied."
+        },
+        {
+          "id": "R6",
+          "text": "Reported packages are visibly present after all five classifiers are applied.",
+          "complete": false,
+          "step": null,
+          "evidence": "Only one of the five required classifiers was applied; no results filtered by all five are shown."
+        }
+      ],
+      "summary": "The agent only successfully applied one of the five required classifiers (Programming Language :: Python :: 3.9). The remaining four filters were never applied, and consequently, no results meeting all criteria were generated."
+    }
+  ]
+}

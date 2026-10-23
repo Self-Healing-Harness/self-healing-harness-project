@@ -1,0 +1,60 @@
+{
+  "version": "reasoning-v2-mechanical-checklist",
+  "source": "data/recovery_pilot_20.json#Reasoning",
+  "tasks": [
+    {
+      "task_id": "28e7574e7bd6d14f36d2988a5ef2bd23",
+      "requirements": [
+        {"id": "R1", "text": "The search is for chef jobs."},
+        {"id": "R2", "text": "The location is Moscow, Idaho."},
+        {"id": "R3", "text": "The distance is within 5 miles."},
+        {"id": "R4", "text": "The job type is part-time."},
+        {"id": "R5", "text": "The industry is Accommodation and Food Services."},
+        {"id": "R6", "text": "Corporate-only jobs are selected."},
+        {"id": "R7", "text": "At least one resulting job is visibly shown, or the verified empty-result state is shown."}
+      ]
+    },
+    {
+      "task_id": "fe33894188d20d7469f37a9fd855e7ff",
+      "requirements": [
+        {"id": "R1", "text": "Programming Language :: Python :: 3.9 is selected."},
+        {"id": "R2", "text": "Environment :: Web Environment is selected."},
+        {"id": "R3", "text": "License :: OSI Approved :: MIT License is selected."},
+        {"id": "R4", "text": "Development Status :: 5 - Production/Stable is selected."},
+        {"id": "R5", "text": "Intended Audience :: Developers is selected."},
+        {"id": "R6", "text": "Reported packages are visibly present after all five classifiers are applied."}
+      ]
+    },
+    {
+      "task_id": "1b867afecf072cb877ebfa4069263746",
+      "requirements": [
+        {"id": "R1", "text": "The displayed measure is unemployment among women."},
+        {"id": "R2", "text": "Illinois is included in the comparison."},
+        {"id": "R3", "text": "Michigan is included in the comparison."},
+        {"id": "R4", "text": "A single visible figure shows both state trends simultaneously."}
+      ]
+    },
+    {
+      "task_id": "1223b07536a87e0170ff87cbbebd1d3c",
+      "requirements": [
+        {"id": "R1", "text": "The activity is a multiplication quiz."},
+        {"id": "R2", "text": "The selected multiplication facts cover 11 through 12."},
+        {"id": "R3", "text": "The quiz contains exactly 10 questions."},
+        {"id": "R4", "text": "Unlimited time is selected."},
+        {"id": "R5", "text": "All 10 questions are completed."},
+        {"id": "R6", "text": "The final visible score is exactly 10 out of 10."}
+      ]
+    },
+    {
+      "task_id": "afcebfed28bea091d58f49ea6cb8194b",
+      "requirements": [
+        {"id": "R1", "text": "The products are multivitamins."},
+        {"id": "R2", "text": "The CVS Health brand filter is applied."},
+        {"id": "R3", "text": "Each reported product has a visible gluten-free claim."},
+        {"id": "R4", "text": "Each reported product is priced below $15."},
+        {"id": "R5", "text": "Review counts are visibly compared."},
+        {"id": "R6", "text": "The reported product has the highest visible review count among eligible products."}
+      ]
+    }
+  ]
+}
