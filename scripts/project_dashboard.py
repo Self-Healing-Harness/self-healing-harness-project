@@ -859,7 +859,8 @@ def _past_batches(runs: list[dict]) -> list[dict]:
             _save_batch(batch)
         if batch.get("status") in {"running", "stopping"}:
             batch["durationSeconds"] = _duration_seconds(batch.get("startedAt"))
-        prefix = "browser_use/" if batch.get("agent") == "browser_use" else ""
+        artifact_group = str(batch.get("artifactGroup") or ("browser_use" if batch.get("agent") == "browser_use" else ""))
+        prefix = f"{artifact_group}/" if artifact_group else ""
         run_ids = [prefix + task_id for task_id in batch.get("taskIds", [])]
         referenced.update(run_ids)
         available = [run_by_id[run_id] for run_id in run_ids if run_id in run_by_id]
@@ -1426,7 +1427,11 @@ def _recovery_91() -> dict:
     tasks = []
     for selected in cohort.get("tasks", []):
         task_id = selected.get("task_id", "")
-        directory = PROJECT_ROOT / "results" / "recovery_91" / task_id
+        candidate_directories = [
+            PROJECT_ROOT / "results" / "recovery_current_20" / task_id,
+            PROJECT_ROOT / "results" / "recovery_91" / task_id,
+        ]
+        directory = next((candidate for candidate in candidate_directories if (candidate / "recovery.json").exists()), candidate_directories[-1])
         recovery = _read_json(directory / "recovery.json", {})
         evaluation = _read_json(directory / "evaluation.json", {})
         completed = bool(recovery)
@@ -1437,7 +1442,8 @@ def _recovery_91() -> dict:
             "stopReason": recovery.get("stop_reason", "pending"),
             "recoveryPass": recovery.get("recovery_pass") if completed else None,
             "reasoning": evaluation.get("reasoning", ""),
-            "artifact": f"results/recovery_91/{task_id}" if completed else "",
+            "artifact": str(directory.relative_to(PROJECT_ROOT)) if completed else "",
+            "runId": directory.relative_to(PROJECT_ROOT / "results").as_posix() if completed else "",
         })
     completed = sum(task["completed"] for task in tasks)
     recovered = sum(task["recovered"] is True for task in tasks)

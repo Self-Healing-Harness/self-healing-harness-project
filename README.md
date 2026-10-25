@@ -63,7 +63,9 @@ python3 scripts/build_recovery_91.py
 python3 scripts/run_recovery_91.py --resume --headless
 ```
 
-The current cohort contains all 41 WebJudge failures from the amended 91-task set: 39 bounded browser reruns and 2 judge-only re-evaluations. The completed 20-task pilot remains available in the dashboard as **Legacy Recovery**.
+The current cohort contains all 41 WebJudge failures from the amended 91-task set: 39 bounded browser reruns and 2 judge-only re-evaluations. The completed original 20-task pilot remains available in the dashboard as **Legacy Recovery**.
+
+A new five-per-cause batch ran the legacy methods with five parallel workers across Insufficient Budget, Reasoning, Grounding, and Environment. It recovered 10 of 20 tasks: 2/5 Insufficient Budget, 3/5 Reasoning, 2/5 Grounding, and 3/5 Environment. The auditable summary is stored in `experiments/recovery_current_20_results.json`; raw trajectories are under `results/recovery_current_20/`.
 
 ## Experimental Design
 

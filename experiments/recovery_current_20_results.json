@@ -1,0 +1,251 @@
+{
+  "experiment": "Current 20-task legacy-method recovery batch",
+  "selection": "First five task IDs in lexical order for each requested human-label category",
+  "workers": 5,
+  "started_at": "2026-10-25T20:39:24.616198+00:00",
+  "finished_at": "2026-10-25T20:47:21.773201+00:00",
+  "selected": 20,
+  "completed": 20,
+  "recovered": 10,
+  "not_recovered": 10,
+  "by_cause": {
+    "Insufficient Budget": {
+      "recovered": 2,
+      "not_recovered": 3
+    },
+    "Reasoning": {
+      "recovered": 3,
+      "not_recovered": 2
+    },
+    "Grounding": {
+      "not_recovered": 3,
+      "recovered": 2
+    },
+    "Environment": {
+      "not_recovered": 2,
+      "recovered": 3
+    }
+  },
+  "records": [
+    {
+      "task_id": "05483c50cc9b04c8ac44c574758fb2bd",
+      "task": "Look for the best rated BBB accredited charity near 12023.",
+      "cause": "Insufficient Budget",
+      "mode": "browser_rerun",
+      "max_steps": 30,
+      "recovered": true,
+      "stop_reason": "success",
+      "baseline_artifact": "results/browser_use/05483c50cc9b04c8ac44c574758fb2bd",
+      "recovery_artifact": "results/recovery_current_20/05483c50cc9b04c8ac44c574758fb2bd"
+    },
+    {
+      "task_id": "1223b07536a87e0170ff87cbbebd1d3c",
+      "task": "Complete a multiplication quiz on https://www.coolmath4kids.com/, covering multiplication facts for 11-12. The quiz should consist of 10 questions, with unlimited time allowed for each. The goal is to achieve a perfect score of 10 out of 10.",
+      "cause": "Insufficient Budget",
+      "mode": "browser_rerun",
+      "max_steps": 30,
+      "recovered": false,
+      "stop_reason": "insufficient budget_recovery_exhausted",
+      "baseline_artifact": "results/browser_use/1223b07536a87e0170ff87cbbebd1d3c",
+      "recovery_artifact": "results/recovery_current_20/1223b07536a87e0170ff87cbbebd1d3c"
+    },
+    {
+      "task_id": "28e7574e7bd6d14f36d2988a5ef2bd23",
+      "task": "Get a part-time job within 5 miles of Moscow, Idaho in the accommodation and food services industry, as a chef, and show jobs for corporate only.",
+      "cause": "Insufficient Budget",
+      "mode": "browser_rerun",
+      "max_steps": 30,
+      "recovered": false,
+      "stop_reason": "insufficient budget_recovery_exhausted",
+      "baseline_artifact": "results/browser_use/28e7574e7bd6d14f36d2988a5ef2bd23",
+      "recovery_artifact": "results/recovery_current_20/28e7574e7bd6d14f36d2988a5ef2bd23"
+    },
+    {
+      "task_id": "2dd41b1d0e8f389d0683f4a4627abfe6",
+      "task": "Show houses for sale in Maryland with a maximum price of $60,000.",
+      "cause": "Insufficient Budget",
+      "mode": "browser_rerun",
+      "max_steps": 30,
+      "recovered": false,
+      "stop_reason": "insufficient budget_recovery_exhausted",
+      "baseline_artifact": "results/browser_use/2dd41b1d0e8f389d0683f4a4627abfe6",
+      "recovery_artifact": "results/recovery_current_20/2dd41b1d0e8f389d0683f4a4627abfe6"
+    },
+    {
+      "task_id": "367d843c640637745e8fafa741cca13b",
+      "task": "Find a condo for rent in Houston, TX, with a monthly rent of no more than 30% of an income of $8000. The condo should have a minimum area of 600 square feet, and the move-in date is the 1st of next month.",
+      "cause": "Insufficient Budget",
+      "mode": "browser_rerun",
+      "max_steps": 30,
+      "recovered": true,
+      "stop_reason": "success",
+      "baseline_artifact": "results/browser_use/367d843c640637745e8fafa741cca13b",
+      "recovery_artifact": "results/recovery_current_20/367d843c640637745e8fafa741cca13b"
+    },
+    {
+      "task_id": "4e3f6a538cc1f7321cfc50260db9545d",
+      "task": "Look up the current temperature for zip code 10019.",
+      "cause": "Reasoning",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": true,
+      "stop_reason": "success",
+      "baseline_artifact": "results/browser_use/4e3f6a538cc1f7321cfc50260db9545d",
+      "recovery_artifact": "results/recovery_current_20/4e3f6a538cc1f7321cfc50260db9545d"
+    },
+    {
+      "task_id": "824eb7bb0ef1ce40bfd49c12182d9428",
+      "task": "Get the lowest priced women's plus size one piece swimsuit in color black with a customer rating of at least 5 on Kohls.",
+      "cause": "Reasoning",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": false,
+      "stop_reason": "reasoning_recovery_exhausted",
+      "baseline_artifact": "results/browser_use/824eb7bb0ef1ce40bfd49c12182d9428",
+      "recovery_artifact": "results/recovery_current_20/824eb7bb0ef1ce40bfd49c12182d9428"
+    },
+    {
+      "task_id": "b69eb4de621e9e265676daac44938f3f",
+      "task": "Find an adult husky near zip code 10019.",
+      "cause": "Reasoning",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": false,
+      "stop_reason": "reasoning_recovery_exhausted",
+      "baseline_artifact": "results/browser_use/b69eb4de621e9e265676daac44938f3f",
+      "recovery_artifact": "results/recovery_current_20/b69eb4de621e9e265676daac44938f3f"
+    },
+    {
+      "task_id": "b6d10e9bd19b4009a02dea0e98f4e1ae",
+      "task": "Check the current standings for MLS on Fox Sports.",
+      "cause": "Reasoning",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": true,
+      "stop_reason": "success",
+      "baseline_artifact": "results/browser_use/b6d10e9bd19b4009a02dea0e98f4e1ae",
+      "recovery_artifact": "results/recovery_current_20/b6d10e9bd19b4009a02dea0e98f4e1ae"
+    },
+    {
+      "task_id": "bb314cb80f0f8489135cbf59074d11e2",
+      "task": "Open the page for the first Best Paper Award video recording of talks from ICLR 2016.",
+      "cause": "Reasoning",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": true,
+      "stop_reason": "success",
+      "baseline_artifact": "results/browser_use/bb314cb80f0f8489135cbf59074d11e2",
+      "recovery_artifact": "results/recovery_current_20/bb314cb80f0f8489135cbf59074d11e2"
+    },
+    {
+      "task_id": "01abae9608f2d8752a83e08f136f720c",
+      "task": "Show me the code for the company that is the top mover in the Cboe Europe Technology Sector Index (BEPTEC) as of the latest market close.",
+      "cause": "Grounding",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": false,
+      "stop_reason": "grounding_recovery_exhausted",
+      "baseline_artifact": "results/browser_use/01abae9608f2d8752a83e08f136f720c",
+      "recovery_artifact": "results/recovery_current_20/01abae9608f2d8752a83e08f136f720c"
+    },
+    {
+      "task_id": "2d5a7f95f951a26838289dfd629ae850",
+      "task": "Find a list of houses for sale in zip code 85747 with a private pool.",
+      "cause": "Grounding",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": false,
+      "stop_reason": "grounding_recovery_exhausted",
+      "baseline_artifact": "results/browser_use/2d5a7f95f951a26838289dfd629ae850",
+      "recovery_artifact": "results/recovery_current_20/2d5a7f95f951a26838289dfd629ae850"
+    },
+    {
+      "task_id": "82eb3bfedd78456a0230b389f4e7a938",
+      "task": "Open the XRP yearly chart.",
+      "cause": "Grounding",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": true,
+      "stop_reason": "success",
+      "baseline_artifact": "results/browser_use/82eb3bfedd78456a0230b389f4e7a938",
+      "recovery_artifact": "results/recovery_current_20/82eb3bfedd78456a0230b389f4e7a938"
+    },
+    {
+      "task_id": "949dc965a6c23a95663b3bc2ca2c3a8a",
+      "task": "Find UA or AA flights from London to New York that arrive between 8:00 PM and 11:00 PM on FlightAware.",
+      "cause": "Grounding",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": true,
+      "stop_reason": "success",
+      "baseline_artifact": "results/browser_use/949dc965a6c23a95663b3bc2ca2c3a8a",
+      "recovery_artifact": "results/recovery_current_20/949dc965a6c23a95663b3bc2ca2c3a8a"
+    },
+    {
+      "task_id": "aafd1fddea1558466ac6133934d35156",
+      "task": "Find a Single-Family House for Rent in Houston, TX with 1 bed.",
+      "cause": "Grounding",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": false,
+      "stop_reason": "grounding_recovery_exhausted",
+      "baseline_artifact": "results/browser_use/aafd1fddea1558466ac6133934d35156",
+      "recovery_artifact": "results/recovery_current_20/aafd1fddea1558466ac6133934d35156"
+    },
+    {
+      "task_id": "1b867afecf072cb877ebfa4069263746",
+      "task": "Display the figure comparing unemployment trends among women in Illinois and Michigan.",
+      "cause": "Environment",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": false,
+      "stop_reason": "environment_recovery_exhausted",
+      "baseline_artifact": "results/browser_use/1b867afecf072cb877ebfa4069263746",
+      "recovery_artifact": "results/recovery_current_20/1b867afecf072cb877ebfa4069263746"
+    },
+    {
+      "task_id": "9829f3087ab1f9c8eba6b6dd2b831d25",
+      "task": "Play the latest video from NBA TV.",
+      "cause": "Environment",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": true,
+      "stop_reason": "success",
+      "baseline_artifact": "results/browser_use/9829f3087ab1f9c8eba6b6dd2b831d25",
+      "recovery_artifact": "results/recovery_current_20/9829f3087ab1f9c8eba6b6dd2b831d25"
+    },
+    {
+      "task_id": "9f1cba613830ca1c6a58f9498c06e679",
+      "task": "Find a premier real estate agent in St Augustine, FL.",
+      "cause": "Environment",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": true,
+      "stop_reason": "success",
+      "baseline_artifact": "results/browser_use/9f1cba613830ca1c6a58f9498c06e679",
+      "recovery_artifact": "results/recovery_current_20/9f1cba613830ca1c6a58f9498c06e679"
+    },
+    {
+      "task_id": "a48e2f1ee8d87eaeea56fe5e730427e6",
+      "task": "Pass the first trending chess puzzle.",
+      "cause": "Environment",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": true,
+      "stop_reason": "success",
+      "baseline_artifact": "results/browser_use/a48e2f1ee8d87eaeea56fe5e730427e6",
+      "recovery_artifact": "results/recovery_current_20/a48e2f1ee8d87eaeea56fe5e730427e6"
+    },
+    {
+      "task_id": "b64f938af842f6a1b4489d0e49a785a7",
+      "task": "Get the frozen vegan cheese pizza between 5 to 10 USD on Target.",
+      "cause": "Environment",
+      "mode": "browser_rerun",
+      "max_steps": null,
+      "recovered": false,
+      "stop_reason": "environment_recovery_exhausted",
+      "baseline_artifact": "results/browser_use/b64f938af842f6a1b4489d0e49a785a7",
+      "recovery_artifact": "results/recovery_current_20/b64f938af842f6a1b4489d0e49a785a7"
+    }
+  ]
+}

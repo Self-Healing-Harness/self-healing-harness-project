@@ -26,6 +26,21 @@ def test_recovery_91_covers_every_current_webjudge_failure():
     }
 
 
+def test_current_twenty_task_recovery_batch_is_complete_and_balanced():
+    result = json.loads((PROJECT_ROOT / "experiments" / "recovery_current_20_results.json").read_text())
+
+    assert result["workers"] == 5
+    assert result["selected"] == result["completed"] == 20
+    assert result["recovered"] == 10
+    assert result["not_recovered"] == 10
+    assert result["by_cause"] == {
+        "Insufficient Budget": {"recovered": 2, "not_recovered": 3},
+        "Reasoning": {"recovered": 3, "not_recovered": 2},
+        "Grounding": {"recovered": 2, "not_recovered": 3},
+        "Environment": {"recovered": 3, "not_recovered": 2},
+    }
+
+
 def test_budget_and_human_success_cases_are_routed_separately():
     cohort = json.loads((PROJECT_ROOT / "data" / "recovery_91.json").read_text())
     budget = [task for task in cohort["tasks"] if task["cause"] == "Insufficient Budget"]
