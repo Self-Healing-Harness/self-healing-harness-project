@@ -728,7 +728,9 @@ async function loadPastRuns() {
       const batchDuration = formatDuration(batch.durationSeconds);
       const humanLabeledFailures = batchRuns.filter(run => (batch.recoveryPilot || run.passed === false) && run.humanAnnotation?.humanLabel);
       const humanCounts = humanLabeledFailures.reduce((counts, run) => ({...counts, [run.humanAnnotation.humanLabel]: (counts[run.humanAnnotation.humanLabel] || 0) + 1}), {});
-      const humanSummary = humanLabeledFailures.length ? `<div class="batch-human-summary"><div><span>HUMAN LABELS</span><strong>${humanLabeledFailures.length} reviewed failures</strong></div>${['Environment', 'Reasoning', 'Grounding', 'Task/Judge'].filter(label => humanCounts[label]).map(label => `<span><b>${humanCounts[label]}</b> ${escapeHtml(label)}</span>`).join('')}</div>` : '';
+      const humanLabelOrder = ['Environment', 'Reasoning', 'Grounding', 'Insufficient Budget', 'Task/Judge', 'Success!', 'Successed'];
+      const displayedHumanLabels = [...humanLabelOrder, ...Object.keys(humanCounts).filter(label => !humanLabelOrder.includes(label)).sort()];
+      const humanSummary = humanLabeledFailures.length ? `<div class="batch-human-summary"><div><span>HUMAN LABELS</span><strong>${humanLabeledFailures.length} reviewed failures</strong></div>${displayedHumanLabels.filter(label => humanCounts[label]).map(label => `<span><b>${humanCounts[label]}</b> ${escapeHtml(label)}</span>`).join('')}</div>` : '';
       const batchCauses = [...new Set(batchRuns.filter(run => run.passed === false).map(run => run.humanAnnotation?.humanLabel).filter(Boolean))];
       const batchRecovery = batchCauses.length ? `<div class="batch-recovery-summary"><strong>RECOVERY STRATEGIES USED BY CAUSE</strong>${batchCauses.map(cause => { const strategy = recoveryStrategyForCause(cause); return strategy ? `<div><span>${escapeHtml(cause)}</span><p>${escapeHtml(strategy.rule)}</p></div>` : ''; }).join('')}</div>` : '';
       const checkpointIncomplete = batchRuns.length < (batch.totalTasks || batchRuns.length) || batchRuns.some(run => !String(run.reasoning || '').trim());
@@ -783,7 +785,8 @@ function analyticsHumanLabel(run) {
 function failureBarsMarkup(runs, labelForRun, emptyMessage) {
   const labels = runs.map(labelForRun).filter(label => !['Not applicable', 'Not annotated'].includes(label));
   const counts = labels.reduce((result, label) => ({...result, [label]: (result[label] || 0) + 1}), {});
-  const causeOrder = ['Environment', 'Reasoning', 'Grounding', 'Task/Judge', 'Unclassified'];
+  const canonicalOrder = ['Environment', 'Reasoning', 'Grounding', 'Insufficient Budget', 'Task/Judge', 'Success!', 'Successed', 'Unclassified'];
+  const causeOrder = [...canonicalOrder, ...Object.keys(counts).filter(cause => !canonicalOrder.includes(cause)).sort()];
   const bars = causeOrder.filter(cause => counts[cause]).map(cause => {
     const count = counts[cause];
     return `<div class="failure-bar"><div><strong>${escapeHtml(cause)}</strong><span>${count}</span></div><i><b style="width:${labels.length ? count / labels.length * 100 : 0}%"></b></i></div>`;
@@ -794,7 +797,7 @@ function failureBarsMarkup(runs, labelForRun, emptyMessage) {
 function agreementMarkup(runs) {
   const annotated = runs.filter(run => run.passed === false && run.humanAnnotation?.humanLabel && run.humanAnnotation?.originalLabel);
   if (!annotated.length) return '<div class="analytics-empty">No human annotations match the current filters.</div>';
-  const labels = ['Environment', 'Reasoning', 'Grounding', 'Task/Judge'];
+  const labels = [...new Set(annotated.flatMap(run => [analyticsGptLabel(run), analyticsHumanLabel(run)]))];
   const agreements = annotated.filter(run => analyticsGptLabel(run) === analyticsHumanLabel(run));
   const disagreements = annotated.filter(run => analyticsGptLabel(run) !== analyticsHumanLabel(run));
   const expected = labels.reduce((sum, label) => {

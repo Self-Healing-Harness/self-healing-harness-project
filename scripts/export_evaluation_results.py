@@ -92,7 +92,7 @@ def build_rows(tasks: list[dict[str, Any]], results_dir: Path, annotations: dict
             "Classification Engine": classification.get("classification_engine", ""),
             "Original GPT Label": human.get("Original Label", ""),
             "Authoritative Human Label": human.get("Human Label", ""),
-            "Human Root Cause": human.get("Root Cause", ""),
+            "Human Root Cause": human.get("Root Cause (Human)", human.get("Root Cause", "")),
             "Human Failure Step": human.get("Failure Step", ""),
             "Human Evidence": human.get("Evidence", ""),
             "Human Recovery": human.get("Recovery", ""),

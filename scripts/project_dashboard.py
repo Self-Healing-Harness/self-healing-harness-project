@@ -811,20 +811,21 @@ def _human_failure_annotations() -> dict[str, dict]:
     try:
         from openpyxl import load_workbook
         workbook = load_workbook(path, data_only=True, read_only=True)
-        worksheet = workbook["40 Failure Cases"]
+        worksheet = workbook["40 Failure Cases"] if "40 Failure Cases" in workbook.sheetnames else workbook.active
         rows = worksheet.iter_rows(values_only=True)
         headers = [str(value or "").strip() for value in next(rows)]
         annotations = {}
         for values in rows:
             record = dict(zip(headers, values))
             task_id = str(record.get("Task ID") or "").strip()
-            if not task_id:
+            human_label = _normalize_failure_label(record.get("Human Label"))
+            if not task_id or not human_label:
                 continue
             annotations[task_id] = {
                 "originalLabel": _normalize_failure_label(record.get("Original Label")),
                 "originalLabelRaw": str(record.get("Original Label") or "").strip(),
-                "humanLabel": _normalize_failure_label(record.get("Human Label")),
-                "rootCause": str(record.get("Root Cause") or "").strip(),
+                "humanLabel": human_label,
+                "rootCause": str(record.get("Root Cause (Human)") or record.get("Root Cause") or "").strip(),
                 "failureStep": str(record.get("Failure Step") or "").strip(),
                 "evidence": str(record.get("Evidence") or "").strip(),
                 "recovery": str(record.get("Recovery") or "").strip(),
