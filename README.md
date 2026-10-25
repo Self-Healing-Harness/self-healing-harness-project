@@ -52,7 +52,18 @@ The Browser Use version, task set, model configuration, human labels, and evalua
 | **Environment** — timeout, access denied, CAPTCHA | Reload once; if still blocked, start one clean browser session and retry once. Preserve the same task and agent configuration. Never bypass a CAPTCHA or access control. Stop as `persistent_environment_block` after the clean-session retry fails. |
 | **Reasoning** — missed requirement, loop, premature stop | Before retrying, convert the task into an explicit requirement checklist and inject the fixed instruction to verify every item before completion. Allow one fresh run with the normal action budget. Stop on success, a repeated omitted requirement, or budget exhaustion. |
 | **Grounding** — wrong target or unverified UI state | Refresh the DOM/accessibility state, resolve the target by role/name/text rather than a stale index, execute one corrective action, and verify the expected state change. Allow one retarget attempt per blocked action; stop when the same state mismatch occurs twice. |
+| **Insufficient Budget** — baseline ended before all constraints were completed | Rerun with the requirement checklist and a bounded 30-step ceiling. Prioritize unmet constraints and reserve steps for final verification. |
 | **Task/Judge** — ambiguous, impossible, stale, or misjudged | Rerun once from a clean state with an explicit evidence checklist. Require visible page evidence for every reported item; stop without claiming success if the task remains ambiguous, impossible, or unsupported. |
+| **Success! / Successed** — human-confirmed success despite WebJudge failure | Preserve the original browser trajectory and perform judge-only re-evaluation. Do not rerun the browser agent. |
+
+Build and run the current recovery cohort with:
+
+```bash
+python3 scripts/build_recovery_91.py
+python3 scripts/run_recovery_91.py --resume --headless
+```
+
+The current cohort contains all 41 WebJudge failures from the amended 91-task set: 39 bounded browser reruns and 2 judge-only re-evaluations. The completed 20-task pilot remains available in the dashboard as **Legacy Recovery**.
 
 ## Experimental Design
 

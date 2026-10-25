@@ -18,15 +18,38 @@
       <a href="/" data-view="overview" class="nav-overview">Overview</a>
       <a href="/?view=runs" data-view="runs" class="nav-runs">Runs</a>
       <a href="/?view=analytics" data-view="analytics" class="nav-analytics">Visualization</a>
-      <a href="/?view=recovery" data-view="recovery" class="nav-recovery">Recovery</a>
+      <a href="/?view=recovery" data-view="recovery" class="nav-recovery">Recovery 91</a>
+      <a href="/?view=legacy-recovery" data-view="legacy-recovery" class="nav-legacy-recovery">Legacy</a>
     </nav>
     <div class="live-state"><span class="pulse"></span> LIVE <span id="updated">connecting…</span></div>
   </header>
 
   <main id="top">
-    <section class="recovery-view" aria-labelledby="recovery-dashboard-title">
+    <section class="recovery-current-view" aria-labelledby="recovery91-title">
       <div class="runs-heading analytics-heading">
-        <div><p class="eyebrow">BALANCED 20-TASK PILOT</p><h1 id="recovery-dashboard-title">Recovery<br><em>outcomes.</em></h1></div>
+        <div><p class="eyebrow">AMENDED 91-TASK SET</p><h1 id="recovery91-title">Current<br><em>recovery.</em></h1></div>
+        <a href="/?view=legacy-recovery" data-view="legacy-recovery" class="back-link">Open legacy 20-task pilot →</a>
+      </div>
+      <section class="recovery-metrics" aria-label="Current recovery totals">
+        <article><span>BASELINE TASKS</span><strong id="recovery91-total">—</strong><small>30 easy · 30 medium · 31 hard</small></article>
+        <article class="not-recovered"><span>BASELINE FAILURES</span><strong id="recovery91-failures">—</strong><small>human reviewed</small></article>
+        <article><span>RECOVERY COMPLETE</span><strong id="recovery91-completed">—</strong><small>of 41 failures</small></article>
+        <article class="recovered"><span>RECOVERED</span><strong id="recovery91-recovered">—</strong><small>WebJudge flips</small></article>
+        <article><span>PENDING</span><strong id="recovery91-pending">—</strong><small>safe to resume</small></article>
+      </section>
+      <section class="analytics-panel recovery-cause-panel">
+        <div class="analytics-panel-title"><span>01</span><div><h2>Human-label recovery routing</h2><p>Finalized labels select bounded browser reruns or judge-only re-evaluation</p></div></div>
+        <div id="recovery91-causes" class="recovery-causes"></div>
+      </section>
+      <section class="analytics-panel analytics-task-panel">
+        <div class="analytics-panel-title"><span>02</span><div><h2>Current recovery cohort</h2><p>Run with <code>python3 scripts/run_recovery_91.py --resume --headless</code></p></div></div>
+        <div id="recovery91-tasks" class="recovery-task-list"></div>
+      </section>
+    </section>
+
+    <section class="legacy-recovery-view" aria-labelledby="recovery-dashboard-title">
+      <div class="runs-heading analytics-heading">
+        <div><p class="eyebrow">LEGACY · BALANCED 20-TASK PILOT</p><h1 id="recovery-dashboard-title">Legacy recovery<br><em>outcomes.</em></h1></div>
         <a href="/?view=analytics" data-view="analytics" class="back-link">Open all-run visualization →</a>
       </div>
 

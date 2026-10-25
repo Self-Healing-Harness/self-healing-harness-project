@@ -50,6 +50,23 @@ RECOVERY_METHODS: Final[dict[str, dict[str, object]]] = {
             "stop if the same state mismatch occurs twice."
         ),
     },
+    "Insufficient Budget": {
+        "summary": "Requirement checklist with a bounded 30-step budget",
+        "steps": (
+            "Convert every explicit task requirement into a checklist.",
+            "Resume with a 30-step ceiling instead of the baseline 15-step ceiling.",
+            "Prioritize unmet constraints and reserve the final steps for verification.",
+            "Require visible evidence for every completed checklist item.",
+        ),
+        "stop": "Stop at 30 steps or when every requirement has verified evidence.",
+        "instruction": (
+            "First convert every explicit task requirement into a checklist. You have a maximum of 30 "
+            "steps. Prioritize unmet constraints, reserve enough steps to verify the final result, and do "
+            "not finish until every checklist item has visible evidence or is explicitly unavailable."
+        ),
+        "mode": "browser_rerun",
+        "max_steps": 30,
+    },
     "Task/Judge": {
         "summary": "Clean evidence-gated browser rerun",
         "steps": (
@@ -65,6 +82,30 @@ RECOVERY_METHODS: Final[dict[str, dict[str, object]]] = {
             "items that are absent from the recorded screenshots or page state. If the task is ambiguous, "
             "impossible, or still unsupported after the bounded rerun, stop and report that limitation."
         ),
+    },
+    "Success!": {
+        "summary": "Judge-only re-evaluation of a human-confirmed success",
+        "steps": (
+            "Preserve the original browser trajectory.",
+            "Re-run WebJudge against the recorded evidence.",
+            "Compare the new ruling with the finalized human label.",
+        ),
+        "stop": "Do not rerun the browser agent; retain human adjudication if WebJudge still disagrees.",
+        "instruction": "Re-evaluate the original recorded trajectory without rerunning the browser agent.",
+        "mode": "judge_only",
+        "max_steps": None,
+    },
+    "Successed": {
+        "summary": "Judge-only re-evaluation of a human-confirmed success",
+        "steps": (
+            "Preserve the original browser trajectory.",
+            "Re-run WebJudge against the recorded evidence.",
+            "Compare the new ruling with the finalized human label.",
+        ),
+        "stop": "Do not rerun the browser agent; retain human adjudication if WebJudge still disagrees.",
+        "instruction": "Re-evaluate the original recorded trajectory without rerunning the browser agent.",
+        "mode": "judge_only",
+        "max_steps": None,
     },
 }
 
@@ -84,4 +125,11 @@ def recovery_instructions(cause: str) -> str:
 def recovery_mode(cause: str) -> str:
     """Return the allowed recovery mode for a cause label."""
     recovery_instructions(cause)
-    return "browser_rerun"
+    return str(RECOVERY_METHODS[cause].get("mode", "browser_rerun"))
+
+
+def recovery_max_steps(cause: str) -> int | None:
+    """Return a cause-specific action ceiling, or the baseline default."""
+    recovery_instructions(cause)
+    value = RECOVERY_METHODS[cause].get("max_steps")
+    return int(value) if value is not None else None

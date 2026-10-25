@@ -8,6 +8,7 @@ let activeStepOverlay = null;
 let runControlData = null;
 let analyticsData = {runs: [], batches: []};
 let recoveryPilotData = null;
+let recovery91Data = null;
 const FALLBACK_MODEL_CHOICES = [
   {id: 'openai/gpt-4o-mini', label: 'GPT-4o mini'},
   {id: 'openai/gpt-4.1-mini', label: 'GPT-4.1 mini'},
@@ -1035,6 +1036,37 @@ function renderRecoveryPilot() {
     <div><dt>SCREENSHOT POLICY</dt><dd>Set-of-Marks is recorded for inspection; WebJudge scores raw screenshots only.</dd></div>`;
 }
 
+function renderRecovery91() {
+  const data = recovery91Data;
+  if (!data) return;
+  $('#recovery91-total').textContent = data.selectedTasks;
+  $('#recovery91-failures').textContent = data.baselineFailures;
+  $('#recovery91-completed').textContent = data.completed;
+  $('#recovery91-recovered').textContent = data.recovered;
+  $('#recovery91-pending').textContent = data.pending;
+  const counts = data.causeCounts || {};
+  $('#recovery91-causes').innerHTML = (data.rules || []).filter(rule => counts[rule.cause]).map(rule => `
+    <article class="recovery-cause-card ${escapeHtml(rule.tone || '')}">
+      <div><span>${escapeHtml(rule.cause)}</span><strong>${counts[rule.cause]}</strong></div>
+      <p>${escapeHtml(rule.summary)}</p><div class="recovery-method-stop"><b>STOP RULE</b>${escapeHtml(rule.stop)}</div>
+    </article>`).join('');
+  $('#recovery91-tasks').innerHTML = (data.tasks || []).map(task => {
+    const state = !task.completed ? ['PENDING', 'pending'] : task.recovered ? ['RECOVERED', 'recovered'] : ['NOT RECOVERED', 'excluded'];
+    return `<article class="recovery-task ${state[1]}"><div class="recovery-task-status"><span class="outcome ${task.recovered ? 'pass' : task.completed ? 'fail' : 'pending'}">${state[0]}</span><span class="recovery-som">${escapeHtml(task.mode === 'judge_only' ? 'JUDGE ONLY' : task.max_steps ? `${task.max_steps} STEPS` : '15 STEPS')}</span></div><div class="recovery-task-main"><strong>${escapeHtml(task.task)}</strong><small>${escapeHtml(task.task_id)}</small><p>${escapeHtml(task.human_root_cause || task.policy)}</p></div><div class="recovery-task-result"><span>${escapeHtml(task.cause)}</span><small>${escapeHtml(task.stopReason || 'pending')}</small></div>${task.artifact ? `<a href="/?view=runs#recovery_91%2F${encodeURIComponent(task.task_id)}" data-view="runs">OPEN RUN →</a>` : '<span></span>'}</article>`;
+  }).join('') || '<div class="analytics-empty">No current recovery tasks are configured.</div>';
+}
+
+async function loadRecovery91() {
+  try {
+    const response = await fetch('/api/recovery-91', {cache: 'no-store'});
+    if (!response.ok) throw new Error(`Server returned ${response.status}`);
+    recovery91Data = await response.json();
+    renderRecovery91();
+  } catch (error) {
+    $('#recovery91-tasks').innerHTML = `<div class="error-state">Could not load current recovery: ${escapeHtml(error.message)}</div>`;
+  }
+}
+
 async function loadRecoveryPilot() {
   try {
     const [response, runsResponse] = await Promise.all([
@@ -1332,12 +1364,13 @@ $('#analytics-reset').addEventListener('click', () => {
 });
 
 const requestedView = new URLSearchParams(location.search).get('view');
-let currentView = ['runs', 'analytics', 'recovery'].includes(requestedView) ? requestedView : 'overview';
+let currentView = ['runs', 'analytics', 'recovery', 'legacy-recovery'].includes(requestedView) ? requestedView : 'overview';
 function setView(view, updateHistory = true) {
-  currentView = ['runs', 'analytics', 'recovery'].includes(view) ? view : 'overview';
+  currentView = ['runs', 'analytics', 'recovery', 'legacy-recovery'].includes(view) ? view : 'overview';
   document.body.classList.toggle('runs-mode', currentView === 'runs');
   document.body.classList.toggle('analytics-mode', currentView === 'analytics');
   document.body.classList.toggle('recovery-mode', currentView === 'recovery');
+  document.body.classList.toggle('legacy-recovery-mode', currentView === 'legacy-recovery');
   document.body.classList.toggle('overview-mode', currentView === 'overview');
   if (updateHistory) history.pushState({view: currentView}, '', currentView === 'overview' ? '/' : `/?view=${currentView}`);
   if (currentView === 'runs') {
@@ -1346,6 +1379,8 @@ function setView(view, updateHistory = true) {
   } else if (currentView === 'analytics') {
     loadAnalytics();
   } else if (currentView === 'recovery') {
+    loadRecovery91();
+  } else if (currentView === 'legacy-recovery') {
     loadRecoveryPilot();
   }
   window.scrollTo({top: 0, behavior: 'smooth'});

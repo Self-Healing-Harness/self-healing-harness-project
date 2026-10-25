@@ -1401,7 +1401,10 @@ def _recovery_rules() -> list[dict]:
         "Environment": ("Timeout, access denied, CAPTCHA", "environment"),
         "Reasoning": ("Missed requirement, loop, premature stop", "reasoning"),
         "Grounding": ("Wrong target or unverified UI state", "grounding"),
+        "Insufficient Budget": ("Baseline action budget exhausted", "budget"),
         "Task/Judge": ("Ambiguous, impossible, stale, or misjudged", "judge"),
+        "Success!": ("Human-confirmed success; judge disagreement", "success"),
+        "Successed": ("Human-confirmed success; judge disagreement", "success"),
     }
     return [
         {
@@ -1415,6 +1418,45 @@ def _recovery_rules() -> list[dict]:
         }
         for cause, method in RECOVERY_METHODS.items()
     ]
+
+
+def _recovery_91() -> dict:
+    """Return readiness and recorded outcomes for the current recovery cohort."""
+    cohort = _read_json(PROJECT_ROOT / "data" / "recovery_91.json", {})
+    tasks = []
+    for selected in cohort.get("tasks", []):
+        task_id = selected.get("task_id", "")
+        directory = PROJECT_ROOT / "results" / "recovery_91" / task_id
+        recovery = _read_json(directory / "recovery.json", {})
+        evaluation = _read_json(directory / "evaluation.json", {})
+        completed = bool(recovery)
+        tasks.append({
+            **selected,
+            "completed": completed,
+            "recovered": recovery.get("recovered") if completed else None,
+            "stopReason": recovery.get("stop_reason", "pending"),
+            "recoveryPass": recovery.get("recovery_pass") if completed else None,
+            "reasoning": evaluation.get("reasoning", ""),
+            "artifact": f"results/recovery_91/{task_id}" if completed else "",
+        })
+    completed = sum(task["completed"] for task in tasks)
+    recovered = sum(task["recovered"] is True for task in tasks)
+    return {
+        "name": cohort.get("name", "Amended 91-task recovery cohort"),
+        "selectedTasks": cohort.get("selected_tasks", 91),
+        "baselinePasses": cohort.get("baseline_passes", 0),
+        "baselineFailures": cohort.get("baseline_failures", len(tasks)),
+        "recoverableTasks": len(tasks),
+        "completed": completed,
+        "recovered": recovered,
+        "notRecovered": sum(task["completed"] and task["recovered"] is False for task in tasks),
+        "pending": len(tasks) - completed,
+        "causeCounts": cohort.get("cause_counts", {}),
+        "modeCounts": cohort.get("mode_counts", {}),
+        "excluded": cohort.get("excluded", []),
+        "rules": _recovery_rules(),
+        "tasks": tasks,
+    }
 
 
 def _recovery_pilot() -> dict:
@@ -1495,7 +1537,10 @@ def _recovery_pilot() -> dict:
     valid_tasks = [item for item in tasks if item["validForEffectiveness"]]
     browser_tasks = [item for item in valid_tasks if item["mode"] == "browser_rerun"]
     methods = []
+    legacy_causes = {str(record.get("human_cause")) for record in summary.get("records", [])}
     for cause, method in RECOVERY_METHODS.items():
+        if cause not in legacy_causes:
+            continue
         recorded = sorted({
             str(record.get("policy")) for record in summary.get("records", [])
             if record.get("human_cause") == cause and record.get("policy")
@@ -1865,6 +1910,9 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 "batches": _past_batches(runs),
                 "recoveryStrategies": _recovery_rules(),
             })
+            return
+        if path == "/api/recovery-91":
+            self._send_json(200, _recovery_91())
             return
         if path == "/api/recovery-pilot":
             self._send_json(200, _recovery_pilot())

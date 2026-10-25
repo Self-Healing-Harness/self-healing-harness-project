@@ -15,7 +15,7 @@ from src.baselines.browser_use import run_browser_use_task
 from src.harness.config import RESULTS_DIR, ensure_dirs
 from src.harness.judge import evaluate
 from src.harness.tasks import load_tasks
-from src.healing.cause_recovery import recovery_instructions, recovery_mode
+from src.healing.cause_recovery import recovery_instructions, recovery_max_steps, recovery_mode
 
 PROJECT_ROOT = Path(__file__).parent.parent
 
@@ -30,6 +30,7 @@ def main() -> None:
     parser.add_argument("--task-id", required=True)
     parser.add_argument("--pilot-file", type=Path, default=PROJECT_ROOT / "data/recovery_pilot_20.json")
     parser.add_argument("--task-file", type=Path, default=PROJECT_ROOT / "data/evaluation_set.json")
+    parser.add_argument("--output-group", default="recovery_pilot")
     parser.add_argument("--headless", action="store_true")
     args = parser.parse_args()
 
@@ -43,7 +44,7 @@ def main() -> None:
     if task is None:
         parser.error(f"Task {args.task_id} is not in {args.task_file}")
 
-    output_dir = RESULTS_DIR / "recovery_pilot" / args.task_id
+    output_dir = RESULTS_DIR / args.output_group / args.task_id
     output_dir.mkdir(parents=True, exist_ok=True)
     previous_recovery_path = output_dir / "recovery.json"
     if previous_recovery_path.exists():
@@ -57,6 +58,7 @@ def main() -> None:
         "task_id": args.task_id,
         "human_cause": cause,
         "label_source": "data/annotations/all_40_failures.xlsx#Human Label",
+        "max_steps": recovery_max_steps(cause),
         "mode": mode,
         "policy": recovery_instructions(cause),
         "human_recovery_note": annotation.get("human_recovery_note", ""),
@@ -70,12 +72,13 @@ def main() -> None:
         reevaluation = evaluate(args.task_id, description, task_dir=baseline_dir)
         (output_dir / "judge_reevaluation.json").write_text(json.dumps(reevaluation, indent=2) + "\n")
         changed = bool(reevaluation.get("pass")) != bool(baseline_evaluation.get("pass"))
+        recovered = not bool(baseline_evaluation.get("pass")) and bool(reevaluation.get("pass"))
         record.update({
             "baseline_pass": bool(baseline_evaluation.get("pass")),
             "recovery_pass": bool(reevaluation.get("pass")),
-            "recovered": False,
+            "recovered": recovered,
             "judge_ruling_changed": changed,
-            "stop_reason": "human_adjudication_required" if changed else "judge_upheld",
+            "stop_reason": "judge_ruling_changed" if recovered else "human_adjudication_required",
             "valid_for_effectiveness": True,
         })
     else:
@@ -87,17 +90,22 @@ def main() -> None:
             "human_recovery_note": record["human_recovery_note"],
             "retry_count": 1,
         }
+        run_options = {
+            "reference_length": task.get("reference_length"),
+            "headless": args.headless,
+            "task_dir": output_dir,
+            "recovery_instructions": record["policy"],
+            "condition": "browser_use_deterministic_recovery",
+            "recovery_metadata": metadata,
+            "som_overlay": True,
+        }
+        if record["max_steps"] is not None:
+            run_options["max_steps"] = record["max_steps"]
         outcome = asyncio.run(run_browser_use_task(
             args.task_id,
             description,
             task.get("website") or task.get("start_url"),
-            reference_length=task.get("reference_length"),
-            headless=args.headless,
-            task_dir=output_dir,
-            recovery_instructions=record["policy"],
-            condition="browser_use_deterministic_recovery",
-            recovery_metadata=metadata,
-            som_overlay=True,
+            **run_options,
         ))
         result = outcome["result"]
         execution_text = " ".join(
@@ -120,7 +128,7 @@ def main() -> None:
             "stop_reason": "provider_capacity_block" if provider_blocked else "success" if recovered else f"{cause.lower().replace('/', '_')}_recovery_exhausted",
             "valid_for_effectiveness": not provider_blocked,
             "som_overlay_enabled": True,
-            "som_overlay_directory": f"results/recovery_pilot/{args.task_id}/trajectory_som",
+            "som_overlay_directory": f"results/{args.output_group}/{args.task_id}/trajectory_som",
         })
 
     record["finished_at"] = datetime.now(timezone.utc).isoformat()

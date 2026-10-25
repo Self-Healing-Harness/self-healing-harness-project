@@ -61,7 +61,7 @@ def test_dashboard_uses_the_canonical_recorded_recovery_policy():
     methods = {method["cause"]: method for method in pilot["methods"]}
     rules = {rule["cause"]: rule for rule in _recovery_rules()}
 
-    assert set(methods) == set(RECOVERY_INSTRUCTIONS)
+    assert set(methods) == {"Environment", "Reasoning", "Grounding", "Task/Judge"}
     assert all(method["matchesRecordedPilot"] for method in methods.values())
     assert all(methods[cause]["pilotPolicy"] == RECOVERY_INSTRUCTIONS[cause] for cause in methods)
     assert all(rules[cause]["rule"] == RECOVERY_INSTRUCTIONS[cause] for cause in rules)
