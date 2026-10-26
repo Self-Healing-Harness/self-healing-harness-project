@@ -1439,6 +1439,8 @@ def _recovery_91() -> dict:
             **selected,
             "completed": completed,
             "recovered": recovery.get("recovered") if completed else None,
+            "validForEffectiveness": recovery.get("valid_for_effectiveness") if completed else None,
+            "recoveryVariant": recovery.get("recovery_variant") if completed else None,
             "stopReason": recovery.get("stop_reason", "pending"),
             "recoveryPass": recovery.get("recovery_pass") if completed else None,
             "reasoning": evaluation.get("reasoning", ""),
@@ -1447,6 +1449,21 @@ def _recovery_91() -> dict:
         })
     completed = sum(task["completed"] for task in tasks)
     recovered = sum(task["recovered"] is True for task in tasks)
+    cause_results: dict[str, dict[str, int]] = {}
+    for task in tasks:
+        bucket = cause_results.setdefault(
+            str(task.get("cause", "Unknown")),
+            {"selected": 0, "completed": 0, "scoreable": 0, "recovered": 0, "excluded": 0},
+        )
+        bucket["selected"] += 1
+        if task["completed"]:
+            bucket["completed"] += 1
+            if task.get("validForEffectiveness") is False:
+                bucket["excluded"] += 1
+            else:
+                bucket["scoreable"] += 1
+                if task["recovered"] is True:
+                    bucket["recovered"] += 1
     return {
         "name": cohort.get("name", "Amended 91-task recovery cohort"),
         "selectedTasks": cohort.get("selected_tasks", 91),
@@ -1458,6 +1475,7 @@ def _recovery_91() -> dict:
         "notRecovered": sum(task["completed"] and task["recovered"] is False for task in tasks),
         "pending": len(tasks) - completed,
         "causeCounts": cohort.get("cause_counts", {}),
+        "causeResults": cause_results,
         "modeCounts": cohort.get("mode_counts", {}),
         "excluded": cohort.get("excluded", []),
         "rules": _recovery_rules(),

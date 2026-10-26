@@ -1050,6 +1050,20 @@ function renderRecovery91() {
       <div><span>${escapeHtml(rule.cause)}</span><strong>${counts[rule.cause]}</strong></div>
       <p>${escapeHtml(rule.summary)}</p><div class="recovery-method-stop"><b>STOP RULE</b>${escapeHtml(rule.stop)}</div>
     </article>`).join('');
+  const results = data.causeResults || {};
+  const resultCards = (data.rules || []).filter(rule => results[rule.cause] && results[rule.cause].completed > 0).map(rule => {
+    const r = results[rule.cause];
+    const denom = r.scoreable != null ? r.scoreable : r.completed;
+    const rate = denom ? Math.round((r.recovered / denom) * 100) : 0;
+    const excluded = r.excluded ? ` · ${r.excluded} excluded` : '';
+    return `
+    <article class="recovery-cause-card ${escapeHtml(rule.tone || '')}">
+      <div><span>${escapeHtml(rule.cause)}</span><strong>${r.recovered}/${denom}</strong></div>
+      <p>${rate}% recovered${excluded} · ${escapeHtml(rule.summary)}</p>
+      <div class="recovery-method-stop"><b>METHOD</b>${escapeHtml(rule.steps && rule.steps[0] ? rule.steps[0] : rule.summary)}</div>
+    </article>`;
+  }).join('');
+  $('#recovery91-results').innerHTML = resultCards || '<div class="analytics-empty">No completed recovery runs yet.</div>';
   $('#recovery91-tasks').innerHTML = (data.tasks || []).map(task => {
     const state = !task.completed ? ['PENDING', 'pending'] : task.recovered ? ['RECOVERED', 'recovered'] : ['NOT RECOVERED', 'excluded'];
     return `<article class="recovery-task ${state[1]}"><div class="recovery-task-status"><span class="outcome ${task.recovered ? 'pass' : task.completed ? 'fail' : 'pending'}">${state[0]}</span><span class="recovery-som">${escapeHtml(task.mode === 'judge_only' ? 'JUDGE ONLY' : task.max_steps ? `${task.max_steps} STEPS` : '15 STEPS')}</span></div><div class="recovery-task-main"><strong>${escapeHtml(task.task)}</strong><small>${escapeHtml(task.task_id)}</small><p>${escapeHtml(task.human_root_cause || task.policy)}</p></div><div class="recovery-task-result"><span>${escapeHtml(task.cause)}</span><small>${escapeHtml(task.stopReason || 'pending')}</small></div>${task.runId ? `<a href="/?view=runs#${encodeURIComponent(task.runId)}">OPEN RUN →</a>` : '<span></span>'}</article>`;

@@ -1,0 +1,311 @@
+INFO     [service] Using anonymized telemetry, see https://docs.browser-use.com/development/monitoring/telemetry.
+INFO     [Agent] 🔗 Found URL in task: https://www.bbb.org/, adding as initial action...
+INFO     [Agent] [34m🎯 Task: Start at https://www.bbb.org/ and complete this task: Look for the best rated BBB accredited charity near 12023.
+Do not complete purchases, send messages, create accounts, or make irreversible submissions. Stop immediately before any such final action.
+
+DETERMINISTIC RECOVERY INSTRUCTIONS:
+First convert every explicit task requirement into a checklist. You have a maximum of 30 steps. Prioritize unmet constraints, reserve enough steps to verify the final result, and do not finish until every checklist item has visible evidence or is explicitly unavailable.[0m
+INFO     [Agent] Starting a browser-use agent with version 0.13.11, with provider=openrouter and model=google/gemini-3-flash-preview
+INFO     [BrowserSession] Setting viewport to 1280x720 with device scale factor 1.0 whereas original device scale factor was 1.0
+INFO     [Agent]   ▶️   [34mnavigate[0m: [35murl[0m: https://www.bbb.org/, [35mnew_tab[0m: False
+INFO     [tools] 🔗 Navigated to https://www.bbb.org/
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 1:
+INFO     [Agent]   [32m👍 Eval: Successfully navigated to BBB.org. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Starting the task to find the best-rated BBB accredited charity near zip code 12023.
+INFO     [Agent]   [34m🎯 Next goal: Accept cookies and then search for 'charity' near '12023'.[0m
+INFO     [Agent]   ▶️   [34mwrite_file[0m: [35mfile_name[0m: todo.md, [35mcontent[0m: # BBB Charity Search Task
+
+- [ ] Search for 'charity' near '12023'
+- [ ] Filter for 'BBB Accredited'
+- [ ] Identify the best-rated charity
+- [ ] Verif..., [35mappend[0m: False, [35mtrailing_newline[0m: True, [35mleading_newline[0m: False
+INFO     [tools] 💾 Data written to file todo.md successfully. File location: /var/folders/1k/4lxj31hs07lc9dpcjsyb0xw40000gq/T/browser_use_agent_05483c50cc9b04c8ac44c574758fb2bd_1792960765/browseruse_agent_data/todo.md
+INFO     [Agent] 📋 Plan updated with 6 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 2:
+INFO     [Agent]   [32m👍 Eval: Successfully navigated to BBB.org and initialized the todo list. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Starting the search process. I need to search for 'charity' near '12023' and then filter for BBB accreditation.
+INFO     [Agent]   [34m🎯 Next goal: Accept cookies and then input 'charity' into the search field and '12023' into the location field.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 194
+INFO     [tools] 🖱️ Clicked button "Accept All Cookies" name=allow-all
+INFO     [Agent] 📋 Plan updated with 6 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 3:
+INFO     [Agent]   [32m👍 Eval: Successfully clicked 'Accept All Cookies'. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Cookies accepted. Now proceeding to search for 'charity' in zip code '12023'.
+INFO     [Agent]   [34m🎯 Next goal: Input 'charity' and '12023' into the search fields and submit.[0m
+INFO     [Agent]   ▶️   [34minput[0m: [35mindex[0m: 21, [35mtext[0m: charity, [35mclear[0m: True
+INFO     [BrowserSession] ⌨️ Typed "charity" into element with index 21
+INFO     [Agent] 📋 Plan updated with 6 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 4:
+INFO     [Agent]   [32m👍 Eval: Successfully typed 'charity' into the search field. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Typed 'charity' into the search box. Now need to input the zip code '12023' into the location field.
+INFO     [Agent]   [34m🎯 Next goal: Input the zip code '12023' into the location field.[0m
+INFO     [Agent]   ▶️   [34mevaluate[0m: [35mcode[0m: (function(){const el = document.querySelector('input[name="find_location"]') || document.querySelector('input[placeholder*="City, State"]') || documen...
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 5:
+INFO     [Agent]   [32m👍 Eval: Successfully entered '12023' into the location field. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Search terms 'charity' and '12023' are entered. Next step is to execute the search and then filter for BBB accreditation.
+INFO     [Agent]   [34m🎯 Next goal: Click the search button to view results for charities near 12023.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 119
+INFO     [tools] 🖱️ Clicked button "Search"
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 6:
+INFO     [Agent]   [31m⚠️ Eval: The search was executed, but the location defaulted to 'Opelika, AL' instead of '12023'. Verdict: Failure (Location mismatch)[0m
+INFO     [Agent]   🧠 Memory: Attempted search for 'charity' in '12023'. The site redirected or defaulted to 'Opelika, AL'. I need to re-enter '12023' in the location field and search again.
+INFO     [Agent]   [34m🎯 Next goal: Re-enter zip code '12023' into the location field and click search.[0m
+INFO     [Agent]   ▶️   [34minput[0m: [35mindex[0m: 2589, [35mtext[0m: 12023, [35mclear[0m: True
+INFO     [BrowserSession] ⌨️ Typed "12023" into element with index 2589
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 7:
+INFO     [Agent]   [32m👍 Eval: Successfully typed '12023' into the location field and the suggestion dropdown appeared. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Entered 'charity' and '12023'. Now selecting the location from the autocomplete dropdown to ensure the search is performed for the correct area.
+INFO     [Agent]   [34m🎯 Next goal: Click the '12023' suggestion in the location dropdown to set the search area.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 2589
+INFO     [tools] 🖱️ Clicked input role=combobox id=find_loc name=find_loc
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 8:
+INFO     [Agent]   [32m👍 Eval: Successfully typed '12023' and the autocomplete suggestion appeared. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Attempting to set location to 12023. Suggestion dropdown is active. Once selected, I will re-run the search for 'charity'.
+INFO     [Agent]   [34m🎯 Next goal: Click the '12023' suggestion in the location dropdown to lock in the correct zip code.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 5148
+INFO     [tools] 🖱️ Clicked li role=option "12023" id=find_loc-1
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 9:
+INFO     [Agent]   [32m👍 Eval: Successfully selected '12023' from the autocomplete dropdown. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Location '12023' has been selected in the input field. Now I need to trigger the search to update the results from Opelika, AL to the target zip code.
+INFO     [Agent]   [34m🎯 Next goal: Click the search button to update results for zip code 12023.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 3168
+INFO     [tools] 🖱️ Clicked button "Search"
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 10:
+INFO     [Agent]   [32m👍 Eval: Successfully updated the search results for zip code 12023. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Search results for 'charity' near '12023' are loaded. Now I need to filter for BBB accreditation and find the best-rated charity.
+INFO     [Agent]   [34m🎯 Next goal: Apply the 'BBB Accredited' filter to the search results.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 5846
+INFO     [tools] 🖱️ Clicked div "Filter
+close
+Filter by
+BBB Acc..."
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 11:
+INFO     [Agent]   [32m👍 Eval: Successfully opened the filter menu. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Search results for 'charity' near '12023' are displayed. I am now applying the 'BBB Accredited' filter to meet the user's requirement.
+INFO     [Agent]   [34m🎯 Next goal: Click the 'BBB Accredited' checkbox to filter the results.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 5846
+INFO     [tools] 🖱️ Clicked div "Filter
+close
+Filter by
+BBB Acc..."
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 12:
+INFO     [Agent]   [32m👍 Eval: The filter menu was opened, but the 'BBB Accredited' filter was not yet selected. Verdict: Success (in opening the menu).[0m
+INFO     [Agent]   🧠 Memory: Search results for 'charity' near '12023' are loaded. I am currently applying the 'BBB Accredited' filter. Once applied, I will look for the best-rated charity (A+).
+INFO     [Agent]   [34m🎯 Next goal: Click the 'BBB Accredited' checkbox to filter the search results.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 5846
+INFO     [tools] 🖱️ Clicked div "Filter
+close
+Filter by
+BBB Acc..."
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 13:
+INFO     [Agent]   [32m👍 Eval: The filter menu was successfully opened, but the 'BBB Accredited' filter has not been applied yet. Verdict: Success in opening menu.[0m
+INFO     [Agent]   🧠 Memory: Search results for 'charity' near '12023' are loaded. I am now applying the 'BBB Accredited' filter. I will then identify the best-rated charity from the filtered list.
+INFO     [Agent]   [34m🎯 Next goal: Click the 'BBB Accredited' checkbox to filter the search results.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 5846
+INFO     [tools] 🖱️ Clicked div "Filter
+close
+Filter by
+BBB Acc..."
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 14:
+INFO     [Agent]   [32m👍 Eval: The filter menu was opened, but the 'BBB Accredited' filter was not yet selected. Verdict: Success in opening the menu.[0m
+INFO     [Agent]   🧠 Memory: Search results for 'charity' near '12023' are loaded. I am currently applying the 'BBB Accredited' filter. Once applied, I will look for the best-rated charity (A+).
+INFO     [Agent]   [34m🎯 Next goal: Click the 'BBB Accredited' checkbox to filter the search results.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 5846
+INFO     [tools] 🖱️ Clicked div "Filter
+close
+Filter by
+BBB Acc..."
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 15:
+INFO     [Agent] 🔁 Loop detection nudge injected (repetition=5, stagnation=4)
+INFO     [Agent]   [32m👍 Eval: The filter menu was interacted with, but the 'BBB Accredited' checkbox was not successfully toggled. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: I have successfully searched for 'charity' in '12023'. I am now struggling to apply the 'BBB Accredited' filter. I will use a more precise method to find and click the checkbox.
+INFO     [Agent]   [34m🎯 Next goal: Locate and click the 'BBB Accredited' checkbox using a CSS selector to ensure the filter is applied.[0m
+INFO     [Agent]   ▶️   [34mfind_elements[0m: [35mselector[0m: input[type='checkbox'], label, [35mattributes[0m: ['aria-label', 'name'], [35mmax_results[0m: 20, [35minclude_text[0m: True
+INFO     [tools] 🔍 Found 70 elements matching "input[type='checkbox'], label".
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 16:
+INFO     [Agent] 🔁 Loop detection nudge injected (repetition=5, stagnation=5)
+INFO     [Agent]   [32m👍 Eval: The attempt to find elements was successful, but I haven't yet clicked the specific checkbox for BBB Accreditation. Verdict: Uncertain.[0m
+INFO     [Agent]   🧠 Memory: I have searched for 'charity' in '12023'. I am currently trying to apply the 'BBB Accredited' filter. I've tried clicking the filter area 5 times with no change in page state. I am now switching to a more granular element search to find the correct index.
+INFO     [Agent]   [34m🎯 Next goal: Identify the correct index for the 'BBB Accredited' checkbox and click it.[0m
+INFO     [Agent]   ▶️   [34mfind_elements[0m: [35mselector[0m: label, [35mattributes[0m: ['for'], [35mmax_results[0m: 50, [35minclude_text[0m: True
+INFO     [tools] 🔍 Found 44 elements matching "label".
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 17:
+INFO     [Agent] 🔁 Loop detection nudge injected (repetition=5, stagnation=6)
+INFO     [Agent]   [32m👍 Eval: The attempt to find labels was successful, but I have not yet clicked the specific 'BBB Accredited' checkbox. Verdict: Uncertain.[0m
+INFO     [Agent]   🧠 Memory: I am on the search results page for 'charity' near '12023'. I need to apply the 'BBB Accredited' filter. Previous attempts to click the filter div failed to update the results.
+INFO     [Agent]   [34m🎯 Next goal: Identify and click the specific 'BBB Accredited' checkbox element.[0m
+INFO     [Agent]   ▶️   [34mfind_elements[0m: [35mselector[0m: input[type='checkbox'], [35mattributes[0m: ['id', 'name', 'aria-label'], [35mmax_results[0m: 10, [35minclude_text[0m: True
+INFO     [tools] 🔍 Found 26 elements matching "input[type='checkbox']".
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 18:
+INFO     [Agent] 🔁 Loop detection nudge injected (repetition=5, stagnation=7)
+INFO     [Agent]   [32m👍 Eval: I successfully identified that there are 26 checkboxes on the page, but I haven't yet clicked the one for 'BBB Accredited'. Verdict: Uncertain.[0m
+INFO     [Agent]   🧠 Memory: I am on the search results page for 'charity' near '12023'. I need to apply the 'BBB Accredited' filter. I've tried clicking the filter area multiple times. I am now looking for the specific checkbox index.
+INFO     [Agent]   [34m🎯 Next goal: Find the specific index for the 'BBB Accredited' checkbox and click it.[0m
+INFO     [Agent]   ▶️   [34mfind_elements[0m: [35mselector[0m: label, [35mattributes[0m: ['for'], [35mmax_results[0m: 50, [35minclude_text[0m: True
+INFO     [tools] 🔍 Found 44 elements matching "label".
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 19:
+INFO     [Agent] 🔁 Loop detection nudge injected (repetition=5, stagnation=8)
+INFO     [Agent]   [32m👍 Eval: The attempt to find labels and checkboxes was successful, but I have not yet successfully toggled the 'BBB Accredited' filter. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: I am on the search results page for 'charity' near '12023'. I have tried clicking the filter area multiple times. I am now using JavaScript to force the click on the 'BBB Accredited' checkbox.
+INFO     [Agent]   [34m🎯 Next goal: Use JavaScript to click the 'BBB Accredited' checkbox to filter the results.[0m
+INFO     [Agent]   ▶️   [34mevaluate[0m: [35mcode[0m: (function(){ const labels = Array.from(document.querySelectorAll('label')); const targetLabel = labels.find(l => l.textContent.includes('BBB Accredite...
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 20:
+INFO     [Agent] 🔁 Loop detection nudge injected (repetition=5, stagnation=0)
+INFO     [Agent]   [32m👍 Eval: Successfully applied the 'BBB Accredited' filter using JavaScript. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Applied 'BBB Accredited' filter for 'charity' near '12023'. Results are currently loading. Next, I will identify the best-rated charity from the refreshed list.
+INFO     [Agent]   [34m🎯 Next goal: Wait for the search results to finish loading and then identify the best-rated charity.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 3
+INFO     [tools] 🕒 waited for 3 seconds
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 21:
+INFO     [Agent] 🔁 Loop detection nudge injected (repetition=5, stagnation=0)
+INFO     [Agent]   [32m👍 Eval: Successfully applied the 'BBB Accredited' filter and waited for results. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Applied 'BBB Accredited' filter for 'charity' near '12023'. Found 6 results, multiple with A+ rating. Now extracting details to identify the 'best rated' one.
+INFO     [Agent]   [34m🎯 Next goal: Extract details of the top A+ rated accredited charities to identify the best one.[0m
+INFO     [Agent]   ▶️   [34mextract[0m: [35mquery[0m: List the names, BBB ratings, and any customer review scores for the BBB accredited charities shown in the search results., [35mextract_links[0m: True, [35mextract_images[0m: False, [35mstart_from_char[0m: 0, [35malready_collected[0m: []
+INFO     [tools] 📄 <url>
+https://www.bbb.org/search?find_country=USA&find_loc=12023&find_text=charity&page=1&touched=1
+</url>
+<query>
+List the names, BBB ratings, and any customer review scores for the BBB accredited charities shown in the search results.
+</query>
+<result>
+Based on the search results provided, here are the BBB accredited charities and organizations:
+
+*   **Charity Fundraising**
+    *   **BBB Rating:** A+
+    *   **Customer Review Score:** Not available
+*   **Helping Hands of America Foundation, Inc.**
+    *   **BBB Rating:** A+
+    *   **Customer Review Score:** Not available
+*   **Walpole Chamber of Commerce**
+    *   **BBB Rating:** A+
+    *   **Customer Review Score:** Not available
+*   **Tri-Town Chamber of Commerce, Inc.**
+    *   **BBB Rating:** A+
+    *   **Customer Review Score:** Not available
+*   **Charity Grow**
+    *   **BBB Rating:** A+
+    *   **Customer Review Score:** Not available
+</result>
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 22:
+INFO     [Agent] 🔁 Loop detection nudge injected (repetition=5, stagnation=0)
+INFO     [Agent]   [32m👍 Eval: Successfully extracted the first few A+ rated accredited charities, but found no customer review scores to differentiate them. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Found 6 BBB accredited charities near 12023, all with A+ ratings. Need to check for customer reviews to identify the 'best' one among the A+ rated options.
+INFO     [Agent]   [34m🎯 Next goal: Scroll down to view the remaining search results and check for customer reviews.[0m
+INFO     [Agent]   ▶️   [34mscroll[0m: [35mdown[0m: True, [35mpages[0m: 1.0, [35mindex[0m: None
+INFO     [tools] 🔍 Scrolled down 720px
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 23:
+INFO     [Agent] Step budget warning: 23/30 (76%)
+INFO     [Agent] 🔁 Loop detection nudge injected (repetition=5, stagnation=0)
+INFO     [Agent]   [32m👍 Eval: Successfully scrolled and reviewed the search results for accredited charities near 12023. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Found 6 BBB accredited charities near 12023. All have an A+ rating. No customer reviews are available for any of them to further rank them. The list includes Charity Fundraising, Helping Hands of America Foundation, Inc., Walpole Chamber of Commerce, Tri-Town Chamber of Commerce, Inc., and Charity Grow.
+INFO     [Agent]   [34m🎯 Next goal: Finalize the task and report the best-rated accredited charities found.[0m
+INFO     [Agent]   ▶️   [34mdone[0m: [35mtext[0m: I have searched for BBB accredited charities near zip code 12023. The search returned 6 results, all of which hold the highest BBB rating of A+. 
+
+The..., [35msuccess[0m: True, [35mfiles_to_display[0m: []
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+📄 [32m Final Result:[0m 
+I have searched for BBB accredited charities near zip code 12023. The search returned 6 results, all of which hold the highest BBB rating of A+. 
+
+The best-rated accredited charities/organizations found are:
+1. **Charity Fundraising** (A+ Rated, Accredited)
+2. **Helping Hands of America Foundation, Inc.** (A+ Rated, Accredited)
+3. **Walpole Chamber of Commerce** (A+ Rated, Accredited)
+4. **Tri-Town Chamber of Commerce, Inc.** (A+ Rated, Accredited)
+5. **Charity Grow** (A+ Rated, Accredited)
+
+No customer review scores were available for these specific results to further distinguish between them. All listed entities meet the criteria for being the 'best rated' due to their A+ status and BBB accreditation.
+
+
+INFO     [Agent] ✅ Task completed successfully
+INFO     [BrowserSession] 📢 on_BrowserStopEvent - Calling reset() (force=True, keep_alive=False)
+INFO     [BrowserSession] [SessionManager] Cleared all owned data (targets, sessions, mappings)
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] 📢 on_BrowserStopEvent - Calling reset() (force=False, keep_alive=False)
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] ✅ Browser session reset complete
+{
+  "task_id": "05483c50cc9b04c8ac44c574758fb2bd",
+  "human_cause": "Insufficient Budget",
+  "label_source": "data/annotations/all_40_failures.xlsx#Human Label",
+  "max_steps": 30,
+  "mode": "browser_rerun",
+  "policy": "First convert every explicit task requirement into a checklist. You have a maximum of 30 steps. Prioritize unmet constraints, reserve enough steps to verify the final result, and do not finish until every checklist item has visible evidence or is explicitly unavailable.",
+  "human_recovery_note": "",
+  "baseline_artifact": "results/browser_use/05483c50cc9b04c8ac44c574758fb2bd",
+  "started_at": "2026-10-25T20:39:24.616216+00:00",
+  "agent_status": "done",
+  "recovery_pass": true,
+  "recovered": true,
+  "stop_reason": "success",
+  "valid_for_effectiveness": true,
+  "som_overlay_enabled": true,
+  "som_overlay_directory": "results/recovery_current_20/05483c50cc9b04c8ac44c574758fb2bd/trajectory_som",
+  "finished_at": "2026-10-25T20:42:01.537792+00:00"
+}
