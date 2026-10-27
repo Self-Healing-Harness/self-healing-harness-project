@@ -46,6 +46,10 @@ RUN_STATE = {
     "activeTaskIds": [], "workers": 5,
 }
 BATCHES_DIR = PROJECT_ROOT / "results" / "batches"
+ORACLE_LABELS_FILE = PROJECT_ROOT / "data" / "oracle_labels_30.json"
+ORACLE_GROUP = "experiment_30"
+# Cause taxonomy a human oracle may assign (mirrors the classifier's 5 classes).
+ORACLE_CAUSES = ("Environment", "Reasoning", "Grounding", "Insufficient Budget", "Task/Judge")
 
 OPENROUTER_MODEL_CHOICES = [
     {"id": "openai/gpt-4o-mini", "label": "GPT-4o mini"},
@@ -1560,6 +1564,95 @@ def _pipeline_experiment() -> dict:
     }
 
 
+def _oracle_labels() -> dict[str, dict]:
+    """Load saved human oracle labels: {task_id: {label, note, labeledAt}}."""
+    data = _read_json(ORACLE_LABELS_FILE, {})
+    return data if isinstance(data, dict) else {}
+
+
+def _save_oracle_label(task_id: str, label: str, note: str) -> dict:
+    """Persist (or clear) one human oracle cause label atomically."""
+    if label and label not in ORACLE_CAUSES:
+        raise ValueError(f"Unknown cause label: {label}")
+    labels = _oracle_labels()
+    if label:
+        labels[task_id] = {"label": label, "note": note, "labeledAt": datetime.now(timezone.utc).isoformat()}
+    else:
+        labels.pop(task_id, None)
+    ORACLE_LABELS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    temporary = ORACLE_LABELS_FILE.with_suffix(".tmp")
+    temporary.write_text(json.dumps(labels, indent=2, ensure_ascii=False) + "\n")
+    temporary.replace(ORACLE_LABELS_FILE)
+    return labels.get(task_id, {})
+
+
+def _oracle_labeling() -> dict:
+    """Return the held-out baseline failures for human cause labeling.
+
+    One card per baseline failure (the only runs that need a cause), carrying the
+    task, WebJudge reasoning, the baseline trajectory screenshots, the automated
+    classifier's guess (hidden by default to avoid anchoring), and any saved
+    human label. Saved labels drive the oracle recovery rerun.
+    """
+    group = PROJECT_ROOT / "results" / ORACLE_GROUP
+    summary = _read_json(group / "experiment_summary.json", {})
+    records = summary.get("records", [])
+    saved = _oracle_labels()
+
+    causes = [{
+        "cause": cause,
+        "summary": str(RECOVERY_METHODS.get(cause, {}).get("summary", "")),
+        "recovery": ("Human handoff — not auto-recovered" if cause == "Task/Judge"
+                     else str(RECOVERY_INSTRUCTIONS.get(cause, ""))),
+        "maxSteps": RECOVERY_METHODS.get(cause, {}).get("max_steps"),
+    } for cause in ORACLE_CAUSES]
+
+    failures = []
+    for record in records:
+        if record.get("baseline_pass"):
+            continue
+        task_id = record.get("task_id", "")
+        baseline_dir = group / task_id / "baseline"
+        evaluation = _read_json(baseline_dir / "evaluation.json", {})
+        classification = _read_json(baseline_dir / "classification.json", {})
+        screenshots = [
+            f"/artifacts/results/{ORACLE_GROUP}/{task_id}/baseline/trajectory/{shot.name}"
+            for shot in sorted((baseline_dir / "trajectory").glob("*.png"))
+        ]
+        entry = saved.get(task_id, {})
+        failures.append({
+            "taskId": task_id,
+            "difficulty": record.get("difficulty"),
+            "task": record.get("task", ""),
+            "website": record.get("website", ""),
+            "baselineSteps": record.get("baseline_steps"),
+            "baselineBlocked": record.get("baseline_blocked"),
+            "judgeReasoning": evaluation.get("reasoning", ""),
+            "judgeKeyPoints": evaluation.get("key_points", ""),
+            "screenshots": screenshots,
+            "finalScreenshot": screenshots[-1] if screenshots else None,
+            "autoCause": classification.get("failure_type") or record.get("predicted_cause"),
+            "autoSummary": classification.get("summary", ""),
+            "humanLabel": entry.get("label"),
+            "note": entry.get("note", ""),
+            "labeledAt": entry.get("labeledAt"),
+            "artifact": f"results/{ORACLE_GROUP}/{task_id}/baseline",
+        })
+
+    labeled = sum(1 for f in failures if f["humanLabel"])
+    return {
+        "name": f"Oracle human labeling — held-out OMW baseline failures ({len(failures)})",
+        "group": ORACLE_GROUP,
+        "causes": causes,
+        "failures": failures,
+        "labeledCount": labeled,
+        "totalFailures": len(failures),
+        "labelsFile": str(ORACLE_LABELS_FILE.relative_to(PROJECT_ROOT)),
+        "allLabeled": bool(failures) and labeled == len(failures),
+        "rerunCommand": "python3 scripts/run_pipeline_experiment.py --mode oracle --resume --headless",
+    }
+
+
 def _recovery_pilot() -> dict:
     """Return the completed balanced pilot with task names and artifact links."""
     summary = _read_json(PROJECT_ROOT / "experiments" / "recovery_pilot_20_results.json", {})
@@ -2018,6 +2111,9 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         if path == "/api/pipeline-experiment":
             self._send_json(200, _pipeline_experiment())
             return
+        if path == "/api/oracle-labeling":
+            self._send_json(200, _oracle_labeling())
+            return
         if path == "/api/recovery-pilot":
             self._send_json(200, _recovery_pilot())
             return
@@ -2052,6 +2148,16 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 note = str(body.get("note", "")).strip()
                 _save_human_review(phase, check_id, passed, note)
                 self._send_json(200, {"saved": True})
+                return
+            if path == "/api/oracle-label":
+                task_id = str(body["taskId"]).strip()
+                label = str(body.get("label", "")).strip()
+                note = str(body.get("note", "")).strip()[:2000]
+                if not task_id:
+                    raise ValueError("taskId is required")
+                saved = _save_oracle_label(task_id, label, note)
+                self._send_json(200, {"saved": True, "taskId": task_id, "entry": saved,
+                                      "labeledCount": sum(1 for v in _oracle_labels().values() if v.get("label"))})
                 return
             if path == "/api/roadmap-check":
                 _set_roadmap_item(int(body["phase"]), int(body["itemIndex"]), body.get("done") is True)

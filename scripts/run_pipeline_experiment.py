@@ -34,13 +34,24 @@ def main() -> None:
     parser.add_argument("--output-group", default="experiment_30")
     parser.add_argument("--classifier-engine", default="llm")
     parser.add_argument("--classifier-model", default="google/gemini-3-flash-preview")
-    parser.add_argument("--mode", choices=["our_method", "naive_restart"], default="our_method")
+    parser.add_argument("--mode", choices=["our_method", "naive_restart", "oracle"], default="our_method")
+    parser.add_argument("--oracle-labels", type=Path, default=PROJECT_ROOT / "data" / "oracle_labels_30.json",
+                        help="Human oracle labels (mode=oracle): {task_id: {label: <cause>}}")
     parser.add_argument("--workers", type=int, choices=range(1, 6), default=5)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--n", type=int, help="Run only the first N tasks (smoke test)")
     args = parser.parse_args()
-    out_name = "pipeline.json" if args.mode == "our_method" else "pipeline_naive.json"
+    out_name = {"our_method": "pipeline.json", "naive_restart": "pipeline_naive.json",
+                "oracle": "pipeline_oracle.json"}[args.mode]
+
+    oracle_labels: dict[str, str] = {}
+    if args.mode == "oracle":
+        if not args.oracle_labels.exists():
+            parser.error(f"Oracle labels not found: {args.oracle_labels}. Label the failures in the dashboard first.")
+        raw = json.loads(args.oracle_labels.read_text())
+        oracle_labels = {tid: (entry.get("label") if isinstance(entry, dict) else entry)
+                         for tid, entry in raw.items()}
 
     payload = json.loads(args.task_file.read_text())
     tasks = payload["tasks"]
@@ -64,6 +75,8 @@ def main() -> None:
             "--classifier-engine", args.classifier_engine,
             "--classifier-model", args.classifier_model,
         ]
+        if args.mode == "oracle" and oracle_labels.get(task_id):
+            command += ["--human-cause", oracle_labels[task_id]]
         if args.resume:
             command.append("--resume")
         if args.headless:
@@ -119,10 +132,12 @@ def main() -> None:
                                         for c in by_cause},
         "records": summary,
     }
-    summary_name = "experiment_summary.json" if args.mode == "our_method" else "experiment_summary_naive.json"
+    summary_name = {"our_method": "experiment_summary.json", "naive_restart": "experiment_summary_naive.json",
+                    "oracle": "experiment_summary_oracle.json"}[args.mode]
     (results_dir / summary_name).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
-    condition = "OUR METHOD" if args.mode == "our_method" else "NAIVE RESTART"
+    condition = {"our_method": "OUR METHOD", "naive_restart": "NAIVE RESTART",
+                 "oracle": "ORACLE (HUMAN)"}[args.mode]
     print(f"\n==== BASELINE vs. {condition} ====")
     print(f"tasks scored: {n}" + (f"  ({len(errors)} errors)" if errors else ""))
     print(f"  Baseline     : {baseline_pass}/{n} = {report['baseline']['rate']:.0%}")
@@ -130,11 +145,12 @@ def main() -> None:
           f"(+{final_pass - baseline_pass} tasks, +{report['lift']['points']:.0%})")
     print(f"  recovered    : {recovered} of {recovery_attempts} rerun attempts")
     print(f"  human handoff: {human}")
-    if by_cause and args.mode == "our_method":
-        print("  recovery by predicted cause (recovered/attempted):")
+    if by_cause and args.mode in {"our_method", "oracle"}:
+        label = "human cause" if args.mode == "oracle" else "predicted cause"
+        print(f"  recovery by {label} (recovered/attempted):")
         for c in by_cause:
             print(f"    {str(c):<20} {recov_by_cause[c]}/{by_cause[c]}")
-    print(f"\nwrote {results_dir / 'experiment_summary.json'}")
+    print(f"\nwrote {results_dir / summary_name}")
     raise SystemExit(1 if errors else 0)
 
 

@@ -55,6 +55,11 @@
         <div id="pipeline-exp-decomp" class="pipeline-exp-decomp"></div>
         <div id="pipeline-exp-tasks" class="recovery-task-list"></div>
       </section>
+      <section class="analytics-panel recovery-cause-panel oracle-labeling-panel">
+        <div class="analytics-panel-title"><span>05</span><div><h2>Oracle human labeling</h2><p>Label each held-out baseline failure's cause yourself, then rerun recovery with those labels to measure what the classifier costs · saves to <code>data/oracle_labels_30.json</code></p></div></div>
+        <div id="oracle-labeling-summary" class="oracle-labeling-summary"></div>
+        <div id="oracle-labeling" class="oracle-labeling-list"></div>
+      </section>
     </section>
 
     <section class="legacy-recovery-view" aria-labelledby="recovery-dashboard-title">
@@ -299,6 +304,19 @@
       </div>
     </div>
     <div id="step-modal-body" class="step-modal-body"></div>
+  </dialog>
+
+  <dialog id="oracle-lightbox" class="oracle-lightbox" aria-labelledby="oracle-lightbox-title">
+    <div class="oracle-lightbox-head">
+      <div><span id="oracle-lightbox-kicker">STEP</span><h2 id="oracle-lightbox-title">Trajectory screenshot</h2></div>
+      <div class="oracle-lightbox-controls">
+        <button id="oracle-lightbox-prev" class="oracle-lightbox-nav" type="button" aria-label="Previous screenshot">‹</button>
+        <span id="oracle-lightbox-position" class="oracle-lightbox-position" aria-live="polite"></span>
+        <button id="oracle-lightbox-next" class="oracle-lightbox-nav" type="button" aria-label="Next screenshot">›</button>
+        <button id="oracle-lightbox-close" type="button" aria-label="Close screenshot overlay">CLOSE ×</button>
+      </div>
+    </div>
+    <div class="oracle-lightbox-body"><img id="oracle-lightbox-img" alt="Trajectory screenshot"></div>
   </dialog>
 
   <template id="phase-template">
