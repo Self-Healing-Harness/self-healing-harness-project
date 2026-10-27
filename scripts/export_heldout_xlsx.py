@@ -71,10 +71,10 @@ def _read_json(path: Path, default):
         return default
 
 
-def _load_records(which: str) -> list[dict]:
+def _load_records(which: str, summary: str = "experiment_summary.json") -> list[dict]:
     """Return per-task records, each tagged with its results group."""
     def tag(path: Path, group: str) -> list[dict]:
-        recs = _read_json(path / "experiment_summary.json", {}).get("records", [])
+        recs = _read_json(path / summary, {}).get("records", [])
         for r in recs:
             r["_group"] = group
         return recs
@@ -201,6 +201,65 @@ def main() -> None:
             cell.alignment = WRAP_TOP
             if col == 1:
                 cell.font = Font(bold=True)
+
+    # ---- Sheet 4: results (three-condition findings export) ----
+    naive_by_id = {r["task_id"]: r for r in _load_records(args.which, "experiment_summary_naive.json")}
+    res = wb.create_sheet("Results")
+    n = len(records)
+    base_pass = sum(1 for r in records if r.get("baseline_pass"))
+    our_pass = sum(1 for r in records if r.get("final_pass"))
+    naive_pass = sum(1 for r in naive_by_id.values() if r.get("final_pass"))
+    pct = lambda p: f"{p / n:.0%}" if n else "—"
+    res.append([f"Held-out OMW pipeline results  ·  n = {n} tasks  ·  temp 0.0 / seed 0"])
+    res.cell(1, 1).font = Font(bold=True, size=12)
+    res.append([])
+    res.append(["Condition", "Passed", "Success rate", "Recovered / attempted"])
+    _style_header(res, 3, 4)
+    summary_rows = [
+        ("Baseline (single run)", base_pass, pct(base_pass), "—"),
+        ("Random retry (blind rerun)", naive_pass, pct(naive_pass),
+         f"{sum(1 for r in naive_by_id.values() if r.get('recovered') is True)} / "
+         f"{sum(1 for r in naive_by_id.values() if r.get('recovery_applied'))}"),
+        ("Our Method (classify + recovery)", our_pass, pct(our_pass),
+         f"{sum(1 for r in records if r.get('recovered') is True)} / "
+         f"{sum(1 for r in records if r.get('recovery_applied'))}"),
+    ]
+    for label, passed, rate, rec in summary_rows:
+        res.append([label, f"{passed} / {n}", rate, rec])
+        row = res.max_row
+        tone = PASS_FILL if label.startswith("Our Method") else None
+        for col in range(1, 5):
+            res.cell(row, col).border = BORDER
+            res.cell(row, col).alignment = CENTER if col > 1 else WRAP_TOP
+            if tone:
+                res.cell(row, col).fill = tone
+
+    res.append([])
+    per_task_header = res.max_row + 1
+    res.append(["#", "Task ID", "Difficulty", "Set", "Task",
+                "Baseline", "Random retry", "Our Method", "Predicted cause", "Outcome"])
+    _style_header(res, per_task_header, 10)
+    mark = lambda v: "PASS" if v else "FAIL"
+    for i, record in enumerate(records, 1):
+        tid = record.get("task_id", "")
+        nrec = naive_by_id.get(tid, {})
+        row = [i, tid, record.get("difficulty", ""),
+               "first 30" if record.get("_group") == "experiment_30" else "extra 20",
+               record.get("task", ""),
+               mark(record.get("baseline_pass")), mark(nrec.get("final_pass")), mark(record.get("final_pass")),
+               record.get("predicted_cause") or ("—" if record.get("baseline_pass") else ""),
+               record.get("outcome", "")]
+        res.append(row)
+        r = res.max_row
+        for col in range(1, 11):
+            cell = res.cell(r, col)
+            cell.border = BORDER
+            cell.alignment = CENTER if col in (1, 3, 4, 6, 7, 8) else WRAP_TOP
+            if col in (6, 7, 8):
+                cell.fill = PASS_FILL if cell.value == "PASS" else FAIL_FILL
+    for idx, width in enumerate([4, 20, 10, 10, 50, 11, 13, 12, 18, 18], 1):
+        res.column_dimensions[get_column_letter(idx)].width = width
+    res.freeze_panes = f"A{per_task_header + 1}"
 
     out.parent.mkdir(parents=True, exist_ok=True)
     wb.save(out)
