@@ -1487,60 +1487,68 @@ def _recovery_91() -> dict:
     }
 
 
-def _pipeline_experiment() -> dict:
-    """Return the Baseline vs. Naive-restart vs. Our-Method held-out experiment."""
-    group = PROJECT_ROOT / "results" / "experiment_30"
-    ours = _read_json(group / "experiment_summary.json", {})
-    naive = _read_json(group / "experiment_summary_naive.json", {})
-    classification = _read_json(PROJECT_ROOT / "experiments" / "classification_cohort.json", {})
-    records = ours.get("records", [])
-    n = ours.get("n_tasks", len(records)) or len(records)
+def _pipeline_report(ours_records: list, naive_records: list, classification: dict,
+                     name: str, classifier: dict | None = None) -> dict:
+    """Build the three-condition (baseline / naive / ours) dashboard payload.
 
-    baseline_pass = (ours.get("baseline") or {}).get("passed", 0)
-    our_pass = (ours.get("our_method") or {}).get("passed", 0)
-    naive_pass = (naive.get("our_method") or {}).get("passed", 0)
+    Counts are computed from the per-task records so this works for a single
+    group or for records merged across groups (e.g. the combined 50-task set).
+    """
+    n = len(ours_records)
+    naive_by_id = {r.get("task_id"): r for r in naive_records}
 
     def rate(passed: int) -> float:
         return round(passed / n, 3) if n else 0.0
 
+    baseline_pass = sum(1 for r in ours_records if r.get("baseline_pass"))
+    our_pass = sum(1 for r in ours_records if r.get("final_pass"))
+    naive_pass = sum(1 for r in naive_records if r.get("final_pass"))
+    our_recovered = sum(1 for r in ours_records if r.get("recovered") is True)
+    our_attempts = sum(1 for r in ours_records if r.get("recovery_applied"))
+    naive_recovered = sum(1 for r in naive_records if r.get("recovered") is True)
+    naive_attempts = sum(1 for r in naive_records if r.get("recovery_applied"))
+
     conditions = [
         {"key": "baseline", "label": "Baseline (single run)",
          "passed": baseline_pass, "rate": rate(baseline_pass), "recovered": None, "attempts": None},
-        {"key": "naive", "label": "Naive restart (blind rerun)",
+        {"key": "naive", "label": "Random retry (blind rerun)",
          "passed": naive_pass, "rate": rate(naive_pass),
-         "recovered": (naive.get("our_method") or {}).get("recovered"),
-         "attempts": (naive.get("our_method") or {}).get("recovery_attempts")},
+         "recovered": naive_recovered, "attempts": naive_attempts},
         {"key": "ours", "label": "Our Method (classify + recovery)",
          "passed": our_pass, "rate": rate(our_pass),
-         "recovered": (ours.get("our_method") or {}).get("recovered"),
-         "attempts": (ours.get("our_method") or {}).get("recovery_attempts")},
+         "recovered": our_recovered, "attempts": our_attempts},
     ]
 
-    # Per-task overlap of what each condition recovered.
-    naive_records = {r.get("task_id"): r for r in naive.get("records", [])}
-    ours_rec = {r["task_id"] for r in records if r.get("recovered") is True}
-    naive_rec = {tid for tid, r in naive_records.items() if r.get("recovered") is True}
+    ours_rec = {r["task_id"] for r in ours_records if r.get("recovered") is True}
+    naive_rec = {tid for tid, r in naive_by_id.items() if r.get("recovered") is True}
+
+    by_cause: dict[str, dict[str, int]] = {}
+    for r in ours_records:
+        if not r.get("recovery_applied"):
+            continue
+        cause = r.get("predicted_cause") or "—"
+        bucket = by_cause.setdefault(cause, {"attempted": 0, "recovered": 0})
+        bucket["attempted"] += 1
+        bucket["recovered"] += int(r.get("recovered") is True)
 
     tasks = []
-    for r in records:
+    for r in ours_records:
         tid = r.get("task_id")
         tasks.append({
             "taskId": tid,
             "difficulty": r.get("difficulty"),
             "task": r.get("task", ""),
             "baselinePass": r.get("baseline_pass"),
-            "naivePass": naive_records.get(tid, {}).get("final_pass"),
+            "naivePass": naive_by_id.get(tid, {}).get("final_pass"),
             "ourPass": r.get("final_pass"),
             "predictedCause": r.get("predicted_cause"),
             "outcome": r.get("outcome"),
         })
 
     return {
-        "name": f"Baseline vs. Our Method — held-out OMW ({n} tasks)",
+        "name": name,
         "nTasks": n,
-        "classifier": ours.get("classifier", {}),
-        "temperature": ours.get("temperature", 0.0),
-        "seed": ours.get("seed", 0),
+        "classifier": classifier or {},
         "conditions": conditions,
         "decomposition": {
             "retryPoints": rate(naive_pass) - rate(baseline_pass),
@@ -1552,7 +1560,7 @@ def _pipeline_experiment() -> dict:
             "onlyOurs": len(ours_rec - naive_rec),
             "onlyNaive": len(naive_rec - ours_rec),
         },
-        "recoveryByCause": (ours.get("recovery_by_predicted_cause") or {}),
+        "recoveryByCause": by_cause,
         "classifierAccuracy": {
             "model": classification.get("model"),
             "nScored": classification.get("n_scored"),
@@ -1562,6 +1570,36 @@ def _pipeline_experiment() -> dict:
         },
         "tasks": tasks,
     }
+
+
+def _pipeline_experiment() -> dict:
+    """Baseline vs. Random-retry vs. Our-Method on the first held-out 30 tasks."""
+    group = PROJECT_ROOT / "results" / "experiment_30"
+    ours = _read_json(group / "experiment_summary.json", {})
+    naive = _read_json(group / "experiment_summary_naive.json", {})
+    classification = _read_json(PROJECT_ROOT / "experiments" / "classification_cohort.json", {})
+    return _pipeline_report(
+        ours.get("records", []), naive.get("records", []), classification,
+        name="Baseline vs. Our Method — held-out OMW (30 tasks)",
+        classifier=ours.get("classifier", {}))
+
+
+def _pipeline_experiment_50() -> dict:
+    """Combined 50-task set: the first 30 (experiment_30) + 20 more (experiment_50)."""
+    exp30 = PROJECT_ROOT / "results" / "experiment_30"
+    exp50 = PROJECT_ROOT / "results" / "experiment_50"
+    classification = _read_json(PROJECT_ROOT / "experiments" / "classification_cohort.json", {})
+    ours = (_read_json(exp30 / "experiment_summary.json", {}).get("records", [])
+            + _read_json(exp50 / "experiment_summary.json", {}).get("records", []))
+    naive = (_read_json(exp30 / "experiment_summary_naive.json", {}).get("records", [])
+             + _read_json(exp50 / "experiment_summary_naive.json", {}).get("records", []))
+    report = _pipeline_report(
+        ours, naive, classification,
+        name=f"Baseline vs. Our Method — held-out OMW (50 tasks: 30 + {len(ours) - 30 if len(ours) >= 30 else len(ours)})",
+        classifier=_read_json(exp50 / "experiment_summary.json", {}).get("classifier")
+        or _read_json(exp30 / "experiment_summary.json", {}).get("classifier", {}))
+    report["parts"] = {"first30": 30, "extra20": max(0, len(ours) - 30)}
+    return report
 
 
 def _oracle_labels() -> dict[str, dict]:
@@ -2110,6 +2148,9 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             return
         if path == "/api/pipeline-experiment":
             self._send_json(200, _pipeline_experiment())
+            return
+        if path == "/api/pipeline-experiment-50":
+            self._send_json(200, _pipeline_experiment_50())
             return
         if path == "/api/oracle-labeling":
             self._send_json(200, _oracle_labeling())

@@ -50,13 +50,19 @@
         <div id="recovery91-tasks" class="recovery-task-list"></div>
       </section>
       <section class="analytics-panel recovery-cause-panel pipeline-experiment-panel">
-        <div class="analytics-panel-title"><span>04</span><div><h2>End-to-end pipeline · Baseline vs. Our Method</h2><p>Held-out OMW sample · Browser-Use → Classify → Recovery · temp 0.0 · seed 0 · <code>scripts/run_pipeline_experiment.py</code></p></div></div>
+        <div class="analytics-panel-title"><span>04</span><div><h2>End-to-end pipeline · 30-task set</h2><p>First held-out OMW sample (n=30) · Baseline vs. Random retry vs. Our Method · temp 0.0 · seed 0 · <code>scripts/run_pipeline_experiment.py</code></p></div></div>
         <div id="pipeline-exp-conditions" class="recovery-causes"></div>
         <div id="pipeline-exp-decomp" class="pipeline-exp-decomp"></div>
         <div id="pipeline-exp-tasks" class="recovery-task-list"></div>
       </section>
+      <section class="analytics-panel recovery-cause-panel pipeline-experiment-panel pipeline-experiment-50-panel">
+        <div class="analytics-panel-title"><span>05</span><div><h2>End-to-end pipeline · 50-task set</h2><p>Combined held-out OMW set (n=50: first 30 + 20 more, seed 1) · Baseline vs. Random retry vs. Our Method · <code>data/heldout_50.json</code></p></div></div>
+        <div id="pipeline-exp50-conditions" class="recovery-causes"></div>
+        <div id="pipeline-exp50-decomp" class="pipeline-exp-decomp"></div>
+        <div id="pipeline-exp50-tasks" class="recovery-task-list"></div>
+      </section>
       <section class="analytics-panel recovery-cause-panel oracle-labeling-panel">
-        <div class="analytics-panel-title"><span>05</span><div><h2>Oracle human labeling</h2><p>Label each held-out baseline failure's cause yourself, then rerun recovery with those labels to measure what the classifier costs · saves to <code>data/oracle_labels_30.json</code></p></div></div>
+        <div class="analytics-panel-title"><span>06</span><div><h2>Oracle human labeling</h2><p>Label each held-out baseline failure's cause yourself, then rerun recovery with those labels to measure what the classifier costs · saves to <code>data/oracle_labels_30.json</code></p></div></div>
         <div id="oracle-labeling-summary" class="oracle-labeling-summary"></div>
         <div id="oracle-labeling" class="oracle-labeling-list"></div>
       </section>

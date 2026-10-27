@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
-"""Export the held-out 30 tasks to an Excel workbook for human classification.
+"""Export a held-out task set to an Excel workbook for human classification.
 
 Produces a shareable .xlsx so other people can label each baseline failure's
-cause (the same 5-class taxonomy the classifier uses). Three sheets:
+cause (the same 5-class taxonomy the classifier uses). Works for either set:
 
-  1. "Classify failures" - one row per baseline failure (the only runs that need
-     a cause): task, website, WebJudge reasoning, an embedded final-state
-     screenshot, and a dropdown-validated "Human Cause" column + notes.
-  2. "All 30 tasks"       - reference list of every held-out task with its
-     baseline outcome.
-  3. "Cause guide"        - the 5 cause definitions and the recovery each maps to.
+    .venv/bin/python scripts/export_heldout_xlsx.py --set 30
+    .venv/bin/python scripts/export_heldout_xlsx.py --set 50
 
-The classifier's own guess is deliberately left out so human labels stay
-independent. Run with the project venv (Pillow is required for the images):
+--set 30 reads results/experiment_30; --set 50 merges the first 30
+(experiment_30) with the 20 more (experiment_50) into one 50-task workbook,
+resolving each task's screenshots from whichever group it ran in.
 
-    .venv/bin/python scripts/export_heldout_30_xlsx.py
+Three sheets: "Classify failures" (one row per baseline failure with task,
+WebJudge reasoning, an embedded final-state screenshot, and a dropdown-validated
+"Human cause" column + notes), "All tasks" (reference list), and "Cause guide".
+The classifier's own guess is left out so human labels stay independent.
+Requires the project venv (Pillow for the images).
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -30,8 +32,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from PIL import Image as PILImage
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-GROUP = PROJECT_ROOT / "results" / "experiment_30"
-OUT = PROJECT_ROOT / "data" / "annotations" / "heldout_30_classification.xlsx"
+RESULTS = PROJECT_ROOT / "results"
 
 CAUSES = ["Environment", "Reasoning", "Grounding", "Insufficient Budget", "Task/Judge"]
 CAUSE_GUIDE = [
@@ -70,6 +71,20 @@ def _read_json(path: Path, default):
         return default
 
 
+def _load_records(which: str) -> list[dict]:
+    """Return per-task records, each tagged with its results group."""
+    def tag(path: Path, group: str) -> list[dict]:
+        recs = _read_json(path / "experiment_summary.json", {}).get("records", [])
+        for r in recs:
+            r["_group"] = group
+        return recs
+
+    records = tag(RESULTS / "experiment_30", "experiment_30")
+    if which == "50":
+        records = records + tag(RESULTS / "experiment_50", "experiment_50")
+    return records
+
+
 def _style_header(ws, row: int, ncols: int) -> None:
     for col in range(1, ncols + 1):
         cell = ws.cell(row=row, column=col)
@@ -79,29 +94,31 @@ def _style_header(ws, row: int, ncols: int) -> None:
         cell.border = BORDER
 
 
-def _embed_final_screenshot(ws, cell: str, task_id: str, max_w: int = 260) -> int:
-    """Place the baseline final-state screenshot in a cell; return row height (pt)."""
-    shots = sorted((GROUP / task_id / "baseline" / "trajectory").glob("*.png"))
+def _embed_final_screenshot(ws, cell: str, group: str, task_id: str, max_w: int = 260) -> int:
+    shots = sorted((RESULTS / group / task_id / "baseline" / "trajectory").glob("*.png"))
     if not shots:
         ws[cell] = "No screenshot recorded"
         ws[cell].alignment = WRAP_TOP
         return 60
-    path = shots[-1]
-    with PILImage.open(path) as image:
+    with PILImage.open(shots[-1]) as image:
         width, height = image.size
     scale = min(1.0, max_w / width)
-    draw_w, draw_h = int(width * scale), int(height * scale)
-    picture = XLImage(str(path))
-    picture.width, picture.height = draw_w, draw_h
+    picture = XLImage(str(shots[-1]))
+    picture.width, picture.height = int(width * scale), int(height * scale)
     ws.add_image(picture, cell)
-    return int(draw_h * 0.78) + 8  # px -> approx points, plus padding
+    return int(height * scale * 0.78) + 8
 
 
 def main() -> None:
-    summary = _read_json(GROUP / "experiment_summary.json", {})
-    records = summary.get("records", [])
+    parser = argparse.ArgumentParser(description="Export a held-out set to a classification workbook")
+    parser.add_argument("--set", dest="which", choices=["30", "50"], default="30")
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args()
+    out = args.out or (PROJECT_ROOT / "data" / "annotations" / f"heldout_{args.which}_classification.xlsx")
+
+    records = _load_records(args.which)
     if not records:
-        sys.exit(f"No records in {GROUP / 'experiment_summary.json'} - run the pipeline experiment first.")
+        sys.exit("No records found - run the pipeline experiment(s) first.")
     failures = [r for r in records if not r.get("baseline_pass")]
 
     wb = Workbook()
@@ -114,8 +131,7 @@ def main() -> None:
                "Human cause  <-- fill in", "Notes (optional)"]
     ws.append(headers)
     _style_header(ws, 1, len(headers))
-    widths = [4, 20, 11, 26, 46, 60, 40, 22, 30]
-    for idx, width in enumerate(widths, 1):
+    for idx, width in enumerate([4, 20, 11, 26, 46, 60, 40, 22, 30], 1):
         ws.column_dimensions[get_column_letter(idx)].width = width
 
     dv = DataValidation(type="list", formula1='"%s"' % ",".join(CAUSES), allow_blank=True,
@@ -124,8 +140,9 @@ def main() -> None:
     ws.add_data_validation(dv)
 
     for i, record in enumerate(failures, 1):
+        group = record.get("_group", "experiment_30")
         task_id = record.get("task_id", "")
-        evaluation = _read_json(GROUP / task_id / "baseline" / "evaluation.json", {})
+        evaluation = _read_json(RESULTS / group / task_id / "baseline" / "evaluation.json", {})
         row = i + 1
         ws.cell(row, 1, i)
         ws.cell(row, 2, task_id)
@@ -133,12 +150,10 @@ def main() -> None:
         ws.cell(row, 4, record.get("website", ""))
         ws.cell(row, 5, record.get("task", ""))
         ws.cell(row, 6, evaluation.get("reasoning", ""))
-        img_height = _embed_final_screenshot(ws, f"G{row}", task_id)
-        cause_cell = ws.cell(row, 8)
-        cause_cell.fill = INPUT_FILL
-        dv.add(cause_cell)
-        notes_cell = ws.cell(row, 9)
-        notes_cell.fill = INPUT_FILL
+        img_height = _embed_final_screenshot(ws, f"G{row}", group, task_id)
+        ws.cell(row, 8).fill = INPUT_FILL
+        dv.add(ws.cell(row, 8))
+        ws.cell(row, 9).fill = INPUT_FILL
         ws.row_dimensions[row].height = max(img_height, 90)
         for col in range(1, len(headers) + 1):
             cell = ws.cell(row, col)
@@ -147,24 +162,26 @@ def main() -> None:
                 cell.alignment = CENTER if col in (1, 3, 8) else WRAP_TOP
     ws.freeze_panes = "A2"
 
-    # ---- Sheet 2: all 30 tasks reference ----
-    ref = wb.create_sheet("All 30 tasks")
-    ref_headers = ["#", "Task ID", "Difficulty", "Website", "Task", "Baseline outcome", "Needs classifying?"]
+    # ---- Sheet 2: all tasks reference ----
+    ref = wb.create_sheet("All tasks")
+    ref_headers = ["#", "Task ID", "Difficulty", "Website", "Task", "Set", "Baseline", "Needs classifying?"]
     ref.append(ref_headers)
     _style_header(ref, 1, len(ref_headers))
-    for idx, width in enumerate([4, 20, 11, 28, 60, 16, 18], 1):
+    for idx, width in enumerate([4, 20, 11, 28, 56, 14, 12, 18], 1):
         ref.column_dimensions[get_column_letter(idx)].width = width
     for i, record in enumerate(records, 1):
         passed = bool(record.get("baseline_pass"))
+        group = record.get("_group", "experiment_30")
+        set_label = "first 30" if group == "experiment_30" else "extra 20"
         row = i + 1
         values = [i, record.get("task_id", ""), record.get("difficulty", ""), record.get("website", ""),
-                  record.get("task", ""), "PASS" if passed else "FAIL",
+                  record.get("task", ""), set_label, "PASS" if passed else "FAIL",
                   "No - baseline passed" if passed else "Yes"]
         for col, value in enumerate(values, 1):
             cell = ref.cell(row, col, value)
             cell.border = BORDER
-            cell.alignment = CENTER if col in (1, 3, 6, 7) else WRAP_TOP
-            if col == 6:
+            cell.alignment = CENTER if col in (1, 3, 6, 7, 8) else WRAP_TOP
+            if col == 7:
                 cell.fill = PASS_FILL if passed else FAIL_FILL
     ref.freeze_panes = "A2"
 
@@ -184,21 +201,15 @@ def main() -> None:
             cell.alignment = WRAP_TOP
             if col == 1:
                 cell.font = Font(bold=True)
-    note_row = 2 + len(CAUSE_GUIDE) + 1
-    guide.cell(note_row, 1, "How to label:")
-    guide.cell(note_row, 1).font = Font(bold=True)
-    guide.cell(note_row + 1, 1,
-               "Read the task and the WebJudge reasoning on 'Classify failures', look at the final "
-               "screenshot, then pick the single best cause from the dropdown. Choose Insufficient "
-               "Budget only when the agent was doing the right thing and simply ran out of steps.")
-    guide.merge_cells(start_row=note_row + 1, start_column=1, end_row=note_row + 1, end_column=3)
-    guide.cell(note_row + 1, 1).alignment = WRAP_TOP
-    guide.row_dimensions[note_row + 1].height = 46
 
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    wb.save(OUT)
-    print(f"Wrote {OUT.relative_to(PROJECT_ROOT)}")
-    print(f"  {len(failures)} failures to classify · {len(records)} tasks total")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(out)
+    try:
+        shown = out.resolve().relative_to(PROJECT_ROOT)
+    except ValueError:
+        shown = out
+    print(f"Wrote {shown}")
+    print(f"  {len(failures)} failures to classify · {len(records)} tasks total (set={args.which})")
 
 
 if __name__ == "__main__":

@@ -1084,9 +1084,8 @@ async function loadRecovery91() {
 let pipelineExpData = null;
 let oracleLabelingData = null;
 
-function renderPipelineExperiment() {
-  const data = pipelineExpData;
-  const host = $('#pipeline-exp-conditions');
+function renderPipelineExperiment(data, prefix = 'pipeline-exp') {
+  const host = $(`#${prefix}-conditions`);
   if (!data || !host) return;
   const tones = {baseline: '', naive: 'reasoning', ours: 'recovered'};
   host.innerHTML = (data.conditions || []).map(c => {
@@ -1103,7 +1102,7 @@ function renderPipelineExperiment() {
   const acc = data.classifierAccuracy || {};
   const ov = data.overlap || {};
   const pts = v => `${v > 0 ? '+' : ''}${Math.round((v || 0) * 100)} pts`;
-  const decomp = $('#pipeline-exp-decomp');
+  const decomp = $(`#${prefix}-decomp`);
   if (decomp) {
     decomp.innerHTML = `
       <article class="recovery-cause-card">
@@ -1118,7 +1117,7 @@ function renderPipelineExperiment() {
       </article>`;
   }
 
-  const tasksHost = $('#pipeline-exp-tasks');
+  const tasksHost = $(`#${prefix}-tasks`);
   if (tasksHost) {
     const badge = (pass, label) => `<span class="outcome ${pass ? 'pass' : 'fail'}">${label}${pass ? '✓' : '✗'}</span>`;
     tasksHost.innerHTML = (data.tasks || []).map(t => `
@@ -1130,15 +1129,16 @@ function renderPipelineExperiment() {
   }
 }
 
-async function loadPipelineExperiment() {
-  if (!$('#pipeline-exp-conditions')) return;
+async function loadPipelineExperiment(endpoint = '/api/pipeline-experiment', prefix = 'pipeline-exp') {
+  if (!$(`#${prefix}-conditions`)) return;
   try {
-    const response = await fetch('/api/pipeline-experiment', {cache: 'no-store'});
+    const response = await fetch(endpoint, {cache: 'no-store'});
     if (!response.ok) throw new Error(`Server returned ${response.status}`);
-    pipelineExpData = await response.json();
-    renderPipelineExperiment();
+    const data = await response.json();
+    if (prefix === 'pipeline-exp') pipelineExpData = data;
+    renderPipelineExperiment(data, prefix);
   } catch (error) {
-    const host = $('#pipeline-exp-conditions');
+    const host = $(`#${prefix}-conditions`);
     if (host) host.innerHTML = `<div class="error-state">Could not load pipeline experiment: ${escapeHtml(error.message)}</div>`;
   }
 }
@@ -1630,6 +1630,7 @@ function setView(view, updateHistory = true) {
   } else if (currentView === 'recovery') {
     loadRecovery91();
     loadPipelineExperiment();
+    loadPipelineExperiment('/api/pipeline-experiment-50', 'pipeline-exp50');
     loadOracleLabeling();
   } else if (currentView === 'legacy-recovery') {
     loadRecoveryPilot();
