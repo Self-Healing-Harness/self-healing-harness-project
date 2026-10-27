@@ -1,0 +1,227 @@
+{
+  "name": "OMW held-out test set (n=30, seed=0)",
+  "source": "data/task_list.json minus data/evaluation_set.json (the 91 used tasks)",
+  "seed": 0,
+  "difficulty_targets": {
+    "easy": 8,
+    "medium": 15,
+    "hard": 7
+  },
+  "difficulty_actual": {
+    "medium": 15,
+    "easy": 8,
+    "hard": 7
+  },
+  "tasks": [
+    {
+      "task_id": "78f397336b6fd1cbba0127db7a8cd502",
+      "task": "Browse the upcoming SuperBike events taking place in Italy.",
+      "website": "https://www.redbull.com/",
+      "difficulty": "medium",
+      "reference_length": 8
+    },
+    {
+      "task_id": "3f312ae3efc3c3e90ababe050dd4e7ae",
+      "task": "Find the current NFL standings for the AFC East division on NFL.com and go to the page on which team is in first place.",
+      "website": "https://www.nfl.com/",
+      "difficulty": "easy",
+      "reference_length": 4
+    },
+    {
+      "task_id": "d4fb78b7e74508cd3b33f01cf9200997",
+      "task": "Show the figure comparing Occupational Fatalities Trends between Ohio and New York.",
+      "website": "https://www.americashealthrankings.org/",
+      "difficulty": "hard",
+      "reference_length": 12
+    },
+    {
+      "task_id": "0b838cd54f826c59c71f600c56b89a11",
+      "task": "Find all the locations for the second-best-rated used car dealer less than 5 miles from New York.",
+      "website": "https://www.bbb.org/",
+      "difficulty": "hard",
+      "reference_length": 11
+    },
+    {
+      "task_id": "4639a54f3ab549864fd8d60b7398b1e1",
+      "task": "Find a white female kitten within 35 miles of zip 77494.",
+      "website": "https://www.adoptapet.com/",
+      "difficulty": "medium",
+      "reference_length": 10
+    },
+    {
+      "task_id": "180ed2ec377ef3a4af9035a21522091a",
+      "task": "Find the way to give a gift to UM-Dearborn.",
+      "website": "https://umich.edu/",
+      "difficulty": "easy",
+      "reference_length": 5
+    },
+    {
+      "task_id": "9ed3827266b3b804f485859c3d00401e",
+      "task": "If I'm 30, plan to retire at 65, and can save $300/month, with a 3% annual return, 13% current tax rate, and 24% retirement tax rate, show the comparison chart between Traditional and Roth IRA.",
+      "website": "https://www.chase.com/",
+      "difficulty": "hard",
+      "reference_length": 12
+    },
+    {
+      "task_id": "23204728192da9f73197a613d9681c18",
+      "task": "What are the Symptoms and causes of fever?",
+      "website": "https://www.mayoclinic.org/",
+      "difficulty": "easy",
+      "reference_length": 3
+    },
+    {
+      "task_id": "c7c07ec10c668625a21ba64165d719bb",
+      "task": "Find the total monthly price for four prepaid unlimited lines without autopay discounts.",
+      "website": "https://www.verizon.com/",
+      "difficulty": "medium",
+      "reference_length": 8
+    },
+    {
+      "task_id": "070c907d34a4ce71dfdbea38f9c5d4d8",
+      "task": "Find a dentist who specializes in pediatric dentistry and is located near zip code 90210 (within 5-mile distance).",
+      "website": "https://www.healthgrades.com/",
+      "difficulty": "medium",
+      "reference_length": 7
+    },
+    {
+      "task_id": "b2f4fde2fce122a93c7b578086cb0585",
+      "task": "Find the cheapest hotel + flight + car package from New York to San Francisco, departing tomorrow and returning on the fourth day from departure, for two adults and a six-year-old child. The package should be one room with free breakfast and spa access.",
+      "website": "https://www.booking.com/",
+      "difficulty": "hard",
+      "reference_length": 19
+    },
+    {
+      "task_id": "442a450e696a96085257db6297891a4d",
+      "task": "Using a calculator to determine how much I can have in my 401(k) account at retirement, if I work from age 22 to 65, with an annual rate of return of 3%, annual employee contributions of $8,000, and annual employer contributions of $8,000.",
+      "website": "https://www.chase.com/",
+      "difficulty": "hard",
+      "reference_length": 11
+    },
+    {
+      "task_id": "26a0e5c21c145dd8448aa92f35bec5ea",
+      "task": "Browse optometrists who offer telehealth services in Columbus, OH.",
+      "website": "https://www.healthgrades.com/",
+      "difficulty": "easy",
+      "reference_length": 3
+    },
+    {
+      "task_id": "a7a73c8fa75441fc76df9746c327bdd6",
+      "task": "Estimate the cost of a photographer in 07055 for a 4-hour project.",
+      "website": "https://www.thumbtack.com/",
+      "difficulty": "medium",
+      "reference_length": 8
+    },
+    {
+      "task_id": "246d654fab7c31d9651007e39e75f74f",
+      "task": "Open the most helpful 5-star reviews of Alpine Ridge.",
+      "website": "https://www.recreation.gov/",
+      "difficulty": "easy",
+      "reference_length": 5
+    },
+    {
+      "task_id": "f158345f8489e0d1d91e28768c39bca1",
+      "task": "Estimate the total cost (with basic support) of using 5 million input tokens and 5 million output tokens each for GPT-4o and GPT-4o Mini, both deployed in the US/EU Data Zones under Standard (On-Demand) in the East US region.",
+      "website": "https://azure.microsoft.com/",
+      "difficulty": "hard",
+      "reference_length": 13
+    },
+    {
+      "task_id": "a6f0434ce6aff5f9b03681241b03ad82",
+      "task": "Find the closing stock price for Tesla on March 17, 2023.",
+      "website": "https://finance.yahoo.com/",
+      "difficulty": "easy",
+      "reference_length": 3
+    },
+    {
+      "task_id": "7211af65d266402f99499053924262e9",
+      "task": "View the most recent job posting for a full-time pharmacy position in the US.",
+      "website": "https://www.amazon.jobs/",
+      "difficulty": "medium",
+      "reference_length": 8
+    },
+    {
+      "task_id": "6b2cfae0ef25c73d1224b6ab74cb8b63",
+      "task": "Find Devin Booker's highest-scoring points per game playoff run.",
+      "website": "https://www.nba.com/",
+      "difficulty": "medium",
+      "reference_length": 7
+    },
+    {
+      "task_id": "1df24ec81137386d6476bcf343a79012",
+      "task": "Search for NordicTrack with the lowest price.",
+      "website": "https://www.bestbuy.com/",
+      "difficulty": "medium",
+      "reference_length": 6
+    },
+    {
+      "task_id": "207e933d1bba815bcb58664b5d82c085",
+      "task": "Find Ohio City apartments with parking, a fitness center, and an elevator.",
+      "website": "https://www.apartments.com/",
+      "difficulty": "medium",
+      "reference_length": 6
+    },
+    {
+      "task_id": "7562d9b4e4829a44245aafce2e1f62db",
+      "task": "Find the nearest location to zip code 54620 that offers size 4 P.O. Boxes.",
+      "website": "https://www.usps.com/",
+      "difficulty": "medium",
+      "reference_length": 8
+    },
+    {
+      "task_id": "56f8890a837c49f7df766b9c981646f3",
+      "task": "Show crazy credits for the movie \" Prometheus\" on IMDb.",
+      "website": "https://www.imdb.com/",
+      "difficulty": "medium",
+      "reference_length": 6
+    },
+    {
+      "task_id": "64345c365f544375357c7b67917f08a0",
+      "task": "Look for the newest refrigerator that is 34-36 inches wide, priced between $1,000 and $2,000, and has a customer review rating of 4 stars or higher.",
+      "website": "https://www.costco.com/",
+      "difficulty": "medium",
+      "reference_length": 8
+    },
+    {
+      "task_id": "515f2e5811cfdd5e0e669e40f17886d8",
+      "task": "Search for a new internal M2 Samsung SSD drive between $25 and $200.",
+      "website": "https://www.bestbuy.com/",
+      "difficulty": "medium",
+      "reference_length": 8
+    },
+    {
+      "task_id": "547f5729c59d5d12a457a3ebb74c31c6",
+      "task": "Search for 3 bedroom condos with 2 bathrooms within $1500- $2500 range in NYC.",
+      "website": "https://www.apartments.com/",
+      "difficulty": "hard",
+      "reference_length": 14
+    },
+    {
+      "task_id": "301f267f421b93045874726183e8f722",
+      "task": "Find healthy savory vegan snack recipes which can be cooked within 5 minutes and contain a high level of protein.",
+      "website": "https://www.healthline.com/",
+      "difficulty": "medium",
+      "reference_length": 10
+    },
+    {
+      "task_id": "29b7372d5a3884a2ba831af2d117af3c",
+      "task": "Browse the first top news of Microsoft stock on Google Finance.",
+      "website": "https://www.google.com/finance/",
+      "difficulty": "easy",
+      "reference_length": 3
+    },
+    {
+      "task_id": "bf3b311cc8dce16d3de844f4b5875dfd",
+      "task": "Compare Apple watches and  learn more about the ultra version on apple.",
+      "website": "https://www.apple.com/",
+      "difficulty": "easy",
+      "reference_length": 4
+    },
+    {
+      "task_id": "3ae28b3c440efe87dc700480b78ac608",
+      "task": "Find the closest 5-star rated dentist to zip code 98011.",
+      "website": "https://www.healthgrades.com/",
+      "difficulty": "medium",
+      "reference_length": 9
+    }
+  ]
+}

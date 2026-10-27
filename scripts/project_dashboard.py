@@ -1483,6 +1483,83 @@ def _recovery_91() -> dict:
     }
 
 
+def _pipeline_experiment() -> dict:
+    """Return the Baseline vs. Naive-restart vs. Our-Method held-out experiment."""
+    group = PROJECT_ROOT / "results" / "experiment_30"
+    ours = _read_json(group / "experiment_summary.json", {})
+    naive = _read_json(group / "experiment_summary_naive.json", {})
+    classification = _read_json(PROJECT_ROOT / "experiments" / "classification_cohort.json", {})
+    records = ours.get("records", [])
+    n = ours.get("n_tasks", len(records)) or len(records)
+
+    baseline_pass = (ours.get("baseline") or {}).get("passed", 0)
+    our_pass = (ours.get("our_method") or {}).get("passed", 0)
+    naive_pass = (naive.get("our_method") or {}).get("passed", 0)
+
+    def rate(passed: int) -> float:
+        return round(passed / n, 3) if n else 0.0
+
+    conditions = [
+        {"key": "baseline", "label": "Baseline (single run)",
+         "passed": baseline_pass, "rate": rate(baseline_pass), "recovered": None, "attempts": None},
+        {"key": "naive", "label": "Naive restart (blind rerun)",
+         "passed": naive_pass, "rate": rate(naive_pass),
+         "recovered": (naive.get("our_method") or {}).get("recovered"),
+         "attempts": (naive.get("our_method") or {}).get("recovery_attempts")},
+        {"key": "ours", "label": "Our Method (classify + recovery)",
+         "passed": our_pass, "rate": rate(our_pass),
+         "recovered": (ours.get("our_method") or {}).get("recovered"),
+         "attempts": (ours.get("our_method") or {}).get("recovery_attempts")},
+    ]
+
+    # Per-task overlap of what each condition recovered.
+    naive_records = {r.get("task_id"): r for r in naive.get("records", [])}
+    ours_rec = {r["task_id"] for r in records if r.get("recovered") is True}
+    naive_rec = {tid for tid, r in naive_records.items() if r.get("recovered") is True}
+
+    tasks = []
+    for r in records:
+        tid = r.get("task_id")
+        tasks.append({
+            "taskId": tid,
+            "difficulty": r.get("difficulty"),
+            "task": r.get("task", ""),
+            "baselinePass": r.get("baseline_pass"),
+            "naivePass": naive_records.get(tid, {}).get("final_pass"),
+            "ourPass": r.get("final_pass"),
+            "predictedCause": r.get("predicted_cause"),
+            "outcome": r.get("outcome"),
+        })
+
+    return {
+        "name": f"Baseline vs. Our Method — held-out OMW ({n} tasks)",
+        "nTasks": n,
+        "classifier": ours.get("classifier", {}),
+        "temperature": ours.get("temperature", 0.0),
+        "seed": ours.get("seed", 0),
+        "conditions": conditions,
+        "decomposition": {
+            "retryPoints": rate(naive_pass) - rate(baseline_pass),
+            "guidancePoints": rate(our_pass) - rate(naive_pass),
+            "totalPoints": rate(our_pass) - rate(baseline_pass),
+        },
+        "overlap": {
+            "both": len(ours_rec & naive_rec),
+            "onlyOurs": len(ours_rec - naive_rec),
+            "onlyNaive": len(naive_rec - ours_rec),
+        },
+        "recoveryByCause": (ours.get("recovery_by_predicted_cause") or {}),
+        "classifierAccuracy": {
+            "model": classification.get("model"),
+            "nScored": classification.get("n_scored"),
+            "correct": classification.get("n_correct"),
+            "accuracy": classification.get("accuracy"),
+            "perClassRecall": classification.get("per_class_recall", {}),
+        },
+        "tasks": tasks,
+    }
+
+
 def _recovery_pilot() -> dict:
     """Return the completed balanced pilot with task names and artifact links."""
     summary = _read_json(PROJECT_ROOT / "experiments" / "recovery_pilot_20_results.json", {})
@@ -1937,6 +2014,9 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             return
         if path == "/api/recovery-91":
             self._send_json(200, _recovery_91())
+            return
+        if path == "/api/pipeline-experiment":
+            self._send_json(200, _pipeline_experiment())
             return
         if path == "/api/recovery-pilot":
             self._send_json(200, _recovery_pilot())

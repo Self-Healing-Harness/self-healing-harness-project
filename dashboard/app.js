@@ -1081,6 +1081,67 @@ async function loadRecovery91() {
   }
 }
 
+let pipelineExpData = null;
+
+function renderPipelineExperiment() {
+  const data = pipelineExpData;
+  const host = $('#pipeline-exp-conditions');
+  if (!data || !host) return;
+  const tones = {baseline: '', naive: 'reasoning', ours: 'recovered'};
+  host.innerHTML = (data.conditions || []).map(c => {
+    const pct = Math.round((c.rate || 0) * 100);
+    const rec = (c.recovered != null && c.attempts != null) ? `${c.recovered}/${c.attempts} reruns recovered` : 'single attempt';
+    return `
+    <article class="recovery-cause-card ${tones[c.key] || ''}">
+      <div><span>${escapeHtml(c.label)}</span><strong>${c.passed}/${data.nTasks}</strong></div>
+      <p>${pct}% success · ${escapeHtml(rec)}</p>
+    </article>`;
+  }).join('');
+
+  const d = data.decomposition || {};
+  const acc = data.classifierAccuracy || {};
+  const ov = data.overlap || {};
+  const pts = v => `${v > 0 ? '+' : ''}${Math.round((v || 0) * 100)} pts`;
+  const decomp = $('#pipeline-exp-decomp');
+  if (decomp) {
+    decomp.innerHTML = `
+      <article class="recovery-cause-card">
+        <div><span>Lift decomposition</span><strong>${pts(d.totalPoints)}</strong></div>
+        <p>Retrying alone ${pts(d.retryPoints)} · guided recovery adds ${pts(d.guidancePoints)} over blind retry</p>
+        <div class="recovery-method-stop"><b>RECOVERED</b>both ${ov.both ?? '—'} · only guided ${ov.onlyOurs ?? '—'} · only retry ${ov.onlyNaive ?? '—'}</div>
+      </article>
+      <article class="recovery-cause-card">
+        <div><span>Classifier accuracy</span><strong>${acc.accuracy != null ? Math.round(acc.accuracy * 100) + '%' : '—'}</strong></div>
+        <p>${acc.correct ?? '—'}/${acc.nScored ?? '—'} vs human labels · ${escapeHtml((data.classifier || {}).model || acc.model || '')}</p>
+        <div class="recovery-method-stop"><b>NOTE</b>Diagnostic metric; mis-routed methods are still guided reruns</div>
+      </article>`;
+  }
+
+  const tasksHost = $('#pipeline-exp-tasks');
+  if (tasksHost) {
+    const badge = (pass, label) => `<span class="outcome ${pass ? 'pass' : 'fail'}">${label}${pass ? '✓' : '✗'}</span>`;
+    tasksHost.innerHTML = (data.tasks || []).map(t => `
+      <article class="recovery-task ${t.ourPass ? 'recovered' : 'excluded'}">
+        <div class="recovery-task-status">${badge(t.baselinePass, 'B ')}${badge(t.naivePass, 'N ')}${badge(t.ourPass, 'O ')}</div>
+        <div class="recovery-task-main"><strong>${escapeHtml(t.task)}</strong><small>${escapeHtml(t.taskId)} · ${escapeHtml(t.difficulty || '')}</small></div>
+        <div class="recovery-task-result"><span>${escapeHtml(t.predictedCause || (t.baselinePass ? 'baseline pass' : '—'))}</span><small>${escapeHtml(t.outcome || '')}</small></div>
+      </article>`).join('') || '<div class="analytics-empty">No pipeline-experiment results yet.</div>';
+  }
+}
+
+async function loadPipelineExperiment() {
+  if (!$('#pipeline-exp-conditions')) return;
+  try {
+    const response = await fetch('/api/pipeline-experiment', {cache: 'no-store'});
+    if (!response.ok) throw new Error(`Server returned ${response.status}`);
+    pipelineExpData = await response.json();
+    renderPipelineExperiment();
+  } catch (error) {
+    const host = $('#pipeline-exp-conditions');
+    if (host) host.innerHTML = `<div class="error-state">Could not load pipeline experiment: ${escapeHtml(error.message)}</div>`;
+  }
+}
+
 async function loadRecoveryPilot() {
   try {
     const [response, runsResponse] = await Promise.all([
@@ -1394,6 +1455,7 @@ function setView(view, updateHistory = true) {
     loadAnalytics();
   } else if (currentView === 'recovery') {
     loadRecovery91();
+    loadPipelineExperiment();
   } else if (currentView === 'legacy-recovery') {
     loadRecoveryPilot();
   }
