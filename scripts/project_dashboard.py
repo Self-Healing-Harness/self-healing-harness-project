@@ -46,6 +46,10 @@ RUN_STATE = {
     "activeTaskIds": [], "workers": 5,
 }
 BATCHES_DIR = PROJECT_ROOT / "results" / "batches"
+ORACLE_LABELS_FILE = PROJECT_ROOT / "data" / "oracle_labels_30.json"
+ORACLE_GROUP = "experiment_30"
+# Cause taxonomy a human oracle may assign (mirrors the classifier's 5 classes).
+ORACLE_CAUSES = ("Environment", "Reasoning", "Grounding", "Insufficient Budget", "Task/Judge")
 
 OPENROUTER_MODEL_CHOICES = [
     {"id": "openai/gpt-4o-mini", "label": "GPT-4o mini"},
@@ -1439,6 +1443,8 @@ def _recovery_91() -> dict:
             **selected,
             "completed": completed,
             "recovered": recovery.get("recovered") if completed else None,
+            "validForEffectiveness": recovery.get("valid_for_effectiveness") if completed else None,
+            "recoveryVariant": recovery.get("recovery_variant") if completed else None,
             "stopReason": recovery.get("stop_reason", "pending"),
             "recoveryPass": recovery.get("recovery_pass") if completed else None,
             "reasoning": evaluation.get("reasoning", ""),
@@ -1447,6 +1453,21 @@ def _recovery_91() -> dict:
         })
     completed = sum(task["completed"] for task in tasks)
     recovered = sum(task["recovered"] is True for task in tasks)
+    cause_results: dict[str, dict[str, int]] = {}
+    for task in tasks:
+        bucket = cause_results.setdefault(
+            str(task.get("cause", "Unknown")),
+            {"selected": 0, "completed": 0, "scoreable": 0, "recovered": 0, "excluded": 0},
+        )
+        bucket["selected"] += 1
+        if task["completed"]:
+            bucket["completed"] += 1
+            if task.get("validForEffectiveness") is False:
+                bucket["excluded"] += 1
+            else:
+                bucket["scoreable"] += 1
+                if task["recovered"] is True:
+                    bucket["recovered"] += 1
     return {
         "name": cohort.get("name", "Amended 91-task recovery cohort"),
         "selectedTasks": cohort.get("selected_tasks", 91),
@@ -1458,10 +1479,215 @@ def _recovery_91() -> dict:
         "notRecovered": sum(task["completed"] and task["recovered"] is False for task in tasks),
         "pending": len(tasks) - completed,
         "causeCounts": cohort.get("cause_counts", {}),
+        "causeResults": cause_results,
         "modeCounts": cohort.get("mode_counts", {}),
         "excluded": cohort.get("excluded", []),
         "rules": _recovery_rules(),
         "tasks": tasks,
+    }
+
+
+def _pipeline_report(ours_records: list, naive_records: list, classification: dict,
+                     name: str, classifier: dict | None = None) -> dict:
+    """Build the three-condition (baseline / naive / ours) dashboard payload.
+
+    Counts are computed from the per-task records so this works for a single
+    group or for records merged across groups (e.g. the combined 50-task set).
+    """
+    n = len(ours_records)
+    naive_by_id = {r.get("task_id"): r for r in naive_records}
+
+    def rate(passed: int) -> float:
+        return round(passed / n, 3) if n else 0.0
+
+    baseline_pass = sum(1 for r in ours_records if r.get("baseline_pass"))
+    our_pass = sum(1 for r in ours_records if r.get("final_pass"))
+    naive_pass = sum(1 for r in naive_records if r.get("final_pass"))
+    our_recovered = sum(1 for r in ours_records if r.get("recovered") is True)
+    our_attempts = sum(1 for r in ours_records if r.get("recovery_applied"))
+    naive_recovered = sum(1 for r in naive_records if r.get("recovered") is True)
+    naive_attempts = sum(1 for r in naive_records if r.get("recovery_applied"))
+
+    conditions = [
+        {"key": "baseline", "label": "Baseline (single run)",
+         "passed": baseline_pass, "rate": rate(baseline_pass), "recovered": None, "attempts": None},
+        {"key": "naive", "label": "Random retry (blind rerun)",
+         "passed": naive_pass, "rate": rate(naive_pass),
+         "recovered": naive_recovered, "attempts": naive_attempts},
+        {"key": "ours", "label": "Our Method (classify + recovery)",
+         "passed": our_pass, "rate": rate(our_pass),
+         "recovered": our_recovered, "attempts": our_attempts},
+    ]
+
+    ours_rec = {r["task_id"] for r in ours_records if r.get("recovered") is True}
+    naive_rec = {tid for tid, r in naive_by_id.items() if r.get("recovered") is True}
+
+    by_cause: dict[str, dict[str, int]] = {}
+    for r in ours_records:
+        if not r.get("recovery_applied"):
+            continue
+        cause = r.get("predicted_cause") or "—"
+        bucket = by_cause.setdefault(cause, {"attempted": 0, "recovered": 0})
+        bucket["attempted"] += 1
+        bucket["recovered"] += int(r.get("recovered") is True)
+
+    tasks = []
+    for r in ours_records:
+        tid = r.get("task_id")
+        tasks.append({
+            "taskId": tid,
+            "difficulty": r.get("difficulty"),
+            "task": r.get("task", ""),
+            "baselinePass": r.get("baseline_pass"),
+            "naivePass": naive_by_id.get(tid, {}).get("final_pass"),
+            "ourPass": r.get("final_pass"),
+            "predictedCause": r.get("predicted_cause"),
+            "outcome": r.get("outcome"),
+        })
+
+    return {
+        "name": name,
+        "nTasks": n,
+        "classifier": classifier or {},
+        "conditions": conditions,
+        "decomposition": {
+            "retryPoints": rate(naive_pass) - rate(baseline_pass),
+            "guidancePoints": rate(our_pass) - rate(naive_pass),
+            "totalPoints": rate(our_pass) - rate(baseline_pass),
+        },
+        "overlap": {
+            "both": len(ours_rec & naive_rec),
+            "onlyOurs": len(ours_rec - naive_rec),
+            "onlyNaive": len(naive_rec - ours_rec),
+        },
+        "recoveryByCause": by_cause,
+        "classifierAccuracy": {
+            "model": classification.get("model"),
+            "nScored": classification.get("n_scored"),
+            "correct": classification.get("n_correct"),
+            "accuracy": classification.get("accuracy"),
+            "perClassRecall": classification.get("per_class_recall", {}),
+        },
+        "tasks": tasks,
+    }
+
+
+def _pipeline_experiment() -> dict:
+    """Baseline vs. Random-retry vs. Our-Method on the first held-out 30 tasks."""
+    group = PROJECT_ROOT / "results" / "experiment_30"
+    ours = _read_json(group / "experiment_summary.json", {})
+    naive = _read_json(group / "experiment_summary_naive.json", {})
+    classification = _read_json(PROJECT_ROOT / "experiments" / "classification_cohort.json", {})
+    return _pipeline_report(
+        ours.get("records", []), naive.get("records", []), classification,
+        name="Baseline vs. Our Method — held-out OMW (30 tasks)",
+        classifier=ours.get("classifier", {}))
+
+
+def _pipeline_experiment_50() -> dict:
+    """Combined 50-task set: the first 30 (experiment_30) + 20 more (experiment_50)."""
+    exp30 = PROJECT_ROOT / "results" / "experiment_30"
+    exp50 = PROJECT_ROOT / "results" / "experiment_50"
+    classification = _read_json(PROJECT_ROOT / "experiments" / "classification_cohort.json", {})
+    ours = (_read_json(exp30 / "experiment_summary.json", {}).get("records", [])
+            + _read_json(exp50 / "experiment_summary.json", {}).get("records", []))
+    naive = (_read_json(exp30 / "experiment_summary_naive.json", {}).get("records", [])
+             + _read_json(exp50 / "experiment_summary_naive.json", {}).get("records", []))
+    report = _pipeline_report(
+        ours, naive, classification,
+        name=f"Baseline vs. Our Method — held-out OMW (50 tasks: 30 + {len(ours) - 30 if len(ours) >= 30 else len(ours)})",
+        classifier=_read_json(exp50 / "experiment_summary.json", {}).get("classifier")
+        or _read_json(exp30 / "experiment_summary.json", {}).get("classifier", {}))
+    report["parts"] = {"first30": 30, "extra20": max(0, len(ours) - 30)}
+    return report
+
+
+def _oracle_labels() -> dict[str, dict]:
+    """Load saved human oracle labels: {task_id: {label, note, labeledAt}}."""
+    data = _read_json(ORACLE_LABELS_FILE, {})
+    return data if isinstance(data, dict) else {}
+
+
+def _save_oracle_label(task_id: str, label: str, note: str) -> dict:
+    """Persist (or clear) one human oracle cause label atomically."""
+    if label and label not in ORACLE_CAUSES:
+        raise ValueError(f"Unknown cause label: {label}")
+    labels = _oracle_labels()
+    if label:
+        labels[task_id] = {"label": label, "note": note, "labeledAt": datetime.now(timezone.utc).isoformat()}
+    else:
+        labels.pop(task_id, None)
+    ORACLE_LABELS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    temporary = ORACLE_LABELS_FILE.with_suffix(".tmp")
+    temporary.write_text(json.dumps(labels, indent=2, ensure_ascii=False) + "\n")
+    temporary.replace(ORACLE_LABELS_FILE)
+    return labels.get(task_id, {})
+
+
+def _oracle_labeling() -> dict:
+    """Return the held-out baseline failures for human cause labeling.
+
+    One card per baseline failure (the only runs that need a cause), carrying the
+    task, WebJudge reasoning, the baseline trajectory screenshots, the automated
+    classifier's guess (hidden by default to avoid anchoring), and any saved
+    human label. Saved labels drive the oracle recovery rerun.
+    """
+    group = PROJECT_ROOT / "results" / ORACLE_GROUP
+    summary = _read_json(group / "experiment_summary.json", {})
+    records = summary.get("records", [])
+    saved = _oracle_labels()
+
+    causes = [{
+        "cause": cause,
+        "summary": str(RECOVERY_METHODS.get(cause, {}).get("summary", "")),
+        "recovery": ("Human handoff — not auto-recovered" if cause == "Task/Judge"
+                     else str(RECOVERY_INSTRUCTIONS.get(cause, ""))),
+        "maxSteps": RECOVERY_METHODS.get(cause, {}).get("max_steps"),
+    } for cause in ORACLE_CAUSES]
+
+    failures = []
+    for record in records:
+        if record.get("baseline_pass"):
+            continue
+        task_id = record.get("task_id", "")
+        baseline_dir = group / task_id / "baseline"
+        evaluation = _read_json(baseline_dir / "evaluation.json", {})
+        classification = _read_json(baseline_dir / "classification.json", {})
+        screenshots = [
+            f"/artifacts/results/{ORACLE_GROUP}/{task_id}/baseline/trajectory/{shot.name}"
+            for shot in sorted((baseline_dir / "trajectory").glob("*.png"))
+        ]
+        entry = saved.get(task_id, {})
+        failures.append({
+            "taskId": task_id,
+            "difficulty": record.get("difficulty"),
+            "task": record.get("task", ""),
+            "website": record.get("website", ""),
+            "baselineSteps": record.get("baseline_steps"),
+            "baselineBlocked": record.get("baseline_blocked"),
+            "judgeReasoning": evaluation.get("reasoning", ""),
+            "judgeKeyPoints": evaluation.get("key_points", ""),
+            "screenshots": screenshots,
+            "finalScreenshot": screenshots[-1] if screenshots else None,
+            "autoCause": classification.get("failure_type") or record.get("predicted_cause"),
+            "autoSummary": classification.get("summary", ""),
+            "humanLabel": entry.get("label"),
+            "note": entry.get("note", ""),
+            "labeledAt": entry.get("labeledAt"),
+            "artifact": f"results/{ORACLE_GROUP}/{task_id}/baseline",
+        })
+
+    labeled = sum(1 for f in failures if f["humanLabel"])
+    return {
+        "name": f"Oracle human labeling — held-out OMW baseline failures ({len(failures)})",
+        "group": ORACLE_GROUP,
+        "causes": causes,
+        "failures": failures,
+        "labeledCount": labeled,
+        "totalFailures": len(failures),
+        "labelsFile": str(ORACLE_LABELS_FILE.relative_to(PROJECT_ROOT)),
+        "allLabeled": bool(failures) and labeled == len(failures),
+        "rerunCommand": "python3 scripts/run_pipeline_experiment.py --mode oracle --resume --headless",
     }
 
 
@@ -1920,6 +2146,15 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         if path == "/api/recovery-91":
             self._send_json(200, _recovery_91())
             return
+        if path == "/api/pipeline-experiment":
+            self._send_json(200, _pipeline_experiment())
+            return
+        if path == "/api/pipeline-experiment-50":
+            self._send_json(200, _pipeline_experiment_50())
+            return
+        if path == "/api/oracle-labeling":
+            self._send_json(200, _oracle_labeling())
+            return
         if path == "/api/recovery-pilot":
             self._send_json(200, _recovery_pilot())
             return
@@ -1954,6 +2189,16 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 note = str(body.get("note", "")).strip()
                 _save_human_review(phase, check_id, passed, note)
                 self._send_json(200, {"saved": True})
+                return
+            if path == "/api/oracle-label":
+                task_id = str(body["taskId"]).strip()
+                label = str(body.get("label", "")).strip()
+                note = str(body.get("note", "")).strip()[:2000]
+                if not task_id:
+                    raise ValueError("taskId is required")
+                saved = _save_oracle_label(task_id, label, note)
+                self._send_json(200, {"saved": True, "taskId": task_id, "entry": saved,
+                                      "labeledCount": sum(1 for v in _oracle_labels().values() if v.get("label"))})
                 return
             if path == "/api/roadmap-check":
                 _set_roadmap_item(int(body["phase"]), int(body["itemIndex"]), body.get("done") is True)

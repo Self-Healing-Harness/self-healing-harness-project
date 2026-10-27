@@ -1,0 +1,158 @@
+{
+  "name": "OMW held-out EXTRA set (n=20, seed=1)",
+  "source": "data/task_list.json minus the 91 used (evaluation_set.json) and the first held-out 30 (heldout_30.json)",
+  "seed": 1,
+  "results_group": "experiment_50",
+  "difficulty_targets": {
+    "easy": 6,
+    "medium": 9,
+    "hard": 5
+  },
+  "difficulty_actual": {
+    "hard": 5,
+    "medium": 9,
+    "easy": 6
+  },
+  "tasks": [
+    {
+      "task_id": "7680a920359cb1a508fbddb001b98167",
+      "task": "See the prediction about the girl child's height, whose current height at seven years is 4 feet and whose weight is 55 lbs, her mother is 5 feet 2, and her father is 5 feet 8.",
+      "website": "https://www.babycenter.com/",
+      "difficulty": "hard",
+      "reference_length": 11
+    },
+    {
+      "task_id": "c00437fd76a7a83b57f3dc4e5dbc41f8",
+      "task": "Check the most recent full-time medical health and safety jobs, requiring 1-3 years of industry experience available in the US.",
+      "website": "https://www.amazon.jobs/",
+      "difficulty": "medium",
+      "reference_length": 8
+    },
+    {
+      "task_id": "f2be37a9a60fbc25b6b11cf622d17352",
+      "task": "Find obedience trials in state of New York during the month of May.",
+      "website": "https://www.akc.org/",
+      "difficulty": "hard",
+      "reference_length": 14
+    },
+    {
+      "task_id": "b3f8bd9198d9d157e0848109563c4b23",
+      "task": "Find a permanent job in Logistics within 20 miles of New York, zip 11005, in the middle-income range for a high school diploma holder.",
+      "website": "https://ohiomeansjobs.ohio.gov/",
+      "difficulty": "hard",
+      "reference_length": 15
+    },
+    {
+      "task_id": "354b4ddf048815f8fd4163d0d7e1aaa3",
+      "task": "Browse marketing jobs and filter by Bachelor's Degree education level.",
+      "website": "https://ohiomeansjobs.ohio.gov/",
+      "difficulty": "medium",
+      "reference_length": 6
+    },
+    {
+      "task_id": "461ab9b0c7b20ac5f912704480979c65",
+      "task": "Find the NYSE Rule 605 Market Center Files data for July 2024.",
+      "website": "https://www.nyse.com/",
+      "difficulty": "easy",
+      "reference_length": 5
+    },
+    {
+      "task_id": "608c595eec271fa5dc03506923519994",
+      "task": "Calculate a FedEx Ground shipping rate for a 3-pound package from zip code 10019 to zip code 90028.",
+      "website": "https://www.fedex.com/en-us/home.html",
+      "difficulty": "medium",
+      "reference_length": 9
+    },
+    {
+      "task_id": "0a0fa834ce41b5297c6474293383759d",
+      "task": "What are the onboard activities of the highest-rated Regent Seven Seas Cruise ship based on Costco member reviews?",
+      "website": "https://www.costco.com/",
+      "difficulty": "medium",
+      "reference_length": 8
+    },
+    {
+      "task_id": "16200f51d63f0a47a58fa17acd49e368",
+      "task": "Find a recipe that includes eggplant and mushrooms.",
+      "website": "https://cookpad.com/",
+      "difficulty": "easy",
+      "reference_length": 3
+    },
+    {
+      "task_id": "60cbbbd58eb9d28b053aef945f464228",
+      "task": "Look up if the phone number 555555555 is a scam.",
+      "website": "https://www.bbb.org/",
+      "difficulty": "medium",
+      "reference_length": 6
+    },
+    {
+      "task_id": "e3ab665e01e7632ce33ac1aeca14aff6",
+      "task": "Find the next available dates for Alley Creek Camp.",
+      "website": "https://www.recreation.gov/",
+      "difficulty": "easy",
+      "reference_length": 3
+    },
+    {
+      "task_id": "753f372c189d3b306623cb0c65b50320",
+      "task": "Compare the U.S. ETP Odd Lot Rate (%) between Quartile 1 and Quartile 4, viewing quartiles by price, and display the chart with a logarithmic scale on the vertical axis.",
+      "website": "https://www.sec.gov/",
+      "difficulty": "medium",
+      "reference_length": 9
+    },
+    {
+      "task_id": "95cad96f2e43f3c0d8efad1331c77c8c",
+      "task": "View the list of the Most Popular TV on rotten tomatoes.",
+      "website": "https://www.rottentomatoes.com/",
+      "difficulty": "easy",
+      "reference_length": 3
+    },
+    {
+      "task_id": "4091bdd3fa64a5b0d912bc08eaf9c824",
+      "task": "Find the list of neighborhood maps for Brooklyn on new.mta.info.",
+      "website": "https://new.mta.info/",
+      "difficulty": "easy",
+      "reference_length": 5
+    },
+    {
+      "task_id": "bbbc243b4f18a7a897f0bc84e11d293f",
+      "task": "Find out how many assists Chris Paul has been averaging in the current season.",
+      "website": "https://www.nba.com/",
+      "difficulty": "easy",
+      "reference_length": 4
+    },
+    {
+      "task_id": "8244409b2c82043f966cad05f9afe132",
+      "task": "Find the best Audiologist within 50 miles of New York, NY, with a rating of 4 and above.",
+      "website": "https://doctor.webmd.com/",
+      "difficulty": "hard",
+      "reference_length": 13
+    },
+    {
+      "task_id": "a13e4231a3d6a7000c622c56448d97ba",
+      "task": "Find an Airbnb in Cleveland for three nights. The check-in date is the day after tomorrow. We have 2 adults, 2 kids, and 1 pet. The budget is $100 to $300 per night. Essential amenities include free parking, a washer, and a gym.",
+      "website": "https://www.airbnb.com/",
+      "difficulty": "hard",
+      "reference_length": 19
+    },
+    {
+      "task_id": "8103786e0e5976ebf961bd062d5f39cd",
+      "task": "Find possible causes for the symptoms of chest pain which is sharp which is accompanied by anxiety.",
+      "website": "https://www.mayoclinic.org/",
+      "difficulty": "medium",
+      "reference_length": 9
+    },
+    {
+      "task_id": "2fc51dd3febd447f0fdcdabca8d944ce",
+      "task": "Locate a self-storage unit near zip code 60538 that can fit about a dorm room full of items and is climate-controlled.",
+      "website": "https://www.extraspace.com/",
+      "difficulty": "medium",
+      "reference_length": 9
+    },
+    {
+      "task_id": "47bfe8a7e0e4e7efc837287b407fbe90",
+      "task": "Compare the first and second most popular smartphones manufactured by Xiaomi and show the comparison chart.",
+      "website": "https://versus.com/",
+      "difficulty": "medium",
+      "reference_length": 10
+    }
+  ]
+}

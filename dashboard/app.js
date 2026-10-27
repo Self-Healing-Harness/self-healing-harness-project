@@ -1050,6 +1050,20 @@ function renderRecovery91() {
       <div><span>${escapeHtml(rule.cause)}</span><strong>${counts[rule.cause]}</strong></div>
       <p>${escapeHtml(rule.summary)}</p><div class="recovery-method-stop"><b>STOP RULE</b>${escapeHtml(rule.stop)}</div>
     </article>`).join('');
+  const results = data.causeResults || {};
+  const resultCards = (data.rules || []).filter(rule => results[rule.cause] && results[rule.cause].completed > 0).map(rule => {
+    const r = results[rule.cause];
+    const denom = r.scoreable != null ? r.scoreable : r.completed;
+    const rate = denom ? Math.round((r.recovered / denom) * 100) : 0;
+    const excluded = r.excluded ? ` · ${r.excluded} excluded` : '';
+    return `
+    <article class="recovery-cause-card ${escapeHtml(rule.tone || '')}">
+      <div><span>${escapeHtml(rule.cause)}</span><strong>${r.recovered}/${denom}</strong></div>
+      <p>${rate}% recovered${excluded} · ${escapeHtml(rule.summary)}</p>
+      <div class="recovery-method-stop"><b>METHOD</b>${escapeHtml(rule.steps && rule.steps[0] ? rule.steps[0] : rule.summary)}</div>
+    </article>`;
+  }).join('');
+  $('#recovery91-results').innerHTML = resultCards || '<div class="analytics-empty">No completed recovery runs yet.</div>';
   $('#recovery91-tasks').innerHTML = (data.tasks || []).map(task => {
     const state = !task.completed ? ['PENDING', 'pending'] : task.recovered ? ['RECOVERED', 'recovered'] : ['NOT RECOVERED', 'excluded'];
     return `<article class="recovery-task ${state[1]}"><div class="recovery-task-status"><span class="outcome ${task.recovered ? 'pass' : task.completed ? 'fail' : 'pending'}">${state[0]}</span><span class="recovery-som">${escapeHtml(task.mode === 'judge_only' ? 'JUDGE ONLY' : task.max_steps ? `${task.max_steps} STEPS` : '15 STEPS')}</span></div><div class="recovery-task-main"><strong>${escapeHtml(task.task)}</strong><small>${escapeHtml(task.task_id)}</small><p>${escapeHtml(task.human_root_cause || task.policy)}</p></div><div class="recovery-task-result"><span>${escapeHtml(task.cause)}</span><small>${escapeHtml(task.stopReason || 'pending')}</small></div>${task.runId ? `<a href="/?view=runs#${encodeURIComponent(task.runId)}">OPEN RUN →</a>` : '<span></span>'}</article>`;
@@ -1066,6 +1080,241 @@ async function loadRecovery91() {
     $('#recovery91-tasks').innerHTML = `<div class="error-state">Could not load current recovery: ${escapeHtml(error.message)}</div>`;
   }
 }
+
+let pipelineExpData = null;
+let oracleLabelingData = null;
+
+function renderPipelineExperiment(data, prefix = 'pipeline-exp') {
+  const host = $(`#${prefix}-conditions`);
+  if (!data || !host) return;
+  const tones = {baseline: '', naive: 'reasoning', ours: 'recovered'};
+  host.innerHTML = (data.conditions || []).map(c => {
+    const pct = Math.round((c.rate || 0) * 100);
+    const rec = (c.recovered != null && c.attempts != null) ? `${c.recovered}/${c.attempts} reruns recovered` : 'single attempt';
+    return `
+    <article class="recovery-cause-card ${tones[c.key] || ''}">
+      <div><span>${escapeHtml(c.label)}</span><strong>${c.passed}/${data.nTasks}</strong></div>
+      <p>${pct}% success · ${escapeHtml(rec)}</p>
+    </article>`;
+  }).join('');
+
+  const d = data.decomposition || {};
+  const acc = data.classifierAccuracy || {};
+  const ov = data.overlap || {};
+  const pts = v => `${v > 0 ? '+' : ''}${Math.round((v || 0) * 100)} pts`;
+  const decomp = $(`#${prefix}-decomp`);
+  if (decomp) {
+    decomp.innerHTML = `
+      <article class="recovery-cause-card">
+        <div><span>Lift decomposition</span><strong>${pts(d.totalPoints)}</strong></div>
+        <p>Retrying alone ${pts(d.retryPoints)} · guided recovery adds ${pts(d.guidancePoints)} over blind retry</p>
+        <div class="recovery-method-stop"><b>RECOVERED</b>both ${ov.both ?? '—'} · only guided ${ov.onlyOurs ?? '—'} · only retry ${ov.onlyNaive ?? '—'}</div>
+      </article>
+      <article class="recovery-cause-card">
+        <div><span>Classifier accuracy</span><strong>${acc.accuracy != null ? Math.round(acc.accuracy * 100) + '%' : '—'}</strong></div>
+        <p>${acc.correct ?? '—'}/${acc.nScored ?? '—'} vs human labels · ${escapeHtml((data.classifier || {}).model || acc.model || '')}</p>
+        <div class="recovery-method-stop"><b>NOTE</b>Diagnostic metric; mis-routed methods are still guided reruns</div>
+      </article>`;
+  }
+
+  const tasksHost = $(`#${prefix}-tasks`);
+  if (tasksHost) {
+    const badge = (pass, label) => `<span class="outcome ${pass ? 'pass' : 'fail'}">${label}${pass ? '✓' : '✗'}</span>`;
+    tasksHost.innerHTML = (data.tasks || []).map(t => `
+      <article class="recovery-task ${t.ourPass ? 'recovered' : 'excluded'}">
+        <div class="recovery-task-status">${badge(t.baselinePass, 'B ')}${badge(t.naivePass, 'N ')}${badge(t.ourPass, 'O ')}</div>
+        <div class="recovery-task-main"><strong>${escapeHtml(t.task)}</strong><small>${escapeHtml(t.taskId)} · ${escapeHtml(t.difficulty || '')}</small></div>
+        <div class="recovery-task-result"><span>${escapeHtml(t.predictedCause || (t.baselinePass ? 'baseline pass' : '—'))}</span><small>${escapeHtml(t.outcome || '')}</small></div>
+      </article>`).join('') || '<div class="analytics-empty">No pipeline-experiment results yet.</div>';
+  }
+}
+
+async function loadPipelineExperiment(endpoint = '/api/pipeline-experiment', prefix = 'pipeline-exp') {
+  if (!$(`#${prefix}-conditions`)) return;
+  try {
+    const response = await fetch(endpoint, {cache: 'no-store'});
+    if (!response.ok) throw new Error(`Server returned ${response.status}`);
+    const data = await response.json();
+    if (prefix === 'pipeline-exp') pipelineExpData = data;
+    renderPipelineExperiment(data, prefix);
+  } catch (error) {
+    const host = $(`#${prefix}-conditions`);
+    if (host) host.innerHTML = `<div class="error-state">Could not load pipeline experiment: ${escapeHtml(error.message)}</div>`;
+  }
+}
+
+function renderOracleLabeling() {
+  const data = oracleLabelingData;
+  const host = $('#oracle-labeling');
+  const summaryHost = $('#oracle-labeling-summary');
+  if (!data || !host) return;
+  const causes = data.causes || [];
+  const methodByCause = new Map(causes.map(c => [c.cause, c]));
+
+  if (summaryHost) {
+    const done = data.labeledCount || 0;
+    const total = data.totalFailures || 0;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    summaryHost.innerHTML = `
+      <article class="recovery-cause-card ${data.allLabeled ? 'recovered' : ''}">
+        <div><span>Labeled</span><strong>${done}/${total}</strong></div>
+        <p>${pct}% of held-out baseline failures have a human cause</p>
+        <div class="oracle-progress"><i style="width:${pct}%"></i></div>
+      </article>
+      <article class="recovery-cause-card">
+        <div><span>Next step</span><strong>${data.allLabeled ? 'Ready to rerun' : 'Keep labeling'}</strong></div>
+        <p>${data.allLabeled ? 'All failures labeled — rerun recovery with your labels:' : `Label the remaining ${total - done} to unlock the oracle rerun.`}</p>
+        <div class="recovery-method-stop"><b>RERUN</b><code>${escapeHtml(data.rerunCommand || '')}</code></div>
+      </article>`;
+  }
+
+  host.innerHTML = (data.failures || []).map(f => {
+    const shots = f.screenshots || [];
+    const thumbs = shots.map((url, i) =>
+      `<a href="${escapeHtml(url)}" rel="noreferrer" class="oracle-thumb" data-task="${escapeHtml(f.taskId)}" data-index="${i}" data-step="${i + 1}" title="Step ${i + 1} · click to enlarge"><img src="${escapeHtml(url)}" alt="Baseline step ${i + 1}" loading="lazy"><em class="oracle-thumb-step">${i + 1}</em></a>`).join('');
+    const buttons = causes.map(c => {
+      const active = f.humanLabel === c.cause ? ' active' : '';
+      return `<button type="button" class="oracle-cause-btn${active}" data-task="${escapeHtml(f.taskId)}" data-cause="${escapeHtml(c.cause)}" title="${escapeHtml(c.recovery)}">${escapeHtml(c.cause)}</button>`;
+    }).join('');
+    const chosen = f.humanLabel ? methodByCause.get(f.humanLabel) : null;
+    const routed = chosen
+      ? `<div class="oracle-routed"><b>WILL APPLY</b>${escapeHtml(chosen.cause === 'Task/Judge' ? 'Human handoff — no automatic rerun' : (chosen.summary || chosen.recovery))}${chosen.maxSteps ? ` · ${chosen.maxSteps} steps` : ''}</div>`
+      : '<div class="oracle-routed unset"><b>WILL APPLY</b>Pick a cause to route recovery</div>';
+    return `
+    <article class="oracle-card ${f.humanLabel ? 'labeled' : ''}" data-task="${escapeHtml(f.taskId)}">
+      <header class="oracle-card-head">
+        <span class="task-level ${escapeHtml(f.difficulty || '')}">${escapeHtml(f.difficulty || '')}</span>
+        <div class="oracle-task"><strong>${escapeHtml(f.task)}</strong><small>${escapeHtml(f.website || '')} · ${escapeHtml(f.taskId)} · ${f.baselineSteps ?? '—'} steps</small></div>
+        <span class="oracle-saved" data-task="${escapeHtml(f.taskId)}">${f.humanLabel ? 'SAVED ✓' : ''}</span>
+      </header>
+      <div class="oracle-evidence">
+        ${f.finalScreenshot ? `<a href="${escapeHtml(f.finalScreenshot)}" rel="noreferrer" class="oracle-final" data-task="${escapeHtml(f.taskId)}" data-index="${shots.length - 1}" title="Click to enlarge"><img src="${escapeHtml(f.finalScreenshot)}" alt="Final baseline screenshot" loading="lazy"><em>FINAL STATE</em></a>` : '<div class="not-recorded">No screenshots recorded.</div>'}
+        <div class="oracle-judge">
+          <h5>WEBJUDGE REASONING</h5>
+          <p>${escapeHtml(f.judgeReasoning || 'Not recorded')}</p>
+          ${f.judgeKeyPoints ? `<details><summary>Key points</summary><pre>${escapeHtml(typeof f.judgeKeyPoints === 'string' ? f.judgeKeyPoints : JSON.stringify(f.judgeKeyPoints, null, 2))}</pre></details>` : ''}
+        </div>
+      </div>
+      ${shots.length ? `<details class="oracle-trajectory"><summary>View full trajectory (${shots.length} screenshots)</summary><div class="oracle-thumbs">${thumbs}</div></details>` : ''}
+      <div class="oracle-picker">
+        <span class="oracle-picker-label">YOUR CAUSE</span>
+        <div class="oracle-cause-row">${buttons}</div>
+      </div>
+      ${routed}
+      <label class="oracle-note-label">NOTE (optional)<textarea class="oracle-note" data-task="${escapeHtml(f.taskId)}" rows="1" placeholder="Why this cause…">${escapeHtml(f.note || '')}</textarea></label>
+      <details class="oracle-auto"><summary>Reveal classifier guess (avoid before you decide)</summary><p><b>${escapeHtml(f.autoCause || '—')}</b> — ${escapeHtml(f.autoSummary || '')}</p></details>
+    </article>`;
+  }).join('') || '<div class="analytics-empty">No held-out baseline failures found. Run the pipeline experiment first.</div>';
+}
+
+async function loadOracleLabeling() {
+  if (!$('#oracle-labeling')) return;
+  try {
+    const response = await fetch('/api/oracle-labeling', {cache: 'no-store'});
+    if (!response.ok) throw new Error(`Server returned ${response.status}`);
+    oracleLabelingData = await response.json();
+    renderOracleLabeling();
+  } catch (error) {
+    const host = $('#oracle-labeling');
+    if (host) host.innerHTML = `<div class="error-state">Could not load oracle labeling: ${escapeHtml(error.message)}</div>`;
+  }
+}
+
+async function saveOracleLabel(taskId, label, note) {
+  const response = await fetch('/api/oracle-label', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({taskId, label, note}),
+  });
+  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Server returned ${response.status}`);
+  return response.json();
+}
+
+function oracleLocalEntry(taskId) {
+  return (oracleLabelingData?.failures || []).find(f => f.taskId === taskId);
+}
+
+$('#oracle-labeling').addEventListener('click', async event => {
+  const shot = event.target.closest('.oracle-thumb, .oracle-final');
+  if (shot) {
+    event.preventDefault();
+    openOracleLightbox(shot.dataset.task, Number(shot.dataset.index));
+    return;
+  }
+  const button = event.target.closest('.oracle-cause-btn');
+  if (!button) return;
+  const {task, cause} = button.dataset;
+  const entry = oracleLocalEntry(task);
+  const note = (entry && entry.note) || '';
+  const next = entry && entry.humanLabel === cause ? '' : cause; // click active to clear
+  try {
+    const result = await saveOracleLabel(task, next, note);
+    if (entry) { entry.humanLabel = next || null; entry.labeledAt = result.entry?.labeledAt; }
+    if (oracleLabelingData) oracleLabelingData.labeledCount = result.labeledCount;
+    if (oracleLabelingData) {
+      const total = oracleLabelingData.totalFailures || 0;
+      oracleLabelingData.allLabeled = result.labeledCount === total && total > 0;
+    }
+    renderOracleLabeling();
+  } catch (error) {
+    const badge = document.querySelector(`.oracle-saved[data-task="${task}"]`);
+    if (badge) { badge.textContent = `SAVE FAILED: ${error.message}`; badge.classList.add('fail'); }
+  }
+});
+
+$('#oracle-labeling').addEventListener('change', async event => {
+  const textarea = event.target.closest('.oracle-note');
+  if (!textarea) return;
+  const task = textarea.dataset.task;
+  const entry = oracleLocalEntry(task);
+  if (!entry) return;
+  entry.note = textarea.value;
+  try { await saveOracleLabel(task, entry.humanLabel || '', textarea.value); }
+  catch (error) { /* note save is best-effort; cause is the primary record */ }
+});
+
+// Click lightbox: open a trajectory screenshot enlarged and scroll through the
+// task's shots with the ‹ › controls, arrow keys, or the backdrop to close.
+let oracleLightbox = null; // {shots: string[], index: number, task: string}
+function renderOracleLightbox() {
+  if (!oracleLightbox) return;
+  const {shots, index, task} = oracleLightbox;
+  const isFinal = index === shots.length - 1;
+  $('#oracle-lightbox-img').src = shots[index];
+  $('#oracle-lightbox-img').alt = `Trajectory ${isFinal ? 'final state' : `step ${index + 1}`}`;
+  $('#oracle-lightbox-kicker').textContent = isFinal ? 'FINAL STATE' : `STEP ${index + 1}`;
+  $('#oracle-lightbox-title').textContent = task || '';
+  $('#oracle-lightbox-position').textContent = `${index + 1} / ${shots.length}`;
+  $('#oracle-lightbox-prev').disabled = index === 0;
+  $('#oracle-lightbox-next').disabled = index === shots.length - 1;
+}
+function openOracleLightbox(taskId, index) {
+  const failure = oracleLocalEntry(taskId);
+  if (!failure || !(failure.screenshots || []).length) return;
+  const shots = failure.screenshots;
+  oracleLightbox = {shots, index: Math.max(0, Math.min(index, shots.length - 1)), task: failure.task};
+  renderOracleLightbox();
+  const dialog = $('#oracle-lightbox');
+  if (!dialog.open) dialog.showModal();
+}
+function moveOracleLightbox(delta) {
+  if (!oracleLightbox) return;
+  const next = oracleLightbox.index + delta;
+  if (next < 0 || next >= oracleLightbox.shots.length) return;
+  oracleLightbox.index = next;
+  renderOracleLightbox();
+}
+$('#oracle-lightbox-prev').addEventListener('click', () => moveOracleLightbox(-1));
+$('#oracle-lightbox-next').addEventListener('click', () => moveOracleLightbox(1));
+$('#oracle-lightbox-close').addEventListener('click', () => $('#oracle-lightbox').close());
+$('#oracle-lightbox').addEventListener('click', event => {
+  if (event.target === event.currentTarget) event.currentTarget.close();
+});
+$('#oracle-lightbox').addEventListener('close', () => { oracleLightbox = null; });
+document.addEventListener('keydown', event => {
+  if (!$('#oracle-lightbox').open || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === 'ArrowLeft') { event.preventDefault(); moveOracleLightbox(-1); }
+  else if (event.key === 'ArrowRight') { event.preventDefault(); moveOracleLightbox(1); }
+});
 
 async function loadRecoveryPilot() {
   try {
@@ -1380,6 +1629,9 @@ function setView(view, updateHistory = true) {
     loadAnalytics();
   } else if (currentView === 'recovery') {
     loadRecovery91();
+    loadPipelineExperiment();
+    loadPipelineExperiment('/api/pipeline-experiment-50', 'pipeline-exp50');
+    loadOracleLabeling();
   } else if (currentView === 'legacy-recovery') {
     loadRecoveryPilot();
   }

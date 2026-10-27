@@ -1,0 +1,148 @@
+INFO     [service] Using anonymized telemetry, see https://docs.browser-use.com/development/monitoring/telemetry.
+INFO     [Agent] 🔗 Found URL in task: https://www.adoptapet.com/, adding as initial action...
+INFO     [Agent] [34m🎯 Task: Start at https://www.adoptapet.com/ and complete this task: Search for adoptable dogs near 21122 zip code.
+Do not complete purchases, send messages, create accounts, or make irreversible submissions. Stop immediately before any such final action.
+
+DETERMINISTIC RECOVERY INSTRUCTIONS:
+First convert every explicit task requirement into a checklist. Plan around the normal action budget. Do not finish until each checklist item has visible evidence or is explicitly marked unavailable. Do not add assumptions or task-specific facts not present in the task.[0m
+INFO     [Agent] Starting a browser-use agent with version 0.13.11, with provider=openrouter and model=google/gemini-3-flash-preview
+INFO     [BrowserSession] Setting viewport to 1280x720 with device scale factor 1.0 whereas original device scale factor was 1.0
+INFO     [Agent]   ▶️   [34mnavigate[0m: [35murl[0m: https://www.adoptapet.com/, [35mnew_tab[0m: False
+INFO     [tools] 🔗 Navigated to https://www.adoptapet.com/
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 1:
+INFO     [Agent]   [31m⚠️ Eval: The initial navigation to https://www.adoptapet.com/ resulted in a 403 Forbidden error. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Direct access to adoptapet.com failed with a 403 error. I am now attempting to reach the site via a search engine to find a working link or subpage.
+INFO     [Agent]   [34m🎯 Next goal: Search for 'adoptapet dogs near 21122' on DuckDuckGo to find an alternative entry point.[0m
+INFO     [Agent]   ▶️   [34msearch[0m: [35mquery[0m: adoptapet dogs near 21122, [35mengine[0m: duckduckgo
+INFO     [tools] 🔍  Searched Duckduckgo for 'adoptapet dogs near 21122'
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 2:
+INFO     [Agent]   ❔ Eval: The search on DuckDuckGo was initiated, but a CAPTCHA is now blocking the results. Verdict: Uncertain (blocked by CAPTCHA)
+INFO     [Agent]   🧠 Memory: Direct access to adoptapet.com failed (403). Currently on DuckDuckGo, waiting for an automatic CAPTCHA resolution to access search results for 'adoptapet dogs near 21122'.
+INFO     [Agent]   [34m🎯 Next goal: Wait for the CAPTCHA to be automatically resolved to view search results.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 5
+INFO     [tools] 🕒 waited for 5 seconds
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 3:
+INFO     [Agent]   ❔ Eval: The wait action was performed, but the CAPTCHA on DuckDuckGo has not yet been resolved. Verdict: Uncertain
+INFO     [Agent]   🧠 Memory: Direct access to adoptapet.com failed (403). DuckDuckGo search is currently blocked by a CAPTCHA. Waiting for automatic resolution.
+INFO     [Agent]   [34m🎯 Next goal: Wait for the automatic CAPTCHA solver to finish on DuckDuckGo.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 10
+INFO     [tools] 🕒 waited for 10 seconds
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 4:
+INFO     [Agent]   ❔ Eval: The wait action was performed, but the CAPTCHA on DuckDuckGo is still present. Verdict: Uncertain
+INFO     [Agent]   🧠 Memory: Direct access to adoptapet.com resulted in a 403 error. DuckDuckGo search is currently blocked by a CAPTCHA. I am waiting for the automatic solver to bypass it.
+INFO     [Agent]   [34m🎯 Next goal: Wait for the automatic CAPTCHA solver to resolve the challenge on DuckDuckGo.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 10
+INFO     [tools] 🕒 waited for 10 seconds
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 5:
+INFO     [Agent]   [31m⚠️ Eval: The CAPTCHA on DuckDuckGo was not automatically resolved after multiple wait steps. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Direct access to adoptapet.com failed (403). DuckDuckGo search is blocked by a persistent CAPTCHA. Switching to Google Search to find an alternative entry point.
+INFO     [Agent]   [34m🎯 Next goal: Navigate to Google Search to find adoptable dogs on adoptapet.com near 21122.[0m
+INFO     [Agent]   ▶️   [34msearch[0m: [35mquery[0m: site:adoptapet.com dogs near 21122, [35mengine[0m: google
+WARNING  [BrowserSession] ⚠️ Page readiness timeout (8.0s, 8109ms) for https://www.google.com/search?q=site%3Aadoptapet.com+dogs+near+21122&udm=14
+INFO     [tools] 🔍  Searched Google for 'site:adoptapet.com dogs near 21122'
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 6:
+INFO     [Agent]   [31m⚠️ Eval: The Google search was blocked by a reCAPTCHA. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Direct access to adoptapet.com failed (403). DuckDuckGo and Google searches are both blocked by CAPTCHAs. I am now trying Bing as a third alternative to find an entry point.
+INFO     [Agent]   [34m🎯 Next goal: Search for adoptapet dogs near 21122 on Bing to bypass search engine blocks.[0m
+INFO     [Agent]   ▶️   [34msearch[0m: [35mquery[0m: site:adoptapet.com dogs near 21122, [35mengine[0m: bing
+INFO     [tools] 🔍  Searched Bing for 'site:adoptapet.com dogs near 21122'
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 7:
+INFO     [Agent]   ❔ Eval: The Bing search was performed, but the results page is currently blank in the screenshot. Verdict: Uncertain
+INFO     [Agent]   🧠 Memory: Direct access to adoptapet.com failed (403). DuckDuckGo and Google were blocked by CAPTCHAs. Bing search is the current attempt to find a working entry point.
+INFO     [Agent]   [34m🎯 Next goal: Wait for Bing search results to load to find a link to adoptapet.com.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 5
+INFO     [tools] 🕒 waited for 5 seconds
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 8:
+INFO     [Agent]   [31m⚠️ Eval: The Bing search for 'site:adoptapet.com dogs near 21122' did not return any direct links to adoptapet.com. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Direct access to adoptapet.com failed (403). Google and DuckDuckGo are blocked by CAPTCHAs. Bing search for specific site results failed to show adoptapet.com links. I am now trying a broader search on Bing to find a working link.
+INFO     [Agent]   [34m🎯 Next goal: Search for 'adoptapet' on Bing to find a working link to the website.[0m
+INFO     [Agent]   ▶️   [34minput[0m: [35mindex[0m: 1311, [35mtext[0m: adoptapet, [35mclear[0m: True
+INFO     [BrowserSession] ⌨️ Typed "adoptapet" into element with index 1311
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 9:
+INFO     [Agent]   [32m👍 Eval: Successfully typed 'adoptapet' into the search bar and suggestions appeared. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Direct access to adoptapet.com failed (403). Currently using Bing to find a working entry point. Suggestions for 'adoptapet' are visible.
+INFO     [Agent]   [34m🎯 Next goal: Click on the 'adoptapet.com' suggestion to search for the official website.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 2682
+INFO     [tools] 🖱️ Clicked li role=option "adoptap
+et.com" id=sa_5006 aria-label=adoptapet.com
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 10:
+INFO     [Agent]   [32m👍 Eval: Successfully clicked the Bing suggestion and reached the search results page for 'adoptapet.com'. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Direct access to adoptapet.com previously failed with a 403. I am now attempting to enter the site via a Bing search result to see if the referral allows access. I need to search for dogs in zip code 21122.
+INFO     [Agent]   [34m🎯 Next goal: Click on the main Adopt a Pet search result to enter the website.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 3104
+INFO     [tools] 🖱️ Clicked a "Adopt a Pet
+: Search Dogs, Cat...". Automatically switched to new tab (tab_id: 3E7B).
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 11:
+INFO     [Agent]   [31m⚠️ Eval: The attempt to enter adoptapet.com via a Bing search result failed with a 403 Forbidden error. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Tried direct navigation, DuckDuckGo, Google, and Bing. All attempts to reach adoptapet.com or its search results were blocked by 403 errors or CAPTCHAs. The website is actively blocking the agent's access.
+INFO     [Agent]   [34m🎯 Next goal: Terminate the task as the website is inaccessible due to persistent 403 errors and search engine blocks.[0m
+INFO     [Agent]   ▶️   [34mdone[0m: [35mtext[0m: I was unable to complete the search for adoptable dogs near zip code 21122 on adoptapet.com. Every attempt to access the website, including direct nav..., [35msuccess[0m: False, [35mfiles_to_display[0m: []
+INFO     [Agent] 📋 Plan updated with 3 steps
+INFO     [Agent] 
+📄 [31m Final Result:[0m 
+I was unable to complete the search for adoptable dogs near zip code 21122 on adoptapet.com. Every attempt to access the website, including direct navigation and referrals from Google, Bing, and DuckDuckGo, resulted in a 403 Forbidden error or persistent CAPTCHAs. The site's security measures (CloudFront) are currently blocking access, making it impossible to perform the search as requested.
+
+
+WARNING  [Agent] Agent was blocked by a captcha. Cloud browsers include stealth fingerprinting and proxy rotation to avoid this.
+         Try: Browser(use_cloud=True)  |  Get an API key: https://cloud.browser-use.com?utm_source=oss&utm_medium=captcha_nudge
+INFO     [Agent] 
+INFO     [Agent] Did the Agent not work as expected? Let us fix this!
+INFO     [Agent]    Open a short issue on GitHub: https://github.com/browser-use/browser-use/issues
+INFO     [BrowserSession] 📢 on_BrowserStopEvent - Calling reset() (force=True, keep_alive=False)
+INFO     [BrowserSession] [SessionManager] Cleared all owned data (targets, sessions, mappings)
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] 📢 on_BrowserStopEvent - Calling reset() (force=False, keep_alive=False)
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] ✅ Browser session reset complete
+{
+  "task_id": "cad62d2be0c53f08a416457486b3db23",
+  "human_cause": "Reasoning",
+  "label_source": "data/annotations/all_40_failures.xlsx#Human Label",
+  "max_steps": null,
+  "mode": "browser_rerun",
+  "policy": "First convert every explicit task requirement into a checklist. Plan around the normal action budget. Do not finish until each checklist item has visible evidence or is explicitly marked unavailable. Do not add assumptions or task-specific facts not present in the task.",
+  "human_recovery_note": "",
+  "baseline_artifact": "results/browser_use/cad62d2be0c53f08a416457486b3db23",
+  "started_at": "2026-10-26T16:26:03.502086+00:00",
+  "agent_status": "done",
+  "recovery_pass": false,
+  "recovered": false,
+  "stop_reason": "reasoning_recovery_exhausted",
+  "valid_for_effectiveness": true,
+  "som_overlay_enabled": true,
+  "som_overlay_directory": "results/recovery_current_20/cad62d2be0c53f08a416457486b3db23/trajectory_som",
+  "finished_at": "2026-10-26T16:28:09.919992+00:00"
+}

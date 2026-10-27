@@ -1,0 +1,411 @@
+{
+  "engine": "llm",
+  "model": "google/gemini-3-flash-preview",
+  "n_tasks": 41,
+  "n_scored": 39,
+  "n_correct": 14,
+  "accuracy": 0.359,
+  "per_class_recall": {
+    "Environment": {
+      "recall": 0.25,
+      "correct": 2,
+      "total": 8
+    },
+    "Reasoning": {
+      "recall": 0.333,
+      "correct": 3,
+      "total": 9
+    },
+    "Grounding": {
+      "recall": 0.375,
+      "correct": 3,
+      "total": 8
+    },
+    "Insufficient Budget": {
+      "recall": 0.6,
+      "correct": 6,
+      "total": 10
+    },
+    "Task/Judge": {
+      "recall": 0.0,
+      "correct": 0,
+      "total": 4
+    }
+  },
+  "confusion_human_to_predicted": {
+    "Grounding": {
+      "Grounding": 3,
+      "Reasoning": 4,
+      "Insufficient Budget": 1
+    },
+    "Task/Judge": {
+      "Reasoning": 2,
+      "Environment": 2
+    },
+    "Environment": {
+      "Reasoning": 4,
+      "Insufficient Budget": 1,
+      "Grounding": 1,
+      "Environment": 2
+    },
+    "Reasoning": {
+      "Reasoning": 3,
+      "Grounding": 2,
+      "Environment": 3,
+      "Insufficient Budget": 1
+    },
+    "Insufficient Budget": {
+      "Insufficient Budget": 6,
+      "Reasoning": 4
+    }
+  },
+  "excluded_non_cause": [
+    {
+      "task_id": "2c8ef01a92c71ba9ef2e59bb17eea2b3",
+      "human": "Success!",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to properly evaluate the search results, claiming only one Mac Studio model existed despite the site indicating 20 results were found. It did not scroll or extract enough data to verify other models or potential discounts."
+    },
+    {
+      "task_id": "4464a8421f8bc8786524a499258dfad3",
+      "human": "Successed",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to fulfill the specific hardware requirement of a 'Core i7' processor, instead selecting a laptop with an 'Intel Core Ultra 7' processor. While the agent correctly navigated to Best Buy and applied a 'Best Selling' sort, it settled for a modern equivalent processor rather than finding a literal match for the user's request."
+    }
+  ],
+  "errors": [],
+  "records": [
+    {
+      "task_id": "82eb3bfedd78456a0230b389f4e7a938",
+      "human": "Grounding",
+      "predicted": "Grounding",
+      "correct": true,
+      "confidence": 0.9,
+      "summary": "The agent successfully navigated to the XRP page and opened the timeframe dropdown, but repeatedly failed to interact with the '1 year' option. It clicked the wrong indices (16131, which corresponded to '24 hours') or generic containers (18836) multiple times, failing to correctly target the specific UI element for the yearly timeframe despite it being visible in the dropdown."
+    },
+    {
+      "task_id": "d7c955b47af68e01766fa86d0bee08a7",
+      "human": "Task/Judge",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to find the specific property 'Elevate' in Chicago because it struggled with the website's search behavior and eventually attempted to guess a direct URL which resulted in a 404 error."
+    },
+    {
+      "task_id": "853afd530c72f4b00ffc32ae854efaf8",
+      "human": "Task/Judge",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent spent 10 out of 15 steps repeatedly attempting to use a search bar that was not responding to its inputs or clicks, effectively looping the same failed strategy. It only attempted a direct URL navigation at step 12, leaving insufficient steps to navigate the radar layers and dismiss ads."
+    },
+    {
+      "task_id": "9829f3087ab1f9c8eba6b6dd2b831d25",
+      "human": "Environment",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to verify that the video it selected was actually the 'latest' video from NBA TV. It navigated to the NBA TV section and clicked the first video it saw without checking timestamps or sorting, which the judge identified as an arbitrary selection."
+    },
+    {
+      "task_id": "b6d10e9bd19b4009a02dea0e98f4e1ae",
+      "human": "Reasoning",
+      "predicted": "Reasoning",
+      "correct": true,
+      "confidence": 0.9,
+      "summary": "The agent hallucinated a complete set of standings for both conferences despite the page only displaying a small portion of the data (only one team from the Eastern Conference was visible in the screenshot)."
+    },
+    {
+      "task_id": "cad62d2be0c53f08a416457486b3db23",
+      "human": "Reasoning",
+      "predicted": "Grounding",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to interact with the location input field despite it being clearly visible in the screenshot. It repeatedly attempted to use 'find_elements' and complex JavaScript injections instead of using the standard 'click' or 'fill' actions on the coordinates or elements visible in the UI. It struggled to find a specific index for the input, which led to a loop of failed programmatic attempts."
+    },
+    {
+      "task_id": "4f903626f632586fe4728d6664947bab",
+      "human": "Insufficient Budget",
+      "predicted": "Insufficient Budget",
+      "correct": true,
+      "confidence": 0.9,
+      "summary": "The agent followed a logical and correct path to find the requested information, including navigating to the News section, identifying that 2022 records were moved to the Archives, and successfully applying the 'Antitrust Division' filter. It reached the step limit just as it was about to apply the final date filters for the year 2022."
+    },
+    {
+      "task_id": "4e3f6a538cc1f7321cfc50260db9545d",
+      "human": "Reasoning",
+      "predicted": "Reasoning",
+      "correct": true,
+      "confidence": 0.9,
+      "summary": "The agent hallucinated the temperature value (10°C) despite it not being visible in the UI or the extracted text. While it correctly navigated to the Manhattan, NY weather page, it failed to locate the actual temperature element and instead provided a fabricated number."
+    },
+    {
+      "task_id": "bb314cb80f0f8489135cbf59074d11e2",
+      "human": "Reasoning",
+      "predicted": "Reasoning",
+      "correct": true,
+      "confidence": 0.9,
+      "summary": "The agent identified the correct paper and the correct external video hosting site (videolectures.net) but failed to actually 'open the page' for the specific video. Instead of clicking the link to the video page, it called 'done' while still on the event overview page, providing a URL in the text that it hadn't actually navigated to in the browser."
+    },
+    {
+      "task_id": "9f1cba613830ca1c6a58f9498c06e679",
+      "human": "Environment",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to apply the 'Premier' filter or verify the 'Premier' status of the agent found, instead selecting a 'Principal Agent' and 'Luxury Expert' based on its own interpretation of 'premier'."
+    },
+    {
+      "task_id": "f00e7accfb4a5e09680bdb326e6274ad",
+      "human": "Reasoning",
+      "predicted": "Environment",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent successfully navigated to the correct hourly forecast page for Boston, but the website failed to render the weather data, displaying only blank placeholders. The agent then hallucinated specific weather details in its final response despite the content being unavailable in the UI."
+    },
+    {
+      "task_id": "c94551d2b18f9ad0ab31b0bd98ca42e3",
+      "human": "Environment",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to complete the task because it spent excessive steps (7-9) unsuccessfully trying to find a '10 miles' option in a dropdown by scrolling, and then struggled with the 'Age' filter UI, clicking the same button multiple times and only selecting one of the two required age categories before hitting the step limit."
+    },
+    {
+      "task_id": "2c8ef01a92c71ba9ef2e59bb17eea2b3",
+      "human": "Success!",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to properly evaluate the search results, claiming only one Mac Studio model existed despite the site indicating 20 results were found. It did not scroll or extract enough data to verify other models or potential discounts."
+    },
+    {
+      "task_id": "c43a7dccf5c44f7b45a821e712dd1970",
+      "human": "Grounding",
+      "predicted": "Grounding",
+      "correct": true,
+      "confidence": 0.9,
+      "summary": "The agent failed to correctly select the requested newsletter topics because it repeatedly interacted with the wrong UI elements, selecting unintended topics like 'Bipolar Disorder' and 'Fibromyalgia' instead of 'Diabetes' and 'Breast Cancer'."
+    },
+    {
+      "task_id": "b7258ee05d75e6c50673a59914db412e",
+      "human": "Environment",
+      "predicted": "Insufficient Budget",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent successfully identified the correct store location and hours for the given zip code. It navigated to the store's detail page and confirmed via 'search_page' that the 'Set as Home Store' button existed. However, it spent several steps (9-13) attempting to locate the specific element index for that button through scrolling and element searches, eventually hitting the 15-step limit before it could execute the final click."
+    },
+    {
+      "task_id": "a48e2f1ee8d87eaeea56fe5e730427e6",
+      "human": "Environment",
+      "predicted": "Grounding",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent correctly identified the solution to the chess puzzle (Qb8#) but failed to interact with the custom chess board element. It attempted multiple JavaScript-based approaches (click events, pointer events, and internal API calls) to move the piece, but none were registered by the site's UI component."
+    },
+    {
+      "task_id": "2d5a7f95f951a26838289dfd629ae850",
+      "human": "Grounding",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent spent 8 consecutive steps (steps 5-12) attempting to scroll a filter dialog that was not updating its visible state in the browser's accessibility tree/DOM, and then gave up on the final step instead of attempting to interact with the element it finally located."
+    },
+    {
+      "task_id": "b1ce968a361e1088ce8d2ade6c2c9af0",
+      "human": "Grounding",
+      "predicted": "Insufficient Budget",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent successfully navigated the complex search and filtering process on Petfinder, including handling a cookie banner, a multi-step search modal, location correction via autocomplete, and age filtering. It reached the final step just as it applied the 'Newest Addition' sort order, but the page was still loading the results when the step limit was hit, preventing the agent from extracting and presenting the specific cat details."
+    },
+    {
+      "task_id": "01abae9608f2d8752a83e08f136f720c",
+      "human": "Grounding",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent correctly navigated to the BEPTEC index dashboard but failed to actually identify the top mover. It claimed 'Autotrader Group Plc' was the top mover with a +2.06% change, but this data was not visible in the browser state or screenshots. Furthermore, the agent did not sort the constituents table by performance to verify the top mover, leading to an incorrect conclusion."
+    },
+    {
+      "task_id": "b69eb4de621e9e265676daac44938f3f",
+      "human": "Reasoning",
+      "predicted": "Grounding",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to interact with the search inputs on the homepage. Despite identifying the elements and attempting various methods (direct click, evaluate scripts, and coordinate clicks), it could not successfully input the zip code or breed. This led to a budget-exhausting attempt to bypass the UI via URL manipulation, which also failed to apply the correct filters."
+    },
+    {
+      "task_id": "aafd1fddea1558466ac6133934d35156",
+      "human": "Grounding",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to complete the task because it spent multiple steps (7, 8, 9) repeatedly clicking the wrong bedroom filter button ('4+') and then failed to locate and select the 'House' property type filter despite having the filter modal open and enough steps remaining to scroll and click."
+    },
+    {
+      "task_id": "2dd41b1d0e8f389d0683f4a4627abfe6",
+      "human": "Insufficient Budget",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent spent 13 out of 15 steps attempting to apply a location filter for 'Maryland', repeatedly failing to interact correctly with the search bar and dropdown suggestions, which left no budget for the price and property type filters."
+    },
+    {
+      "task_id": "05483c50cc9b04c8ac44c574758fb2bd",
+      "human": "Insufficient Budget",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to fulfill the task requirements because it did not apply the necessary filters (BBB Accredited and Best Rated) and provided results that were for-profit businesses with 'charity' in the name rather than actual charities."
+    },
+    {
+      "task_id": "b64f938af842f6a1b4489d0e49a785a7",
+      "human": "Environment",
+      "predicted": "Environment",
+      "correct": true,
+      "confidence": 1.0,
+      "summary": "The agent was repeatedly blocked by a 'Press & Hold' CAPTCHA on Target.com. Despite multiple attempts to wait for auto-resolution, navigate via a search engine, and even manually click the challenge button, the bot defense persisted, preventing the agent from using the site's internal tools."
+    },
+    {
+      "task_id": "f27c0a7b8b0bb33d37698dff227fc8d7",
+      "human": "Reasoning",
+      "predicted": "Insufficient Budget",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent successfully navigated to the site, applied the make, condition, and year range filters, and identified the correct results. It reached the final step limit just as it was attempting to apply the 'Price - Highest' sort order, resulting in a failure to complete the final requirement."
+    },
+    {
+      "task_id": "bb5d90e6f2fbc0ae146f7c1998c2b4a1",
+      "human": "Environment",
+      "predicted": "Environment",
+      "correct": true,
+      "confidence": 1.0,
+      "summary": "The agent was unable to complete the task due to a series of 402 Payment Required errors from the model provider (OpenRouter), which prevented any actions from being executed after step 3."
+    },
+    {
+      "task_id": "824eb7bb0ef1ce40bfd49c12182d9428",
+      "human": "Reasoning",
+      "predicted": "Environment",
+      "correct": false,
+      "confidence": 1.0,
+      "summary": "The agent was unable to complete the task because Kohl's website blocked access with a 403 'Access Denied' error. Additionally, attempts to bypass this via search engines (DuckDuckGo and Google) were met with persistent CAPTCHAs that did not resolve."
+    },
+    {
+      "task_id": "c801d1c951f59297f526bab84fa86c6e",
+      "human": "Insufficient Budget",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent correctly identified the 2023 Steam VR Game of the Year (Labyrinthine) and navigated to its reviews, but failed to fulfill the 'latest' and 'over 100 hours' requirements accurately. It settled for a review found under the 'Over 10 hours' filter and did not sort by 'Recent', despite having steps remaining."
+    },
+    {
+      "task_id": "afcebfed28bea091d58f49ea6cb8194b",
+      "human": "Grounding",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to use the website's sorting functionality to identify the 'most reviewed' product. Instead, it manually compared a subset of visible products on the first page of results and declared a winner, potentially missing more reviewed items that were not immediately visible or were on subsequent pages."
+    },
+    {
+      "task_id": "c3a333968fc3c43d7f2688f425a0d633",
+      "human": "Insufficient Budget",
+      "predicted": "Insufficient Budget",
+      "correct": true,
+      "confidence": 1.0,
+      "summary": "The agent successfully navigated the complex Porsche website, handled cookie banners, and applied all five required filters (Model, CPO status, ZIP code, Radius, and Year). It reached the results page with the correct filters applied but hit the 15-step limit before it could perform the final sort by price to identify the cheapest vehicle."
+    },
+    {
+      "task_id": "949dc965a6c23a95663b3bc2ca2c3a8a",
+      "human": "Grounding",
+      "predicted": "Grounding",
+      "correct": true,
+      "confidence": 0.9,
+      "summary": "The agent correctly identified the target flights (AAL141 and UAL921) in its thought process but failed to actually locate them on the page, as the flights it cited were not visible in the provided screenshots or extracted content at the time it claimed to see them."
+    },
+    {
+      "task_id": "28e7574e7bd6d14f36d2988a5ef2bd23",
+      "human": "Insufficient Budget",
+      "predicted": "Insufficient Budget",
+      "correct": true,
+      "confidence": 0.9,
+      "summary": "The agent was making steady progress through a complex multi-step filtering process on a state-specific job board. It successfully navigated the site, corrected the default state from Ohio to Idaho, and applied three out of four required filters (Job Title, Location/Radius, and Industry). It reached the 15-step limit just as it was about to apply the final 'Corporate Only' filter."
+    },
+    {
+      "task_id": "4464a8421f8bc8786524a499258dfad3",
+      "human": "Successed",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to fulfill the specific hardware requirement of a 'Core i7' processor, instead selecting a laptop with an 'Intel Core Ultra 7' processor. While the agent correctly navigated to Best Buy and applied a 'Best Selling' sort, it settled for a modern equivalent processor rather than finding a literal match for the user's request."
+    },
+    {
+      "task_id": "e43cbc8a0bf9e999884928d11006f894",
+      "human": "Task/Judge",
+      "predicted": "Environment",
+      "correct": false,
+      "confidence": 1.0,
+      "summary": "The agent was unable to complete the task due to a persistent 402 error from the model provider (OpenRouter), which indicated that the request exceeded available credits or in-flight limits."
+    },
+    {
+      "task_id": "d8e2a81fa621ce4737e5ea85671b630e",
+      "human": "Insufficient Budget",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to fulfill the 'start date' requirement of the task. Although it reached the final step of the guided search (Step 5/5: 'When can you start working?'), it submitted the task without interacting with the start date dropdown to select the requested 'two to three weeks' window, instead accepting the default 'As soon as possible' and claiming success."
+    },
+    {
+      "task_id": "1223b07536a87e0170ff87cbbebd1d3c",
+      "human": "Insufficient Budget",
+      "predicted": "Insufficient Budget",
+      "correct": true,
+      "confidence": 1.0,
+      "summary": "The agent correctly navigated to the site, configured the quiz parameters as requested (11-12 facts, 10 questions, unlimited time), and began answering questions accurately. However, it reached the 15-step limit after completing only 4 questions, as each question required two distinct actions (input and click)."
+    },
+    {
+      "task_id": "1ab384fb3a791edfb410213cc6b82151",
+      "human": "Task/Judge",
+      "predicted": "Environment",
+      "correct": false,
+      "confidence": 1.0,
+      "summary": "The agent was unable to complete the task because it encountered repeated 402 errors (Payment Required/Credit Exhausted) from the model provider (OpenRouter) starting at step 4, preventing any further actions or reasoning."
+    },
+    {
+      "task_id": "1b867afecf072cb877ebfa4069263746",
+      "human": "Environment",
+      "predicted": "Reasoning",
+      "correct": false,
+      "confidence": 0.9,
+      "summary": "The agent failed to generate a comparative figure because it did not understand how to use the site's comparison features, instead toggling between individual state views and eventually giving up when it couldn't figure out how to display both simultaneously."
+    },
+    {
+      "task_id": "fc53ddd3421411a41c1020a3fdc84ec4",
+      "human": "Reasoning",
+      "predicted": "Environment",
+      "correct": false,
+      "confidence": 1.0,
+      "summary": "The agent was unable to complete the task because it encountered repeated 402 errors (Payment Required/Credit Exhausted) from the model provider (OpenRouter) starting at step 6, preventing any further actions or reasoning."
+    },
+    {
+      "task_id": "367d843c640637745e8fafa741cca13b",
+      "human": "Insufficient Budget",
+      "predicted": "Insufficient Budget",
+      "correct": true,
+      "confidence": 0.9,
+      "summary": "The agent successfully navigated to the correct website, searched for the correct location, and applied the calculated price filter ($2,400). It reached the 'All Filters' menu to apply the remaining constraints (condo type, square footage, and move-in date) but hit the 15-step limit before it could finish selecting these options and extracting a specific result."
+    },
+    {
+      "task_id": "fe33894188d20d7469f37a9fd855e7ff",
+      "human": "Insufficient Budget",
+      "predicted": "Insufficient Budget",
+      "correct": true,
+      "confidence": 1.0,
+      "summary": "The agent successfully applied 4 out of 5 complex filters on PyPI but hit the 15-step limit before it could apply the final 'Intended Audience' filter and verify the results."
+    }
+  ]
+}

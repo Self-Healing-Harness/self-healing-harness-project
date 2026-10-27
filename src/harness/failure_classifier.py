@@ -29,18 +29,20 @@ from src.harness.config import (
     RESULTS_DIR,
 )
 
-FAILURE_TYPES = ("Environment", "Reasoning", "Grounding", "Task/Judge")
+FAILURE_TYPES = ("Environment", "Reasoning", "Grounding", "Insufficient Budget", "Task/Judge")
 CLASSIFICATION_ENGINES = ("pi", "jev", "pi_jev", "llm")
 JEV_CRITERIA = {
     "Environment": "Site outage, bot defense, CAPTCHA, login, network, browser, tool, access, or unavailable-content failure.",
-    "Reasoning": "The agent misunderstood the task, chose a bad plan, looped, stopped early, or omitted a requirement despite usable controls.",
+    "Reasoning": "The agent misunderstood the task, chose a bad plan, looped, or omitted a requirement despite usable controls and spare steps.",
     "Grounding": "The plan was reasonable but the agent selected, located, or interacted with the wrong UI element or could not execute the intended interaction.",
+    "Insufficient Budget": "The agent was on the right track and making correct, relevant progress but ran out of its action-step budget (reached the step ceiling) before completing and verifying the task; it would plausibly have succeeded with more steps.",
     "Task/Judge": "The task is ambiguous, impossible, or stale, or the evaluator evidence and ruling are likely incorrect.",
 }
 RECOMMENDED_ACTIONS = {
     "Environment": "Retry in a fresh browser session; stop and flag persistent access, browser, or infrastructure failures.",
     "Reasoning": "Turn every requirement into a checklist, revise the plan, and verify all items before stopping.",
     "Grounding": "Observe after each action, retarget the interactive element, and stop repeating an unchanged locator.",
+    "Insufficient Budget": "Rerun with the action budget raised to 30 steps, prioritizing unmet constraints and reserving steps to verify the final result.",
     "Task/Judge": "Review the task and WebJudge evidence manually; clarify or correct the benchmark item before rerunning.",
 }
 
@@ -102,6 +104,15 @@ def _failure_evidence(task_dir: Path) -> tuple[dict[str, Any], dict[str, Any], d
     for step in result.get("action_history", []):
         if not isinstance(step, dict):
             continue
+        # execution_result carries the raw browser outcome text (HTTP errors,
+        # "Access Denied", CAPTCHA / "Press & Hold" notices) that the thought
+        # alone often omits; surface a truncated copy so environment blocks are
+        # visible to the classifier.
+        exec_result = step.get("execution_result")
+        exec_text = ""
+        if exec_result is not None:
+            exec_text = exec_result if isinstance(exec_result, str) else json.dumps(exec_result, ensure_ascii=False, default=str)
+            exec_text = exec_text[:400]
         actions.append({
             "step": step.get("step"),
             "url": step.get("url"),
@@ -109,7 +120,11 @@ def _failure_evidence(task_dir: Path) -> tuple[dict[str, Any], dict[str, Any], d
             "status": step.get("action_status"),
             "thought": step.get("thought"),
             "grounding": step.get("grounding"),
+            "execution_result": exec_text,
         })
+    run_config = result.get("run_config") or {}
+    max_steps = run_config.get("max_steps")
+    num_steps = len(actions)
     evidence = {
         "task": result.get("task"),
         "website": result.get("website"),
@@ -117,6 +132,9 @@ def _failure_evidence(task_dir: Path) -> tuple[dict[str, Any], dict[str, Any], d
         "agent_model": result.get("model"),
         "agent_status": result.get("status"),
         "agent_error": result.get("error"),
+        "num_steps": num_steps,
+        "max_steps": max_steps,
+        "budget_exhausted": bool(max_steps) and num_steps >= int(max_steps),
         "actions": actions,
         "judge_model": evaluation.get("judge_model"),
         "judge_reasoning": evaluation.get("reasoning"),
@@ -161,9 +179,12 @@ def classify_failure_llm(task_dir: Path, *, model: str = FAILURE_CLASSIFIER_MODE
                 "content": (
                     "You diagnose failed web-agent trajectories. Choose exactly one primary cause:\n"
                     "Environment: site outage, bot defense, CAPTCHA, login, network/browser/tool failure, or unavailable content.\n"
-                    "Reasoning: the agent misunderstood the task, chose a bad plan, looped, stopped early, or made a wrong decision despite usable controls.\n"
+                    "Reasoning: the agent misunderstood the task, chose a bad plan, looped, or omitted a requirement despite usable controls AND spare steps.\n"
                     "Grounding: the plan was reasonable but the agent selected, located, or interacted with the wrong UI element.\n"
+                    "Insufficient Budget: the agent was on the right track and making correct, relevant progress but hit its action-step ceiling before finishing and verifying; it would plausibly have succeeded with more steps.\n"
                     "Task/Judge: task is ambiguous/impossible/stale, or evaluator evidence/ruling is likely incorrect.\n"
+                    "PRIORITY RULE 1 (Environment first): if the trajectory text, execution_result, or judge notes show the agent was blocked by a CAPTCHA, 'Press & Hold' / 'Press and Hold' challenge, 403 / Access Denied / Forbidden, Cloudflare or bot-detection page, login/paywall, regional restriction, or site outage on a site needed for the task, classify Environment EVEN IF the agent also behaved suboptimally or the judge says it 'should have used the site's tools' - the block is the root cause.\n"
+                    "PRIORITY RULE 2 (budget is residual): most failed runs reach max_steps regardless of cause, so budget_exhausted=true by itself does NOT mean Insufficient Budget. After ruling out Environment, decide between Grounding (wrong element / failed interaction), Reasoning (wrong plan / loop / omission despite usable controls), and Task/Judge (broken task). Choose Insufficient Budget ONLY as a last resort: when none of those explain it, budget_exhausted is true, AND the trajectory shows steady correct on-task progress merely cut off by the step limit. If budget_exhausted is false, never choose Insufficient Budget.\n"
                     "Use the visible evidence, do not invent facts. Return only JSON with keys: failure_type, confidence (0-1), "
                     "summary, evidence (array of short strings), recommended_action."
                 ),

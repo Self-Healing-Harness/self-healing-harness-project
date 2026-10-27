@@ -1,0 +1,63 @@
+INFO     [service] Using anonymized telemetry, see https://docs.browser-use.com/development/monitoring/telemetry.
+INFO     [Agent] 🔗 Found URL in task: https://www.redfin.com/, adding as initial action...
+INFO     [Agent] [34m🎯 Task: Start at https://www.redfin.com/ and complete this task: Find a premier real estate agent in St Augustine, FL.
+Do not complete purchases, send messages, create accounts, or make irreversible submissions. Stop immediately before any such final action.
+
+DETERMINISTIC RECOVERY INSTRUCTIONS:
+If the page does not load, reload it once. If an access control, CAPTCHA, login wall, regional restriction, or unavailable-content notice remains, do not bypass it and stop. Otherwise continue normally and verify the requested result before finishing.[0m
+INFO     [Agent] Starting a browser-use agent with version 0.13.11, with provider=openrouter and model=google/gemini-3-flash-preview
+INFO     [BrowserSession] Setting viewport to 1280x720 with device scale factor 1.0 whereas original device scale factor was 1.0
+INFO     [Agent]   ▶️   [34mnavigate[0m: [35murl[0m: https://www.redfin.com/, [35mnew_tab[0m: False
+INFO     [tools] 🔗 Navigated to https://www.redfin.com/
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 1:
+INFO     [Agent]   [31m⚠️ Eval: The navigation to Redfin.com was blocked by a bot detection/rate limit page. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Attempting a single reload of the Redfin page as per the recovery instructions after encountering a bot detection wall.
+INFO     [Agent]   [34m🎯 Next goal: Reload the page once to see if the bot detection wall is bypassed.[0m
+INFO     [Agent]   ▶️   [34mevaluate[0m: [35mcode[0m: (function(){ location.reload(); })()
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 2:
+INFO     [Agent]   [31m⚠️ Eval: The reload action was performed, but the bot detection wall remains. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Encountered a persistent bot detection wall on Redfin.com. Followed recovery instructions to reload once, but the restriction remains. Per user instructions, I must stop.
+INFO     [Agent]   [34m🎯 Next goal: Terminate the task as per the deterministic recovery instructions due to persistent access control.[0m
+INFO     [Agent]   ▶️   [34mdone[0m: [35mtext[0m: I attempted to access Redfin.com to find a premier real estate agent in St. Augustine, FL. However, the site's bot detection system blocked access. Fo..., [35msuccess[0m: False, [35mfiles_to_display[0m: []
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+📄 [31m Final Result:[0m 
+I attempted to access Redfin.com to find a premier real estate agent in St. Augustine, FL. However, the site's bot detection system blocked access. Following the provided recovery instructions, I reloaded the page once, but the 'Are You a Robot?' notice remains. As per the instructions to stop if an access control or unavailable-content notice remains after one reload, I am terminating the task.
+
+
+WARNING  [Agent] Agent was blocked by a captcha. Cloud browsers include stealth fingerprinting and proxy rotation to avoid this.
+         Try: Browser(use_cloud=True)  |  Get an API key: https://cloud.browser-use.com?utm_source=oss&utm_medium=captcha_nudge
+INFO     [Agent] 
+INFO     [Agent] Did the Agent not work as expected? Let us fix this!
+INFO     [Agent]    Open a short issue on GitHub: https://github.com/browser-use/browser-use/issues
+INFO     [BrowserSession] 📢 on_BrowserStopEvent - Calling reset() (force=True, keep_alive=False)
+INFO     [BrowserSession] [SessionManager] Cleared all owned data (targets, sessions, mappings)
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] 📢 on_BrowserStopEvent - Calling reset() (force=False, keep_alive=False)
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] ✅ Browser session reset complete
+{
+  "task_id": "9f1cba613830ca1c6a58f9498c06e679",
+  "human_cause": "Environment",
+  "label_source": "data/annotations/all_40_failures.xlsx#Human Label",
+  "max_steps": null,
+  "mode": "browser_rerun",
+  "policy": "If the page does not load, reload it once. If an access control, CAPTCHA, login wall, regional restriction, or unavailable-content notice remains, do not bypass it and stop. Otherwise continue normally and verify the requested result before finishing.",
+  "human_recovery_note": "",
+  "baseline_artifact": "results/browser_use/9f1cba613830ca1c6a58f9498c06e679",
+  "started_at": "2026-10-25T20:45:27.982512+00:00",
+  "agent_status": "done",
+  "recovery_pass": true,
+  "recovered": true,
+  "stop_reason": "success",
+  "valid_for_effectiveness": true,
+  "som_overlay_enabled": true,
+  "som_overlay_directory": "results/recovery_current_20/9f1cba613830ca1c6a58f9498c06e679/trajectory_som",
+  "finished_at": "2026-10-25T20:45:43.619293+00:00"
+}

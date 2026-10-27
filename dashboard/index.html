@@ -41,9 +41,30 @@
         <div class="analytics-panel-title"><span>01</span><div><h2>Human-label recovery routing</h2><p>Finalized labels select bounded browser reruns or judge-only re-evaluation</p></div></div>
         <div id="recovery91-causes" class="recovery-causes"></div>
       </section>
+      <section class="analytics-panel recovery-cause-panel">
+        <div class="analytics-panel-title"><span>02</span><div><h2>Recovery results by cause</h2><p>Completed five-per-cause batch · legacy cause-aware methods · all runs valid for effectiveness</p></div></div>
+        <div id="recovery91-results" class="recovery-causes"></div>
+      </section>
       <section class="analytics-panel analytics-task-panel">
-        <div class="analytics-panel-title"><span>02</span><div><h2>Current recovery cohort</h2><p>Run with <code>python3 scripts/run_recovery_91.py --resume --headless</code></p></div></div>
+        <div class="analytics-panel-title"><span>03</span><div><h2>Current recovery cohort</h2><p>Run with <code>python3 scripts/run_recovery_91.py --resume --headless</code></p></div></div>
         <div id="recovery91-tasks" class="recovery-task-list"></div>
+      </section>
+      <section class="analytics-panel recovery-cause-panel pipeline-experiment-panel">
+        <div class="analytics-panel-title"><span>04</span><div><h2>End-to-end pipeline · 30-task set</h2><p>First held-out OMW sample (n=30) · Baseline vs. Random retry vs. Our Method · temp 0.0 · seed 0 · <code>scripts/run_pipeline_experiment.py</code></p></div></div>
+        <div id="pipeline-exp-conditions" class="recovery-causes"></div>
+        <div id="pipeline-exp-decomp" class="pipeline-exp-decomp"></div>
+        <div id="pipeline-exp-tasks" class="recovery-task-list"></div>
+      </section>
+      <section class="analytics-panel recovery-cause-panel pipeline-experiment-panel pipeline-experiment-50-panel">
+        <div class="analytics-panel-title"><span>05</span><div><h2>End-to-end pipeline · 50-task set</h2><p>Combined held-out OMW set (n=50: first 30 + 20 more, seed 1) · Baseline vs. Random retry vs. Our Method · <code>data/heldout_50.json</code></p></div></div>
+        <div id="pipeline-exp50-conditions" class="recovery-causes"></div>
+        <div id="pipeline-exp50-decomp" class="pipeline-exp-decomp"></div>
+        <div id="pipeline-exp50-tasks" class="recovery-task-list"></div>
+      </section>
+      <section class="analytics-panel recovery-cause-panel oracle-labeling-panel">
+        <div class="analytics-panel-title"><span>06</span><div><h2>Oracle human labeling</h2><p>Label each held-out baseline failure's cause yourself, then rerun recovery with those labels to measure what the classifier costs · saves to <code>data/oracle_labels_30.json</code></p></div></div>
+        <div id="oracle-labeling-summary" class="oracle-labeling-summary"></div>
+        <div id="oracle-labeling" class="oracle-labeling-list"></div>
       </section>
     </section>
 
@@ -289,6 +310,19 @@
       </div>
     </div>
     <div id="step-modal-body" class="step-modal-body"></div>
+  </dialog>
+
+  <dialog id="oracle-lightbox" class="oracle-lightbox" aria-labelledby="oracle-lightbox-title">
+    <div class="oracle-lightbox-head">
+      <div><span id="oracle-lightbox-kicker">STEP</span><h2 id="oracle-lightbox-title">Trajectory screenshot</h2></div>
+      <div class="oracle-lightbox-controls">
+        <button id="oracle-lightbox-prev" class="oracle-lightbox-nav" type="button" aria-label="Previous screenshot">‹</button>
+        <span id="oracle-lightbox-position" class="oracle-lightbox-position" aria-live="polite"></span>
+        <button id="oracle-lightbox-next" class="oracle-lightbox-nav" type="button" aria-label="Next screenshot">›</button>
+        <button id="oracle-lightbox-close" type="button" aria-label="Close screenshot overlay">CLOSE ×</button>
+      </div>
+    </div>
+    <div class="oracle-lightbox-body"><img id="oracle-lightbox-img" alt="Trajectory screenshot"></div>
   </dialog>
 
   <template id="phase-template">

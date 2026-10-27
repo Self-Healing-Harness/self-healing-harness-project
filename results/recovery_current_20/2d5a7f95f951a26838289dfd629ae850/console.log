@@ -1,0 +1,180 @@
+INFO     [service] Using anonymized telemetry, see https://docs.browser-use.com/development/monitoring/telemetry.
+INFO     [Agent] 🔗 Found URL in task: https://www.redfin.com/, adding as initial action...
+INFO     [Agent] [34m🎯 Task: Start at https://www.redfin.com/ and complete this task: Find a list of houses for sale in zip code 85747 with a private pool.
+Do not complete purchases, send messages, create accounts, or make irreversible submissions. Stop immediately before any such final action.
+
+DETERMINISTIC RECOVERY INSTRUCTIONS:
+After every action, verify the expected page-state change. If an interaction fails, refresh the page structure and retarget by accessible role, name, label, or visible text; never repeat the same stale numeric index. Make at most one corrected attempt for the blocked action and stop if the same state mismatch occurs twice.[0m
+INFO     [Agent] Starting a browser-use agent with version 0.13.11, with provider=openrouter and model=google/gemini-3-flash-preview
+INFO     [BrowserSession] Setting viewport to 1280x720 with device scale factor 1.0 whereas original device scale factor was 1.0
+INFO     [Agent]   ▶️   [34mnavigate[0m: [35murl[0m: https://www.redfin.com/, [35mnew_tab[0m: False
+INFO     [tools] 🔗 Navigated to https://www.redfin.com/
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 1:
+INFO     [Agent]   [31m⚠️ Eval: Navigated to Redfin.com but was met with a bot detection/rate limit page. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Redfin.com is currently blocking direct access with a bot detection page. I need to find an alternative way to access the listings for zip code 85747 with a pool.
+INFO     [Agent]   [34m🎯 Next goal: Search for Redfin listings in zip code 85747 with a pool using DuckDuckGo to find a direct link.[0m
+INFO     [Agent]   ▶️   [34msearch[0m: [35mquery[0m: site:redfin.com 85747 houses for sale private pool, [35mengine[0m: duckduckgo
+INFO     [tools] 🔍  Searched Duckduckgo for 'site:redfin.com 85747 houses for sale private pool'
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 2:
+INFO     [Agent]   ❔ Eval: The search on DuckDuckGo was initiated but is currently blocked by a CAPTCHA. Verdict: Uncertain (waiting for auto-solve).
+INFO     [Agent]   🧠 Memory: Redfin and DuckDuckGo both triggered bot detection. I am waiting for the CAPTCHA to be handled automatically as per rules.
+INFO     [Agent]   [34m🎯 Next goal: Wait for the CAPTCHA to be resolved automatically.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 5
+INFO     [tools] 🕒 waited for 5 seconds
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 3:
+INFO     [Agent]   ❔ Eval: The wait action was performed, but the CAPTCHA is still present on the DuckDuckGo search page. Verdict: Uncertain.
+INFO     [Agent]   🧠 Memory: Redfin direct access was blocked. DuckDuckGo search is currently blocked by a CAPTCHA. Waiting for auto-solve.
+INFO     [Agent]   [34m🎯 Next goal: Wait for the CAPTCHA to be automatically resolved by the browser.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 5
+INFO     [tools] 🕒 waited for 5 seconds
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 4:
+INFO     [Agent]   ❔ Eval: The CAPTCHA on DuckDuckGo is still present after waiting. Verdict: Uncertain.
+INFO     [Agent]   🧠 Memory: Redfin direct access failed. DuckDuckGo search is currently blocked by a CAPTCHA. Waiting for auto-solve or will pivot to another search engine.
+INFO     [Agent]   [34m🎯 Next goal: Wait for the CAPTCHA to be automatically resolved by the browser.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 5
+INFO     [tools] 🕒 waited for 5 seconds
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 5:
+INFO     [Agent]   ❔ Eval: The CAPTCHA on DuckDuckGo is still present after waiting. Verdict: Uncertain.
+INFO     [Agent]   🧠 Memory: Redfin direct access was blocked. DuckDuckGo search is currently blocked by a CAPTCHA. I am waiting for the auto-solver to handle it. This is the 4th step dealing with this CAPTCHA.
+INFO     [Agent]   [34m🎯 Next goal: Wait one more time for the CAPTCHA to be automatically resolved before switching search engines.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 5
+INFO     [tools] 🕒 waited for 5 seconds
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 6:
+INFO     [Agent]   [31m⚠️ Eval: The CAPTCHA on DuckDuckGo was not automatically resolved after multiple wait steps. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Redfin direct access and DuckDuckGo search are both blocked by bot detection. I have spent 4 steps waiting for a CAPTCHA solve that hasn't happened. Switching to Google search.
+INFO     [Agent]   [34m🎯 Next goal: Search for the Redfin listings on Google to bypass the DuckDuckGo CAPTCHA.[0m
+INFO     [Agent]   ▶️   [34msearch[0m: [35mquery[0m: site:redfin.com 85747 houses for sale private pool, [35mengine[0m: google
+WARNING  [BrowserSession] ⚠️ Page readiness timeout (8.0s, 8077ms) for https://www.google.com/search?q=site%3Aredfin.com+85747+houses+for+sale+private+pool&udm=14
+INFO     [tools] 🔍  Searched Google for 'site:redfin.com 85747 houses for sale private pool'
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 7:
+INFO     [Agent]   ❔ Eval: Google search also triggered a CAPTCHA. Verdict: Uncertain (waiting for auto-solve).
+INFO     [Agent]   🧠 Memory: Redfin, DuckDuckGo, and Google have all triggered bot detection. I am currently waiting for the Google CAPTCHA to be auto-solved. This is step 7 of 15.
+INFO     [Agent]   [34m🎯 Next goal: Wait for the Google CAPTCHA to be automatically resolved.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 5
+INFO     [tools] 🕒 waited for 5 seconds
+INFO     [Agent] 📋 Plan updated with 6 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 8:
+INFO     [Agent]   [31m⚠️ Eval: The Google CAPTCHA was not automatically resolved after the wait. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Direct access to Redfin, DuckDuckGo, and Google search results are all currently blocked by bot detection. I have spent several steps waiting for CAPTCHA resolution without success. I am now attempting direct URL navigation to bypass search engine blocks.
+INFO     [Agent]   [34m🎯 Next goal: Navigate directly to the Redfin zip code page for 85747.[0m
+INFO     [Agent]   ▶️   [34mnavigate[0m: [35murl[0m: https://www.redfin.com/zipcode/85747, [35mnew_tab[0m: True
+INFO     [BrowserSession] Setting viewport to 1280x720 with device scale factor 1.0 whereas original device scale factor was 1.0
+INFO     [tools] 🔗  Opened new tab with url https://www.redfin.com/zipcode/85747
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 9:
+INFO     [Agent]   [31m⚠️ Eval: Direct navigation to Redfin was blocked by their rate-limiting/bot detection page. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Redfin, Google, and DuckDuckGo are all currently blocking access with bot detection or CAPTCHAs. I am at step 9 of 15 and need to find a way to access the listings for zip code 85747 with a pool.
+INFO     [Agent]   [34m🎯 Next goal: Search for the Redfin listings on Bing to see if it is accessible.[0m
+INFO     [Agent]   ▶️   [34msearch[0m: [35mquery[0m: site:redfin.com 85747 houses for sale private pool, [35mengine[0m: bing
+INFO     [tools] 🔍  Searched Bing for 'site:redfin.com 85747 houses for sale private pool'
+INFO     [Agent] 📋 Plan updated with 6 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 10:
+INFO     [Agent]   ❔ Eval: Navigated to Bing search, but the search results are not yet visible. Verdict: Uncertain.
+INFO     [Agent]   🧠 Memory: Redfin, Google, and DuckDuckGo have all blocked access. Currently trying Bing to find a direct link to Redfin listings for 85747 with a pool. Step 10 of 15.
+INFO     [Agent]   [34m🎯 Next goal: Click the search button on Bing to view results for the Redfin query.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 168
+WARNING  [BrowserSession] Could not get element geometry from any method, falling back to JavaScript click
+WARNING  [BrowserSession] CDP JavaScript click also failed: {'code': -32000, 'message': 'Node with given id does not belong to the document'}
+ERROR    [BrowserSession] 🚌 [DefaultActionWatchdog.on_ClickElementEvent(#ff24)]    ❌ Failed (0.00s): BrowserError: Failed to click element: Failed to click element: {'code': -32000, 'message': 'Node with given id does not belong to the document'}
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 11:
+INFO     [Agent]   [31m⚠️ Eval: The click on the search button failed due to a stale index, and the current page shows irrelevant Microsoft results instead of the Redfin query. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Redfin, Google, and DuckDuckGo have all blocked access. Bing is showing irrelevant results for the query 'site:redfin.com 85747 houses for sale private pool'. I am at step 11 of 15.
+INFO     [Agent]   [34m🎯 Next goal: Re-submit the search on Bing by clicking the search button to get relevant Redfin results.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 1289
+INFO     [tools] 🖱️ Clicked input type=submit id=sb_form_go name=go
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 12:
+INFO     [Agent] Step budget warning: 12/15 (80%)
+INFO     [Agent]   [31m⚠️ Eval: The Bing search for Redfin listings failed to return relevant results, showing Walgreens instead. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Redfin, Google, and DuckDuckGo are blocking access. Bing search results are irrelevant. I have 3 steps left and will pivot to Zillow to find the requested information.
+INFO     [Agent]   [34m🎯 Next goal: Navigate to Zillow to find houses for sale in 85747 with a private pool.[0m
+INFO     [Agent]   ▶️   [34mnavigate[0m: [35murl[0m: https://www.zillow.com/homes/85747_rb/, [35mnew_tab[0m: True
+INFO     [BrowserSession] Setting viewport to 1280x720 with device scale factor 1.0 whereas original device scale factor was 1.0
+INFO     [tools] 🔗  Opened new tab with url https://www.zillow.com/homes/85747_rb/
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 13:
+INFO     [Agent] Step budget warning: 13/15 (86%)
+INFO     [Agent]   ❔ Eval: Navigated to Zillow but encountered a bot detection 'Press & Hold' screen. Verdict: Uncertain.
+INFO     [Agent]   🧠 Memory: Redfin, Google, DuckDuckGo, and Zillow have all triggered bot detection. I am at step 13/15 and waiting for the Zillow verification to be auto-solved.
+INFO     [Agent]   [34m🎯 Next goal: Wait for the Zillow bot detection to be automatically resolved by the browser.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 5
+INFO     [tools] 🕒 waited for 5 seconds
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 14:
+INFO     [Agent] Step budget warning: 14/15 (93%)
+INFO     [Agent]   [31m⚠️ Eval: The Zillow bot detection 'Press & Hold' screen is still present after waiting. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Attempted Redfin, Google, DuckDuckGo, Bing, and Zillow. All were blocked by bot detection or CAPTCHAs. No house listings for zip code 85747 with a pool could be retrieved.
+INFO     [Agent]   [34m🎯 Next goal: Report the failure to the user due to persistent bot detection across all attempted platforms.[0m
+INFO     [Agent]   ▶️   [34mdone[0m: [35mtext[0m: I was unable to complete the request to find houses for sale in zip code 85747 with a private pool. During the session, I encountered persistent bot d..., [35msuccess[0m: False, [35mfiles_to_display[0m: []
+INFO     [Agent] 📋 Plan updated with 5 steps
+INFO     [Agent] 
+📄 [31m Final Result:[0m 
+I was unable to complete the request to find houses for sale in zip code 85747 with a private pool. During the session, I encountered persistent bot detection and CAPTCHA challenges on Redfin, Zillow, Google, and DuckDuckGo. Despite multiple attempts to bypass these via direct navigation and alternative search engines, the automated verification systems prevented access to the listing data. No specific house information could be gathered.
+
+
+WARNING  [Agent] Agent was blocked by a captcha. Cloud browsers include stealth fingerprinting and proxy rotation to avoid this.
+         Try: Browser(use_cloud=True)  |  Get an API key: https://cloud.browser-use.com?utm_source=oss&utm_medium=captcha_nudge
+INFO     [Agent] 
+INFO     [Agent] Did the Agent not work as expected? Let us fix this!
+INFO     [Agent]    Open a short issue on GitHub: https://github.com/browser-use/browser-use/issues
+INFO     [BrowserSession] 📢 on_BrowserStopEvent - Calling reset() (force=True, keep_alive=False)
+INFO     [BrowserSession] [SessionManager] Cleared all owned data (targets, sessions, mappings)
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] 📢 on_BrowserStopEvent - Calling reset() (force=False, keep_alive=False)
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] ✅ Browser session reset complete
+{
+  "task_id": "2d5a7f95f951a26838289dfd629ae850",
+  "human_cause": "Grounding",
+  "label_source": "data/annotations/all_40_failures.xlsx#Human Label",
+  "max_steps": null,
+  "mode": "browser_rerun",
+  "policy": "After every action, verify the expected page-state change. If an interaction fails, refresh the page structure and retarget by accessible role, name, label, or visible text; never repeat the same stale numeric index. Make at most one corrected attempt for the blocked action and stop if the same state mismatch occurs twice.",
+  "human_recovery_note": "",
+  "baseline_artifact": "results/browser_use/2d5a7f95f951a26838289dfd629ae850",
+  "started_at": "2026-10-25T20:43:11.519002+00:00",
+  "agent_status": "done",
+  "recovery_pass": false,
+  "recovered": false,
+  "stop_reason": "grounding_recovery_exhausted",
+  "valid_for_effectiveness": true,
+  "som_overlay_enabled": true,
+  "som_overlay_directory": "results/recovery_current_20/2d5a7f95f951a26838289dfd629ae850/trajectory_som",
+  "finished_at": "2026-10-25T20:45:07.227364+00:00"
+}

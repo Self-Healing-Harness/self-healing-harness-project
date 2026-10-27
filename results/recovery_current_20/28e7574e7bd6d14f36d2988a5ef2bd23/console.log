@@ -1,0 +1,341 @@
+INFO     [service] Using anonymized telemetry, see https://docs.browser-use.com/development/monitoring/telemetry.
+INFO     [Agent] 🔗 Found URL in task: https://ohiomeansjobs.ohio.gov/, adding as initial action...
+INFO     [Agent] [34m🎯 Task: Start at https://ohiomeansjobs.ohio.gov/ and complete this task: Get a part-time job within 5 miles of Moscow, Idaho in the accommodation and food services industry, as a chef, and show jobs for corporate only.
+Do not complete purchases, send messages, create accounts, or make irreversible submissions. Stop immediately before any such final action.
+
+DETERMINISTIC RECOVERY INSTRUCTIONS:
+First convert every explicit task requirement into a checklist. You have a maximum of 30 steps. Prioritize unmet constraints, reserve enough steps to verify the final result, and do not finish until every checklist item has visible evidence or is explicitly unavailable.[0m
+INFO     [Agent] Starting a browser-use agent with version 0.13.11, with provider=openrouter and model=google/gemini-3-flash-preview
+INFO     [BrowserSession] Setting viewport to 1280x720 with device scale factor 1.0 whereas original device scale factor was 1.0
+INFO     [Agent]   ▶️   [34mnavigate[0m: [35murl[0m: https://ohiomeansjobs.ohio.gov/, [35mnew_tab[0m: False
+INFO     [tools] 🔗 Navigated to https://ohiomeansjobs.ohio.gov/
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 1:
+INFO     [Agent]   [31m⚠️ Eval: The navigation to the provided URL resulted in a 404 Page Not Found error. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Encountered a 404 error on the initial URL. Need to find the correct homepage or job search section for OhioMeansJobs.
+INFO     [Agent]   [34m🎯 Next goal: Click 'Return Home' to reach the main site and then initialize the todo list.[0m
+INFO     [Agent]   ▶️   [34mwrite_file[0m: [35mfile_name[0m: todo.md, [35mcontent[0m: # Job Search Task Checklist
+
+- [ ] Navigate to functional job search page
+- [ ] Search for 'chef'
+- [ ] Filter by location: Moscow, Idaho (within 5 mi..., [35mappend[0m: False, [35mtrailing_newline[0m: True, [35mleading_newline[0m: False
+INFO     [tools] 💾 Data written to file todo.md successfully. File location: /var/folders/1k/4lxj31hs07lc9dpcjsyb0xw40000gq/T/browser_use_agent_28e7574e7bd6d14f36d2988a5ef2bd23_1792960765/browseruse_agent_data/todo.md
+INFO     [Agent] 📋 Plan updated with 8 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 2:
+INFO     [Agent]   [32m👍 Eval: The todo.md file was successfully initialized, but the browser is still on a 404 page. Verdict: Success (for file creation), Failure (for navigation).[0m
+INFO     [Agent]   🧠 Memory: Encountered 404 on start. Initialized todo.md. Now attempting to reach the homepage via the 'Return Home' button.
+INFO     [Agent]   [34m🎯 Next goal: Click 'Return Home' to reach the main OhioMeansJobs website.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 100
+INFO     [tools] 🖱️ Clicked a role=button "Return Home"
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 3:
+INFO     [Agent]   [31m⚠️ Eval: The click on 'Return Home' was performed but the page remains on the 404 error. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Still stuck on the 404 page at ohiomeansjobs.ohio.gov. Attempting to reach the homepage to start the job search for a chef in Moscow, Idaho.
+INFO     [Agent]   [34m🎯 Next goal: Click the 'Return Home' button again to attempt to reach the main site.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 260
+INFO     [tools] 🖱️ Clicked a role=button "Return Home"
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 4:
+INFO     [Agent]   [31m⚠️ Eval: The click on 'Return Home' failed to navigate away from the 404 page. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Stuck on 404 page at ohiomeansjobs.ohio.gov. 'Return Home' button is ineffective. Attempting direct navigation to the root URL.
+INFO     [Agent]   [34m🎯 Next goal: Navigate directly to the OhioMeansJobs homepage.[0m
+INFO     [Agent]   ▶️   [34mnavigate[0m: [35murl[0m: https://ohiomeansjobs.ohio.gov/, [35mnew_tab[0m: False
+INFO     [tools] 🔗 Navigated to https://ohiomeansjobs.ohio.gov/
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 5:
+INFO     [Agent]   [31m⚠️ Eval: The direct navigation to the root URL failed to resolve the 404 error. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Direct navigation and 'Return Home' button both lead to a 404 page. I need to find a working entry point for OhioMeansJobs job search.
+INFO     [Agent]   [34m🎯 Next goal: Search for the OhioMeansJobs job search page on DuckDuckGo to find a functional URL.[0m
+INFO     [Agent]   ▶️   [34msearch[0m: [35mquery[0m: OhioMeansJobs job search, [35mengine[0m: duckduckgo
+INFO     [tools] 🔍  Searched Duckduckgo for 'OhioMeansJobs job search'
+INFO     [Agent] 📋 Plan updated with 8 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 6:
+INFO     [Agent]   ❔ Eval: The search on DuckDuckGo was initiated, but a CAPTCHA appeared, blocking the results. Verdict: Uncertain (blocked by CAPTCHA).
+INFO     [Agent]   🧠 Memory: Encountered a CAPTCHA on DuckDuckGo. Waiting for automatic resolution to proceed with finding the OhioMeansJobs job search page.
+INFO     [Agent]   [34m🎯 Next goal: Wait for the CAPTCHA to be automatically resolved.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 5
+INFO     [tools] 🕒 waited for 5 seconds
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 7:
+INFO     [Agent]   ❔ Eval: The search was initiated but blocked by a CAPTCHA. Verdict: Uncertain.
+INFO     [Agent]   🧠 Memory: Encountered a 404 on the main OhioMeansJobs URL and a CAPTCHA on DuckDuckGo. Waiting for CAPTCHA resolution to find a working job search link.
+INFO     [Agent]   [34m🎯 Next goal: Wait for the CAPTCHA to be resolved to access search results.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 5
+INFO     [tools] 🕒 waited for 5 seconds
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 8:
+INFO     [Agent]   ❔ Eval: The CAPTCHA is still visible on the page after waiting. Verdict: Uncertain (waiting for auto-solve).
+INFO     [Agent]   🧠 Memory: Attempting to find a functional OhioMeansJobs job search URL after the initial link failed with a 404. Currently blocked by a DuckDuckGo CAPTCHA.
+INFO     [Agent]   [34m🎯 Next goal: Wait for the CAPTCHA to be automatically resolved to access search results.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 5
+INFO     [tools] 🕒 waited for 5 seconds
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 9:
+INFO     [Agent]   ❔ Eval: The CAPTCHA on DuckDuckGo is still present after waiting. Verdict: Uncertain (waiting for auto-solve).
+INFO     [Agent]   🧠 Memory: Encountered 404 on the initial URL. DuckDuckGo search is currently blocked by a CAPTCHA. I have waited for 15 seconds total for the CAPTCHA to resolve.
+INFO     [Agent]   [34m🎯 Next goal: Wait one more time for the CAPTCHA to resolve automatically.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 5
+INFO     [tools] 🕒 waited for 5 seconds
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 10:
+INFO     [Agent]   [31m⚠️ Eval: The CAPTCHA on DuckDuckGo did not resolve automatically after multiple wait attempts. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Attempted to use DuckDuckGo to find a working OhioMeansJobs URL but was blocked by a persistent CAPTCHA. Now switching to Google to bypass this blocker.
+INFO     [Agent]   [34m🎯 Next goal: Navigate to Google to search for the OhioMeansJobs job search page.[0m
+INFO     [Agent]   ▶️   [34mnavigate[0m: [35murl[0m: https://www.google.com, [35mnew_tab[0m: False
+INFO     [tools] 🔗 Navigated to https://www.google.com
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 11:
+INFO     [Agent]   [32m👍 Eval: Successfully navigated to Google to bypass the DuckDuckGo CAPTCHA. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Attempting to find a working OhioMeansJobs URL via Google search after direct navigation and DuckDuckGo failed.
+INFO     [Agent]   [34m🎯 Next goal: Search Google for the OhioMeansJobs job search page.[0m
+INFO     [Agent]   ▶️   [34minput[0m: [35mindex[0m: 2, [35mtext[0m: OhioMeansJobs job search, [35mclear[0m: True
+INFO     [BrowserSession] ⌨️ Typed "OhioMeansJobs job search" into element with index 2
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 12:
+INFO     [Agent]   [32m👍 Eval: Successfully typed 'OhioMeansJobs job search' into the Google search bar and suggestions appeared. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Attempting to find a working OhioMeansJobs job search URL via Google after direct navigation and DuckDuckGo failed. Currently selecting from Google search suggestions.
+INFO     [Agent]   [34m🎯 Next goal: Click the first search suggestion to execute the search.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 501
+INFO     [tools] 🖱️ Clicked div role=option "ohiomeansjobs job search" id=jZ2SBf aria-label=ohiomeansjobs job se
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 13:
+INFO     [Agent]   [31m⚠️ Eval: The search on Google was blocked by a 'unusual traffic' detection page (CAPTCHA). Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Direct navigation to ohiomeansjobs.ohio.gov failed (404). DuckDuckGo and Google searches are both blocked by bot detection. I need to find a way to the job search page without relying on search engines for a moment.
+INFO     [Agent]   [34m🎯 Next goal: Attempt to navigate directly to the OhioMeansJobs job search landing page to bypass the root 404 and search engine blocks.[0m
+INFO     [Agent]   ▶️   [34mnavigate[0m: [35murl[0m: https://ohiomeansjobs.ohio.gov/job-seekers/find-a-job, [35mnew_tab[0m: False
+INFO     [tools] 🔗 Navigated to https://ohiomeansjobs.ohio.gov/job-seekers/find-a-job
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 14:
+INFO     [Agent]   [31m⚠️ Eval: The navigation to the sub-page 'job-seekers/find-a-job' also resulted in a 404 error. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Direct navigation to multiple paths on ohiomeansjobs.ohio.gov has failed with 404. Search engines are currently blocked by bot detection. I need to find a functional entry point for the Ohio job board.
+INFO     [Agent]   [34m🎯 Next goal: Navigate to Bing to search for the correct OhioMeansJobs job search URL.[0m
+INFO     [Agent]   ▶️   [34mnavigate[0m: [35murl[0m: https://www.bing.com, [35mnew_tab[0m: False
+INFO     [tools] 🔗 Navigated to https://www.bing.com
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 15:
+INFO     [Agent]   [32m👍 Eval: Successfully navigated to Bing to attempt a search for the correct OhioMeansJobs URL. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Direct navigation to ohiomeansjobs.ohio.gov and its sub-pages resulted in 404. Google and DuckDuckGo searches were blocked by CAPTCHAs. Now trying Bing to find the correct job search URL.
+INFO     [Agent]   [34m🎯 Next goal: Search Bing for the OhioMeansJobs job search page to find a working URL.[0m
+INFO     [Agent]   ▶️   [34minput[0m: [35mindex[0m: 1, [35mtext[0m: OhioMeansJobs search for jobs, [35mclear[0m: True
+INFO     [BrowserSession] ⌨️ Typed "OhioMeansJobs search for jobs" into element with index 1
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 16:
+INFO     [Agent]   [32m👍 Eval: Successfully typed the search query into Bing's search bar. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Attempting to find a functional OhioMeansJobs URL via Bing after 404s on direct navigation and CAPTCHAs on Google/DuckDuckGo.
+INFO     [Agent]   [34m🎯 Next goal: Click the search button to execute the Bing search.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 3
+WARNING  [BrowserSession] Could not get element geometry from any method, falling back to JavaScript click
+INFO     [tools] 🖱️ Clicked input type=submit id=sb_form_go name=search
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 17:
+INFO     [Agent]   [32m👍 Eval: Successfully executed the Bing search and results are now visible. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Bing search for OhioMeansJobs was successful. I am now looking at search results to find a functional entry point to the job board after previous 404 errors on the root domain.
+INFO     [Agent]   [34m🎯 Next goal: Click on the first OhioMeansJobs search result to find a functional job search page.[0m
+INFO     [Agent]   ▶️   [34mfind_elements[0m: [35mselector[0m: a, [35mattributes[0m: ['href'], [35mmax_results[0m: 20, [35minclude_text[0m: True
+INFO     [tools] 🔍 Found 56 elements matching "a".
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 18:
+INFO     [Agent]   [32m👍 Eval: Successfully executed the Bing search and results are now visible. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Bing search for OhioMeansJobs was successful. I am now looking at search results to find a functional entry point to the job board after previous 404 errors on the root domain.
+INFO     [Agent]   [34m🎯 Next goal: Click on the 'For Job Seekers' link to access the job search interface.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 12178
+INFO     [tools] 🖱️ Clicked a "For 
+Job Seekers
+ | 
+OhioMeans...". Automatically switched to new tab (tab_id: B536).
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 19:
+INFO     [Agent]   [31m⚠️ Eval: The click on the Bing search result for 'For Job Seekers' led to another 404 page. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Attempted direct navigation, Google, DuckDuckGo, and Bing. All paths to ohiomeansjobs.ohio.gov have resulted in 404 errors or CAPTCHAs. I am at step 19 of 30.
+INFO     [Agent]   [34m🎯 Next goal: Search for the OhioMeansJobs 'Monster' job search portal which often hosts the actual search engine.[0m
+INFO     [Agent]   ▶️   [34msearch[0m: [35mquery[0m: site:ohiomeansjobs.com job search, [35mengine[0m: bing
+INFO     [tools] 🔍  Searched Bing for 'site:ohiomeansjobs.com job search'
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 20:
+INFO     [Agent]   [31m⚠️ Eval: The Bing search for 'site:ohiomeansjobs.com job search' returned third-party job boards instead of the official site. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Attempted 404 recovery for 5 steps. Bing search results for ohiomeansjobs.com are showing third-party sites. I need to find the actual working URL for OhioMeansJobs.
+INFO     [Agent]   [34m🎯 Next goal: Search for the official OhioMeansJobs website to find a working URL.[0m
+INFO     [Agent]   ▶️   [34msearch[0m: [35mquery[0m: official OhioMeansJobs website, [35mengine[0m: bing
+INFO     [tools] 🔍  Searched Bing for 'official OhioMeansJobs website'
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 21:
+INFO     [Agent]   [31m⚠️ Eval: The Bing search for 'official OhioMeansJobs website' failed to return the actual website, instead showing dictionary definitions. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Direct navigation to ohiomeansjobs.ohio.gov and sub-paths resulted in 404. Google and DuckDuckGo were blocked by CAPTCHAs. Bing search for 'official' site was too broad. Now trying a more specific search for the job portal.
+INFO     [Agent]   [34m🎯 Next goal: Search Bing for 'OhioMeansJobs job search portal' to find a functional entry point.[0m
+INFO     [Agent]   ▶️   [34minput[0m: [35mindex[0m: 1409, [35mtext[0m: OhioMeansJobs job search portal, [35mclear[0m: True
+ERROR    [BrowserSession] Failed to input text via CDP: RuntimeError: {'code': -32000, 'message': 'Node with given id does not belong to the document'}
+WARNING  [BrowserSession] Failed to type to element 1409: Failed to input text into element: <input class=b_searchbox , id=sb_form_q, name=q, aria-autocomplete=both, aria-label=Enter your search here - Search suggestions will show as you type, type=search, value=official OhioMeansJobs website, maxlength=1000, dir=, autocapitalize=off, autocorrect=off, autocomplete=off, spellcheck=false is_scrollable=None num_children=0 ></input>. Falling back to page typing.
+WARNING  [BrowserSession] Could not get element geometry from any method, falling back to JavaScript click
+WARNING  [BrowserSession] CDP JavaScript click also failed: {'code': -32000, 'message': 'Node with given id does not belong to the document'}
+INFO     [BrowserSession] ⌨️ Typed "OhioMeansJobs job search portal" to the page as fallback
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 22:
+INFO     [Agent]   [31m⚠️ Eval: The search query was appended to the previous one, leading to irrelevant results about the definition of 'official'. Verdict: Failure[0m
+INFO     [Agent]   🧠 Memory: Attempted multiple paths to OhioMeansJobs (direct, Google, DuckDuckGo, Bing) with 404s and CAPTCHAs. Currently on step 22 of 30. Need to find a working job search URL quickly.
+INFO     [Agent]   [34m🎯 Next goal: Clear the search bar and search for 'OhioMeansJobs job search' on Bing to find a functional link.[0m
+INFO     [Agent]   ▶️   [34minput[0m: [35mindex[0m: 2493, [35mtext[0m: OhioMeansJobs job search, [35mclear[0m: True
+INFO     [BrowserSession] 🔄 Concatenation detected: got "OhioMeansJobs job search login", expected "OhioMeansJobs job search" — auto-retrying
+INFO     [BrowserSession] ✅ Auto-retry fixed concatenation
+INFO     [BrowserSession] ⌨️ Typed "OhioMeansJobs job search" into element with index 2493
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 23:
+INFO     [Agent] Step budget warning: 23/30 (76%)
+INFO     [Agent]   [32m👍 Eval: Successfully typed the search query into Bing and suggestions appeared. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Attempted multiple paths to OhioMeansJobs (direct, Google, DuckDuckGo, Bing) with 404s and CAPTCHAs. Currently on step 23 of 30. Budget warning: 7 steps remaining.
+INFO     [Agent]   [34m🎯 Next goal: Click the 'ohiomeansjobs job search portal' suggestion to find a working entry point.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 5087
+INFO     [tools] 🖱️ Clicked li role=option "ohiomeansjobs job search 
+port..." id=sa_5011 aria-label=ohiomeansjobs job se
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 24:
+INFO     [Agent] Step budget warning: 24/30 (80%)
+INFO     [Agent]   [32m👍 Eval: The Bing search for the job portal was successful, but previous attempts to click links on the ohiomeansjobs.ohio.gov domain resulted in 404s. Verdict: Success (search), Failure (navigation).[0m
+INFO     [Agent]   🧠 Memory: Attempted direct navigation, Google, DuckDuckGo, and Bing. All ohiomeansjobs.ohio.gov links have 404ed. Currently at step 24/30. Trying a different subdomain as a last resort.
+INFO     [Agent]   [34m🎯 Next goal: Try navigating to the 'OhioMeansJobs' link on the applygovt.com subdomain to bypass the 404s on the main gov domain.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 5480
+INFO     [tools] 🖱️ Clicked a "OhioMeansJobs". Automatically switched to new tab (tab_id: C5BF).
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 25:
+INFO     [Agent] Step budget warning: 25/30 (83%)
+INFO     [Agent]   ❔ Eval: Navigated to a new subdomain, but the page is currently blank. Verdict: Uncertain.
+INFO     [Agent]   🧠 Memory: Attempted multiple entry points for OhioMeansJobs. Currently on a new subdomain (applygovt.com) which is blank. 5 steps remaining.
+INFO     [Agent]   [34m🎯 Next goal: Wait for the page to load to see if the job search interface appears.[0m
+INFO     [Agent]   ▶️   [34mwait[0m: [35mseconds[0m: 5
+INFO     [tools] 🕒 waited for 5 seconds
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 26:
+INFO     [Agent] Step budget warning: 26/30 (86%)
+INFO     [Agent]   [32m👍 Eval: The page successfully loaded a functional OhioMeansJobs landing page on the applygovt.com subdomain. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Reached functional landing page at my.ohiomeansjobs.applygovt.com. 4 steps remaining. Need to search for 'chef' in 'Moscow, Idaho' with specific filters.
+INFO     [Agent]   [34m🎯 Next goal: Click 'Get Started' under 'Search Jobs' to access the job search engine.[0m
+INFO     [Agent]   ▶️   [34mclick[0m: [35mindex[0m: 80
+INFO     [tools] 🖱️ Clicked a "Get Started"
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 27:
+INFO     [Agent] Step budget warning: 27/30 (90%)
+INFO     [Agent]   [32m👍 Eval: Successfully reached the job search interface on the applygovt.com subdomain. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Reached functional search page. 3 steps remaining. Need to search for Chef in Moscow, ID (5 miles) and apply filters for Part-time, Accommodation/Food Services, and Corporate.
+INFO     [Agent]   [34m🎯 Next goal: Input search criteria: Chef, Moscow, Idaho, 5 miles radius and click search.[0m
+INFO     [Agent]   ▶️   [34minput[0m: [35mindex[0m: 649, [35mtext[0m: chef, [35mclear[0m: True
+INFO     [BrowserSession] ⌨️ Typed "chef" into element with index 649
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 28:
+INFO     [Agent] Step budget warning: 28/30 (93%)
+INFO     [Agent]   [32m👍 Eval: Successfully typed 'chef' into the Job Title field. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Currently on step 29/30. Reached functional search page. Input 'chef'. Now inputting 'Moscow, Idaho' and setting radius to 5 miles.
+INFO     [Agent]   [34m🎯 Next goal: Input 'Moscow, Idaho' into the location field, select '5 miles' radius, and click search.[0m
+INFO     [Agent]   ▶️   [34minput[0m: [35mindex[0m: 651, [35mtext[0m: Moscow, Idaho, [35mclear[0m: True
+INFO     [BrowserSession] ⌨️ Typed "Moscow, Idaho" into element with index 651
+INFO     [Agent] 📋 Plan updated with 4 steps
+INFO     [Agent] 
+
+INFO     [Agent] 📍 Step 29:
+INFO     [Agent] Step budget warning: 29/30 (96%)
+INFO     [Agent]   [32m👍 Eval: Successfully entered 'Moscow, Idaho' into the location field. Verdict: Success[0m
+INFO     [Agent]   🧠 Memory: Reached the final step. Successfully bypassed 404s and CAPTCHAs to reach the job search portal. Entered 'chef' and 'Moscow, Idaho'. Unable to complete filtering and result extraction due to step limit.
+INFO     [Agent]   [34m🎯 Next goal: Call done to report partial results and current progress.[0m
+INFO     [Agent]   ▶️   [34mdone[0m: [35mtext[0m: I have reached the maximum allowed steps (30/30). I successfully navigated to the OhioMeansJobs job search portal at https://jobs.ohiomeansjobs.applyg..., [35msuccess[0m: False, [35mfiles_to_display[0m: []
+INFO     [Agent] 📋 Plan updated with 7 steps
+INFO     [Agent] 
+📄 [31m Final Result:[0m 
+I have reached the maximum allowed steps (30/30). I successfully navigated to the OhioMeansJobs job search portal at https://jobs.ohiomeansjobs.applygovt.com/Search.aspx after encountering multiple 404 errors on the primary domain and bot detection on search engines. 
+
+Progress summary:
+1. Reached functional search interface.
+2. Entered 'chef' in the Job Title field.
+3. Entered 'Moscow, Idaho' in the Location field.
+
+Remaining requirements that could not be completed within the step limit:
+- Setting the radius to 5 miles.
+- Applying the 'Part-time' job type filter.
+- Applying the 'Accommodation and Food Services' industry filter.
+- Applying the 'Corporate' employer type filter.
+- Extracting and displaying the resulting job listings.
+
+Because the search was not executed with all required filters, I cannot provide a list of matching jobs at this time.
+
+
+WARNING  [Agent] Agent was blocked by a captcha. Cloud browsers include stealth fingerprinting and proxy rotation to avoid this.
+         Try: Browser(use_cloud=True)  |  Get an API key: https://cloud.browser-use.com?utm_source=oss&utm_medium=captcha_nudge
+INFO     [Agent] 
+INFO     [Agent] Did the Agent not work as expected? Let us fix this!
+INFO     [Agent]    Open a short issue on GitHub: https://github.com/browser-use/browser-use/issues
+INFO     [BrowserSession] 📢 on_BrowserStopEvent - Calling reset() (force=True, keep_alive=False)
+INFO     [BrowserSession] [SessionManager] Cleared all owned data (targets, sessions, mappings)
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] 📢 on_BrowserStopEvent - Calling reset() (force=False, keep_alive=False)
+INFO     [BrowserSession] ✅ Browser session reset complete
+INFO     [BrowserSession] ✅ Browser session reset complete
+{
+  "task_id": "28e7574e7bd6d14f36d2988a5ef2bd23",
+  "human_cause": "Insufficient Budget",
+  "label_source": "data/annotations/all_40_failures.xlsx#Human Label",
+  "max_steps": 30,
+  "mode": "browser_rerun",
+  "policy": "First convert every explicit task requirement into a checklist. You have a maximum of 30 steps. Prioritize unmet constraints, reserve enough steps to verify the final result, and do not finish until every checklist item has visible evidence or is explicitly unavailable.",
+  "human_recovery_note": "",
+  "baseline_artifact": "results/browser_use/28e7574e7bd6d14f36d2988a5ef2bd23",
+  "started_at": "2026-10-25T20:39:24.616198+00:00",
+  "agent_status": "done",
+  "recovery_pass": false,
+  "recovered": false,
+  "stop_reason": "insufficient budget_recovery_exhausted",
+  "valid_for_effectiveness": true,
+  "som_overlay_enabled": true,
+  "som_overlay_directory": "results/recovery_current_20/28e7574e7bd6d14f36d2988a5ef2bd23/trajectory_som",
+  "finished_at": "2026-10-25T20:42:46.143453+00:00"
+}
