@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from io import BytesIO
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -107,6 +108,65 @@ def _embed_final_screenshot(ws, cell: str, group: str, task_id: str, max_w: int 
     picture.width, picture.height = int(width * scale), int(height * scale)
     ws.add_image(picture, cell)
     return int(height * scale * 0.78) + 8
+
+
+def _trajectory_thumb(path: Path, keepalive: list, target_w: int = 210):
+    """Downscale a screenshot to a thumbnail (keeps the workbook small)."""
+    with PILImage.open(path) as image:
+        image = image.convert("RGB")
+        scale = min(1.0, target_w / image.width)
+        thumb = image.resize((max(1, int(image.width * scale)), max(1, int(image.height * scale))))
+    buffer = BytesIO()
+    thumb.save(buffer, format="PNG")
+    buffer.seek(0)
+    keepalive.append(buffer)
+    picture = XLImage(buffer)
+    picture.width, picture.height = thumb.width, thumb.height
+    return picture, thumb.width, thumb.height
+
+
+def _build_trajectory_sheet(wb, records: list[dict]) -> None:
+    """One band per task: header + the baseline step screenshots left-to-right."""
+    ws = wb.create_sheet("Trajectories")
+    keepalive: list = []  # keep BytesIO streams alive until wb.save()
+    max_cols = 18
+    for idx in range(1, max_cols + 1):
+        ws.column_dimensions[get_column_letter(idx)].width = 30
+
+    row = 1
+    for i, record in enumerate(records, 1):
+        group = record.get("_group", "experiment_30")
+        task_id = record.get("task_id", "")
+        shots = sorted((RESULTS / group / task_id / "baseline" / "trajectory").glob("*.png"))
+        passed = bool(record.get("baseline_pass"))
+        outcome = "baseline PASS" if passed else f"baseline FAIL → {record.get('outcome', '')}"
+        header = (f"#{i}  [{record.get('difficulty', '')}]  {record.get('task', '')}"
+                  f"   ·   {outcome}   ·   {len(shots)} steps   ·   {task_id}")
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=max_cols)
+        hcell = ws.cell(row, 1, header)
+        hcell.font = Font(bold=True, size=10, color="FFFFFF")
+        hcell.fill = PASS_FILL if passed else HEAD_FILL
+        if passed:
+            hcell.font = Font(bold=True, size=10, color="1F2933")
+        hcell.alignment = Alignment(vertical="center", wrap_text=True)
+        ws.row_dimensions[row].height = 26
+
+        shot_row, caption_row = row + 1, row + 2
+        if not shots:
+            ws.cell(shot_row, 1, "No screenshots recorded").alignment = WRAP_TOP
+            row = shot_row + 2
+            continue
+        thumb_h = 100
+        for step, path in enumerate(shots[:max_cols], 1):
+            picture, _, thumb_h = _trajectory_thumb(path, keepalive)
+            ws.add_image(picture, f"{get_column_letter(step)}{shot_row}")
+            cap = ws.cell(caption_row, step, f"Step {step}")
+            cap.font = Font(size=8, color="6E746B")
+            cap.alignment = CENTER
+        ws.row_dimensions[shot_row].height = int(thumb_h * 0.75) + 4
+        ws.row_dimensions[caption_row].height = 12
+        row = caption_row + 2  # one blank spacer row between tasks
+    ws.freeze_panes = "A1"
 
 
 def main() -> None:
@@ -260,6 +320,9 @@ def main() -> None:
     for idx, width in enumerate([4, 20, 10, 10, 50, 11, 13, 12, 18, 18], 1):
         res.column_dimensions[get_column_letter(idx)].width = width
     res.freeze_panes = f"A{per_task_header + 1}"
+
+    # ---- Sheet 5: full step-by-step trajectories (one band per task) ----
+    _build_trajectory_sheet(wb, records)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     wb.save(out)
