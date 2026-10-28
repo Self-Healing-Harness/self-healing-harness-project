@@ -17,7 +17,11 @@
     background:#fff; color:var(--ink); font:13px/1.2 inherit; }
   .toolbar input[type=search] { flex:1; min-width:180px; }
   .toolbar label { font:11px monospace; color:var(--mute); display:flex; gap:6px; align-items:center; }
-  .toolbar .count { margin-left:auto; color:var(--mute); font:12px monospace; }
+  .toolbar .count { color:var(--mute); font:12px monospace; }
+  .toolbar #count { margin-left:auto; }
+  .toolbar #judged { color:var(--ink); font-weight:700; }
+  .progress { width:150px; height:9px; background:var(--line); border-radius:6px; overflow:hidden; }
+  .progress i { display:block; height:100%; width:0; background:var(--green); transition:width .25s ease; }
   .toolbar button { padding:8px 11px; border:1px solid var(--line); border-radius:8px; background:#fff;
     color:var(--ink); font:12px monospace; cursor:pointer; }
   .toolbar button:hover { background:#eef1ff; border-color:var(--blue); }
@@ -104,6 +108,7 @@
   <button id="export" type="button">⤓ Export to Excel (CSV)</button>
   <span class="count" id="count"></span>
   <span class="count" id="judged"></span>
+  <div class="progress" title="verdicts given"><i id="progBar"></i></div>
 </div>
 <div class="wrap">
   
@@ -1378,8 +1383,14 @@ let store = {};
 try { store = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { store = {}; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
 function updateJudged() {
-  const done = Object.values(store).filter(r => r && r.verdict).length;
-  document.getElementById('judged').textContent = `judged ${done} of ${META.length}`;
+  const vals = Object.values(store);
+  const succ = vals.filter(r => r && r.verdict === 'success').length;
+  const fail = vals.filter(r => r && r.verdict === 'fail').length;
+  const done = succ + fail, total = META.length;
+  document.getElementById('judged').textContent =
+    `judged ${done}/${total} · ${succ} success · ${fail} fail · ${total - done} to go`;
+  const bar = document.getElementById('progBar');
+  if (bar) bar.style.width = total ? (done / total * 100).toFixed(1) + '%' : '0%';
 }
 document.querySelectorAll('.review').forEach(panel => {
   const id = panel.dataset.id, rec = store[id] || {};
