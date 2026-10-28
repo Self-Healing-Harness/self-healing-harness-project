@@ -1,0 +1,275 @@
+{
+  "experiment": "llm_planner_pilot",
+  "mode": "hybrid",
+  "planner_model": "openai/gpt-4o-mini",
+  "seed": 0,
+  "per_cause": 5,
+  "started_at": "2026-10-28T04:10:09.301862+00:00",
+  "finished_at": "2026-10-28T04:19:57.415821+00:00",
+  "by_cause": {
+    "Environment": {
+      "n": 5,
+      "planner": 1,
+      "fixed": 4,
+      "declined": 1,
+      "blocked": 0
+    },
+    "Reasoning": {
+      "n": 5,
+      "planner": 1,
+      "fixed": 1,
+      "declined": 1,
+      "blocked": 0
+    },
+    "Grounding": {
+      "n": 5,
+      "planner": 1,
+      "fixed": 1,
+      "declined": 0,
+      "blocked": 0
+    },
+    "Insufficient Budget": {
+      "n": 5,
+      "planner": 3,
+      "fixed": 1,
+      "declined": 0,
+      "blocked": 0
+    }
+  },
+  "totals": {
+    "n": 20,
+    "planner": 6,
+    "fixed": 7,
+    "declined": 2,
+    "blocked": 0
+  },
+  "chosen_method_counts": {
+    "extend_budget": 10,
+    "checklist": 8,
+    "reload": 2
+  },
+  "chosen_cause_matches_human": 6,
+  "errors": [],
+  "tasks": [
+    {
+      "task_id": "a48e2f1ee8d87eaeea56fe5e730427e6",
+      "cause": "Environment",
+      "difficulty": "medium",
+      "planner_recovered": false,
+      "fixed_recovered": true,
+      "chosen_method": "extend_budget",
+      "chosen_cause": "Insufficient Budget",
+      "diagnosis": "The agent successfully navigated to the puzzles section and identified the correct puzzle but failed to execute the move due to technical limitations in interacting with the chess board component.",
+      "outcome": "recovery_failed"
+    },
+    {
+      "task_id": "9f1cba613830ca1c6a58f9498c06e679",
+      "cause": "Environment",
+      "difficulty": "easy",
+      "planner_recovered": false,
+      "fixed_recovered": true,
+      "chosen_method": "checklist",
+      "chosen_cause": "Reasoning",
+      "diagnosis": "The agent did not apply a filter for 'premier' agents and failed to demonstrate that the selected agent met the specific criteria.",
+      "outcome": "recovery_failed"
+    },
+    {
+      "task_id": "b64f938af842f6a1b4489d0e49a785a7",
+      "cause": "Environment",
+      "difficulty": "hard",
+      "planner_recovered": false,
+      "fixed_recovered": false,
+      "chosen_method": "reload",
+      "chosen_cause": "Environment",
+      "diagnosis": "The agent was blocked by persistent CAPTCHA on Target.com, preventing access to the product search.",
+      "outcome": "planner_declined"
+    },
+    {
+      "task_id": "c94551d2b18f9ad0ab31b0bd98ca42e3",
+      "cause": "Environment",
+      "difficulty": "medium",
+      "planner_recovered": false,
+      "fixed_recovered": true,
+      "chosen_method": "extend_budget",
+      "chosen_cause": "Insufficient Budget",
+      "diagnosis": "The agent failed to set the distance to 10 miles and did not fully apply the age filters or sorting as required.",
+      "outcome": "recovery_failed"
+    },
+    {
+      "task_id": "9829f3087ab1f9c8eba6b6dd2b831d25",
+      "cause": "Environment",
+      "difficulty": "easy",
+      "planner_recovered": true,
+      "fixed_recovered": true,
+      "chosen_method": "checklist",
+      "chosen_cause": "Reasoning",
+      "diagnosis": "The agent selected a video that was not confirmed as the latest from NBA TV, failing to filter by date.",
+      "outcome": "recovered"
+    },
+    {
+      "task_id": "fc53ddd3421411a41c1020a3fdc84ec4",
+      "cause": "Reasoning",
+      "difficulty": "hard",
+      "planner_recovered": false,
+      "fixed_recovered": false,
+      "chosen_method": "extend_budget",
+      "chosen_cause": "Insufficient Budget",
+      "diagnosis": "The agent failed to complete the task due to exceeding the in-flight request budget while trying to interact with the search results.",
+      "outcome": "recovery_failed"
+    },
+    {
+      "task_id": "b6d10e9bd19b4009a02dea0e98f4e1ae",
+      "cause": "Reasoning",
+      "difficulty": "easy",
+      "planner_recovered": true,
+      "fixed_recovered": true,
+      "chosen_method": "checklist",
+      "chosen_cause": "Reasoning",
+      "diagnosis": "The agent successfully navigated to the MLS standings page but hallucinated a full table of standings that was not present in the provided screenshots.",
+      "outcome": "recovered"
+    },
+    {
+      "task_id": "b69eb4de621e9e265676daac44938f3f",
+      "cause": "Reasoning",
+      "difficulty": "medium",
+      "planner_recovered": false,
+      "fixed_recovered": false,
+      "chosen_method": "checklist",
+      "chosen_cause": "Reasoning",
+      "diagnosis": "The agent failed to apply the correct filters for breed, age, and location due to technical difficulties with the website's search interface.",
+      "outcome": "recovery_failed"
+    },
+    {
+      "task_id": "cad62d2be0c53f08a416457486b3db23",
+      "cause": "Reasoning",
+      "difficulty": "easy",
+      "planner_recovered": false,
+      "fixed_recovered": false,
+      "chosen_method": "extend_budget",
+      "chosen_cause": "Insufficient Budget",
+      "diagnosis": "The agent was unable to input the zip code '21122' into the location field due to the site's search form structure not exposing a standard interactive input index.",
+      "outcome": "recovery_failed"
+    },
+    {
+      "task_id": "824eb7bb0ef1ce40bfd49c12182d9428",
+      "cause": "Reasoning",
+      "difficulty": "hard",
+      "planner_recovered": false,
+      "fixed_recovered": false,
+      "chosen_method": "reload",
+      "chosen_cause": "Environment",
+      "diagnosis": "The agent encountered persistent 'Access Denied' (403) errors when attempting to access Kohl's website directly and through multiple search engines, preventing it from retrieving the required product information.",
+      "outcome": "planner_declined"
+    },
+    {
+      "task_id": "afcebfed28bea091d58f49ea6cb8194b",
+      "cause": "Grounding",
+      "difficulty": "hard",
+      "planner_recovered": false,
+      "fixed_recovered": false,
+      "chosen_method": "checklist",
+      "chosen_cause": "Reasoning",
+      "diagnosis": "The agent failed to apply the 'most reviewed' sort filter after retrieving the product list, leading to an incorrect identification of the most reviewed item.",
+      "outcome": "recovery_failed"
+    },
+    {
+      "task_id": "aafd1fddea1558466ac6133934d35156",
+      "cause": "Grounding",
+      "difficulty": "medium",
+      "planner_recovered": false,
+      "fixed_recovered": false,
+      "chosen_method": "extend_budget",
+      "chosen_cause": "Insufficient Budget",
+      "diagnosis": "The agent failed to apply the 'Single-Family House' filter, resulting in a general search for rentals instead of the specified property type.",
+      "outcome": "recovery_failed"
+    },
+    {
+      "task_id": "b1ce968a361e1088ce8d2ade6c2c9af0",
+      "cause": "Grounding",
+      "difficulty": "medium",
+      "planner_recovered": false,
+      "fixed_recovered": false,
+      "chosen_method": "extend_budget",
+      "chosen_cause": "Insufficient Budget",
+      "diagnosis": "The agent reached the maximum step limit without successfully sorting by 'Newest Additions' and extracting the requested results.",
+      "outcome": "recovery_failed"
+    },
+    {
+      "task_id": "2d5a7f95f951a26838289dfd629ae850",
+      "cause": "Grounding",
+      "difficulty": "medium",
+      "planner_recovered": false,
+      "fixed_recovered": false,
+      "chosen_method": "extend_budget",
+      "chosen_cause": "Insufficient Budget",
+      "diagnosis": "The agent failed to apply the 'private pool' filter due to repeated unsuccessful attempts to interact with the filter menu.",
+      "outcome": "recovery_failed"
+    },
+    {
+      "task_id": "949dc965a6c23a95663b3bc2ca2c3a8a",
+      "cause": "Grounding",
+      "difficulty": "hard",
+      "planner_recovered": true,
+      "fixed_recovered": true,
+      "chosen_method": "checklist",
+      "chosen_cause": "Reasoning",
+      "diagnosis": "The agent failed to filter the flight results by airline and arrival time, leading to incorrect conclusions.",
+      "outcome": "recovered"
+    },
+    {
+      "task_id": "1223b07536a87e0170ff87cbbebd1d3c",
+      "cause": "Insufficient Budget",
+      "difficulty": "hard",
+      "planner_recovered": false,
+      "fixed_recovered": false,
+      "chosen_method": "extend_budget",
+      "chosen_cause": "Insufficient Budget",
+      "diagnosis": "The agent reached the maximum step limit while on Question 5 of the quiz, failing to complete all 10 questions.",
+      "outcome": "recovery_failed"
+    },
+    {
+      "task_id": "4f903626f632586fe4728d6664947bab",
+      "cause": "Insufficient Budget",
+      "difficulty": "easy",
+      "planner_recovered": true,
+      "fixed_recovered": false,
+      "chosen_method": "extend_budget",
+      "chosen_cause": "Insufficient Budget",
+      "diagnosis": "The agent reached the maximum step limit without applying the 2022 date filters, resulting in incomplete task execution.",
+      "outcome": "recovered"
+    },
+    {
+      "task_id": "fe33894188d20d7469f37a9fd855e7ff",
+      "cause": "Insufficient Budget",
+      "difficulty": "hard",
+      "planner_recovered": true,
+      "fixed_recovered": false,
+      "chosen_method": "extend_budget",
+      "chosen_cause": "Insufficient Budget",
+      "diagnosis": "The agent successfully applied four out of five filters but failed to apply the final filter for 'Intended Audience :: Developers' due to budget constraints.",
+      "outcome": "recovered"
+    },
+    {
+      "task_id": "c801d1c951f59297f526bab84fa86c6e",
+      "cause": "Insufficient Budget",
+      "difficulty": "hard",
+      "planner_recovered": false,
+      "fixed_recovered": false,
+      "chosen_method": "checklist",
+      "chosen_cause": "Reasoning",
+      "diagnosis": "The agent successfully identified the game but failed to apply the correct filters for reviews due to UI limitations.",
+      "outcome": "recovery_failed"
+    },
+    {
+      "task_id": "05483c50cc9b04c8ac44c574758fb2bd",
+      "cause": "Insufficient Budget",
+      "difficulty": "medium",
+      "planner_recovered": true,
+      "fixed_recovered": true,
+      "chosen_method": "checklist",
+      "chosen_cause": "Reasoning",
+      "diagnosis": "The agent failed to apply the required filters for BBB Accreditation and sorting by rating, resulting in irrelevant search results.",
+      "outcome": "recovered"
+    }
+  ]
+}
