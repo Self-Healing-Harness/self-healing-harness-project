@@ -20,8 +20,40 @@ from src.harness.config import (
     FAILURE_CLASSIFIER_MODEL, MODEL_TEMPERATURE, OPENAI_API_KEY, OPENAI_BASE_URL,
 )
 from src.harness.failure_classifier import _failure_evidence, _last_screenshot, _extract_json
+from src.healing.cause_recovery import recovery_instructions, recovery_max_steps
 
 MIN_STEPS, MAX_STEPS = 15, 30
+
+# Hybrid planner: the LLM picks one of the known-good fixed methods (each mapped to
+# a cause) or writes a custom instruction only when none fit.
+METHOD_TO_CAUSE = {
+    "reload": "Environment",
+    "checklist": "Reasoning",
+    "retarget": "Grounding",
+    "extend_budget": "Insufficient Budget",
+    "human": "Task/Judge",
+}
+HYBRID_SYSTEM_PROMPT = (
+    "You are a recovery planner for a web-browsing agent that just FAILED a task. From the evidence "
+    "(task, step-by-step trajectory with actions/execution results, WebJudge reasoning, final "
+    "screenshot), choose how to recover on ONE more attempt. Prefer one of these proven methods and "
+    "only write a custom plan if none fit:\n"
+    "- reload: the page hit a transient load problem OR a site block (CAPTCHA, 403/Access Denied, "
+    "Cloudflare, login wall, outage). Reloads once and STOPS without bypassing a persistent block. "
+    "Pick this for any environment/access block — never try to evade it.\n"
+    "- checklist: controls were usable but the agent misread the task, omitted a required "
+    "filter/constraint, looped, or hallucinated. Turns each requirement into an evidence-gated checklist.\n"
+    "- retarget: the plan was fine but the agent clicked/typed the WRONG element or reused a stale "
+    "index. Verifies page-state after each action and retargets by role/name/label/visible text.\n"
+    "- extend_budget: the agent was on-track and making correct progress but ran out of steps. Reruns "
+    "with a larger (30-step) budget.\n"
+    "- human: the task is ambiguous/impossible/mis-specified or the judge is likely wrong. No retry.\n"
+    "- custom: none of the above fits; you supply a specific instruction and budget.\n\n"
+    "Return ONLY JSON: diagnosis (one sentence), method (reload|checklist|retarget|extend_budget|"
+    "human|custom), custom_instruction (string, only if method=custom), custom_max_steps (integer "
+    f"{MIN_STEPS}-{MAX_STEPS}, only if method=custom), should_retry (boolean; false for method=human "
+    "or a hopeless block)."
+)
 
 SYSTEM_PROMPT = (
     "You are a recovery planner for a web-browsing agent. The agent just FAILED a task. "
@@ -41,8 +73,16 @@ SYSTEM_PROMPT = (
 )
 
 
-def plan_recovery(task_dir: Path, *, model: str = FAILURE_CLASSIFIER_MODEL) -> dict[str, Any]:
-    """Return an LLM-authored recovery plan for a failed run."""
+def _clamp_steps(value: Any) -> int:
+    try:
+        steps = int(value or MIN_STEPS)
+    except (TypeError, ValueError):
+        steps = MIN_STEPS
+    return max(MIN_STEPS, min(MAX_STEPS, steps))
+
+
+def _ask_planner(task_dir: Path, system_prompt: str, model: str) -> tuple[dict[str, Any], str]:
+    """Send the failure evidence + final screenshot to the model; return (parsed, raw)."""
     result, _evaluation, evidence = _failure_evidence(task_dir)
     content: list[dict[str, Any]] = [{
         "type": "text",
@@ -55,7 +95,6 @@ def plan_recovery(task_dir: Path, *, model: str = FAILURE_CLASSIFIER_MODEL) -> d
             "type": "image_url",
             "image_url": {"url": f"data:image/png;base64,{encoded}", "detail": "low"},
         })
-
     client_options: dict[str, Any] = {"api_key": OPENAI_API_KEY}
     if OPENAI_BASE_URL:
         client_options["base_url"] = OPENAI_BASE_URL
@@ -65,28 +104,61 @@ def plan_recovery(task_dir: Path, *, model: str = FAILURE_CLASSIFIER_MODEL) -> d
         temperature=MODEL_TEMPERATURE,
         max_tokens=700,
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": content},
         ],
     )
     raw_text = response.choices[0].message.content or ""
-    parsed = _extract_json(raw_text) or {}
+    return _extract_json(raw_text) or {}, raw_text
 
+
+def plan_recovery(task_dir: Path, *, model: str = FAILURE_CLASSIFIER_MODEL) -> dict[str, Any]:
+    """Free-form plan: the LLM writes a custom recovery instruction + budget."""
+    parsed, raw_text = _ask_planner(task_dir, SYSTEM_PROMPT, model)
     instruction = str(parsed.get("recovery_instruction") or "").strip()
-    try:
-        max_steps = int(parsed.get("max_steps") or MIN_STEPS)
-    except (TypeError, ValueError):
-        max_steps = MIN_STEPS
-    max_steps = max(MIN_STEPS, min(MAX_STEPS, max_steps))
+    should_retry = parsed.get("should_retry")
+    should_retry = True if should_retry is None else bool(should_retry)
+    return {
+        "planner": "LLM recovery planner (free-form)",
+        "planner_model": model,
+        "mode": "free",
+        "diagnosis": str(parsed.get("diagnosis") or "").strip(),
+        "recovery_instruction": instruction,
+        "max_steps": _clamp_steps(parsed.get("max_steps")),
+        "should_retry": should_retry and bool(instruction),
+        "raw_response": raw_text,
+    }
+
+
+def plan_recovery_hybrid(task_dir: Path, *, model: str = FAILURE_CLASSIFIER_MODEL) -> dict[str, Any]:
+    """Hybrid plan: the LLM picks a known-good fixed method (or writes a custom one)."""
+    parsed, raw_text = _ask_planner(task_dir, HYBRID_SYSTEM_PROMPT, model)
+    method = str(parsed.get("method") or "").strip().lower()
     should_retry = parsed.get("should_retry")
     should_retry = True if should_retry is None else bool(should_retry)
 
+    chosen_cause = METHOD_TO_CAUSE.get(method)
+    if method == "human" or chosen_cause == "Task/Judge":
+        instruction, max_steps, should_retry = "", MIN_STEPS, False
+    elif method == "custom" or chosen_cause is None:
+        method = "custom"
+        instruction = str(parsed.get("custom_instruction") or "").strip()
+        max_steps = _clamp_steps(parsed.get("custom_max_steps"))
+        should_retry = should_retry and bool(instruction)
+    else:
+        # A proven method: use its fixed instruction and budget (never the model's wording).
+        instruction = recovery_instructions(chosen_cause)
+        max_steps = recovery_max_steps(chosen_cause) or MIN_STEPS
+
     return {
-        "planner": "LLM recovery planner",
+        "planner": "LLM recovery planner (hybrid)",
         "planner_model": model,
+        "mode": "hybrid",
         "diagnosis": str(parsed.get("diagnosis") or "").strip(),
+        "chosen_method": method,
+        "chosen_cause": chosen_cause,
         "recovery_instruction": instruction,
         "max_steps": max_steps,
-        "should_retry": should_retry and bool(instruction),
+        "should_retry": should_retry,
         "raw_response": raw_text,
     }
