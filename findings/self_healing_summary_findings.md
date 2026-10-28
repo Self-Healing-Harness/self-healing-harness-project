@@ -35,11 +35,21 @@ condition (recovery given a *correct* cause).
 (Task/Judge failures — ambiguous/impossible tasks or judge errors — are handed to a human, not
 auto-recovered.)
 
+**Key finding — Reasoning failures overlap with budget exhaustion.** A number of failures first
+labeled **Reasoning** turned out not to be bad planning at all: the agent's plan was sound and it
+was making correct progress, but it simply **ran out of its 15-step budget** before completing and
+verifying the task. These were recoverable not by a reasoning checklist but by **giving the agent
+more steps**. This is why we split the original over-broad "Reasoning" bucket into two causes —
+**Reasoning** (genuinely wrong plan despite usable controls and spare steps) and **Insufficient
+Budget** (on-track but cut off by the step ceiling) — and gave Insufficient Budget its own recovery
+method: rerun with the budget raised from 15 to 30 steps.
+
 **Why this motivates the method.** Even with a *single* bounded retry, ~1 in 3 baseline failures
 is recoverable when the cause is known — enough signal to justify building the full pipeline. The
 study also fixed two design decisions: (a) the **five-class taxonomy** (Environment, Reasoning,
-Grounding, Insufficient Budget, Task/Judge), and (b) the **cause → method mapping** below, which
-became the recovery policy for the deployable system.
+Grounding, Insufficient Budget, Task/Judge) — including the Reasoning / Insufficient Budget split
+above — and (b) the **cause → method mapping** below, which became the recovery policy for the
+deployable system.
 
 **The recovery policy (deterministic, one per cause):**
 

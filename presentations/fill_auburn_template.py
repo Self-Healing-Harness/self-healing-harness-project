@@ -1,7 +1,8 @@
 from pptx import Presentation
 from pptx.oxml.ns import qn
 from pptx.chart.data import CategoryChartData
-from pptx.util import Inches
+from pptx.util import Inches, Pt
+from pptx.dml.color import RGBColor
 
 prs = Presentation("auburn.pptx")
 slides = list(prs.slides)
@@ -59,6 +60,15 @@ chart = next(sh.chart for sh in slides[3].shapes if sh.has_chart)
 cd = CategoryChartData(); cd.categories = ["Environment","Grounding","Reasoning","Insufficient Budget"]
 cd.add_series("Recovered (%)", (50,38,33,20)); chart.replace_data(cd)
 if chart.has_title: chart.chart_title.text_frame.text = "Recovery rate by failure cause"
+# Study 1 finding: shrink chart, add a note band on the Reasoning/budget overlap.
+next(sh for sh in slides[3].shapes if sh.has_chart).height = Inches(4.25)
+_note = slides[3].shapes.add_textbox(Inches(0.92), Inches(6.35), Inches(11.5), Inches(0.95))
+_note.text_frame.word_wrap = True
+_r = _note.text_frame.paragraphs[0].add_run()
+_r.text = ("Finding: several “Reasoning” failures were actually budget-limited — the "
+           "agent's plan was fine but it ran out of its 15-step budget — which is why we split "
+           "out Insufficient Budget as its own cause, recovered by raising the budget to 30 steps.")
+_r.font.size = Pt(13); _r.font.italic = True; _r.font.color.rgb = RGBColor(0x0C,0x23,0x40)
 
 # 4 POLICY table (trim 12x8 -> 6x3, widen columns)
 n = by_name(slides[4])
