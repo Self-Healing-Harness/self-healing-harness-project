@@ -1488,14 +1488,16 @@ def _recovery_91() -> dict:
 
 
 def _pipeline_report(ours_records: list, naive_records: list, classification: dict,
-                     name: str, classifier: dict | None = None) -> dict:
-    """Build the three-condition (baseline / naive / ours) dashboard payload.
+                     name: str, classifier: dict | None = None,
+                     oracle_records: list | None = None) -> dict:
+    """Build the baseline / naive / ours (+ optional gold-label oracle) payload.
 
     Counts are computed from the per-task records so this works for a single
     group or for records merged across groups (e.g. the combined 50-task set).
     """
     n = len(ours_records)
     naive_by_id = {r.get("task_id"): r for r in naive_records}
+    oracle_by_id = {r.get("task_id"): r for r in (oracle_records or [])}
 
     def rate(passed: int) -> float:
         return round(passed / n, 3) if n else 0.0
@@ -1518,6 +1520,14 @@ def _pipeline_report(ours_records: list, naive_records: list, classification: di
          "passed": our_pass, "rate": rate(our_pass),
          "recovered": our_recovered, "attempts": our_attempts},
     ]
+    if oracle_records:
+        # Oracle = same recovery, but the cause comes from gold human labels.
+        oracle_pass = sum(1 for r in oracle_records if r.get("final_pass"))
+        conditions.append({
+            "key": "oracle", "label": "Our Method + Gold labels (oracle)",
+            "passed": oracle_pass, "rate": rate(oracle_pass),
+            "recovered": sum(1 for r in oracle_records if r.get("recovered") is True),
+            "attempts": sum(1 for r in oracle_records if r.get("recovery_applied"))})
 
     ours_rec = {r["task_id"] for r in ours_records if r.get("recovered") is True}
     naive_rec = {tid for tid, r in naive_by_id.items() if r.get("recovered") is True}
@@ -1541,7 +1551,9 @@ def _pipeline_report(ours_records: list, naive_records: list, classification: di
             "baselinePass": r.get("baseline_pass"),
             "naivePass": naive_by_id.get(tid, {}).get("final_pass"),
             "ourPass": r.get("final_pass"),
+            "oraclePass": oracle_by_id.get(tid, {}).get("final_pass") if oracle_records else None,
             "predictedCause": r.get("predicted_cause"),
+            "goldCause": oracle_by_id.get(tid, {}).get("human_cause") if oracle_records else None,
             "outcome": r.get("outcome"),
         })
 
@@ -1568,7 +1580,27 @@ def _pipeline_report(ours_records: list, naive_records: list, classification: di
             "accuracy": classification.get("accuracy"),
             "perClassRecall": classification.get("per_class_recall", {}),
         },
+        "oracle": _oracle_vs_ours(ours_records, oracle_records) if oracle_records else None,
         "tasks": tasks,
+    }
+
+
+def _oracle_vs_ours(ours_records: list, oracle_records: list) -> dict:
+    """Compare gold-label recovery to the classifier-routed recovery."""
+    oracle_by_id = {r.get("task_id"): r for r in oracle_records}
+    ours_rec = {r["task_id"] for r in ours_records if r.get("recovered") is True}
+    oracle_rec = {tid for tid, r in oracle_by_id.items() if r.get("recovered") is True}
+    n = len(ours_records)
+    our_pass = sum(1 for r in ours_records if r.get("final_pass"))
+    oracle_pass = sum(1 for r in oracle_records if r.get("final_pass"))
+    return {
+        "oraclePass": oracle_pass,
+        "ourPass": our_pass,
+        "costTasks": oracle_pass - our_pass,
+        "costPoints": round((oracle_pass - our_pass) / n, 3) if n else 0.0,
+        "recoveredBoth": len(ours_rec & oracle_rec),
+        "onlyOracle": len(oracle_rec - ours_rec),
+        "onlyOurs": len(ours_rec - oracle_rec),
     }
 
 
@@ -1593,11 +1625,14 @@ def _pipeline_experiment_50() -> dict:
             + _read_json(exp50 / "experiment_summary.json", {}).get("records", []))
     naive = (_read_json(exp30 / "experiment_summary_naive.json", {}).get("records", [])
              + _read_json(exp50 / "experiment_summary_naive.json", {}).get("records", []))
+    oracle = (_read_json(exp30 / "experiment_summary_oracle.json", {}).get("records", [])
+              + _read_json(exp50 / "experiment_summary_oracle.json", {}).get("records", []))
     report = _pipeline_report(
         ours, naive, classification,
         name=f"Baseline vs. Our Method — held-out OMW (50 tasks: 30 + {len(ours) - 30 if len(ours) >= 30 else len(ours)})",
         classifier=_read_json(exp50 / "experiment_summary.json", {}).get("classifier")
-        or _read_json(exp30 / "experiment_summary.json", {}).get("classifier", {}))
+        or _read_json(exp30 / "experiment_summary.json", {}).get("classifier", {}),
+        oracle_records=oracle or None)
     report["parts"] = {"first30": 30, "extra20": max(0, len(ours) - 30)}
     return report
 
