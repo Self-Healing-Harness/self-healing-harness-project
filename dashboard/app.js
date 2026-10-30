@@ -1087,7 +1087,7 @@ let oracleLabelingData = null;
 function renderPipelineExperiment(data, prefix = 'pipeline-exp') {
   const host = $(`#${prefix}-conditions`);
   if (!data || !host) return;
-  const tones = {baseline: '', naive: 'reasoning', ours: 'recovered'};
+  const tones = {baseline: '', naive: 'reasoning', ours: 'recovered', oracle: 'environment'};
   host.innerHTML = (data.conditions || []).map(c => {
     const pct = Math.round((c.rate || 0) * 100);
     const rec = (c.recovered != null && c.attempts != null) ? `${c.recovered}/${c.attempts} reruns recovered` : 'single attempt';
@@ -1114,7 +1114,13 @@ function renderPipelineExperiment(data, prefix = 'pipeline-exp') {
         <div><span>Classifier accuracy</span><strong>${acc.accuracy != null ? Math.round(acc.accuracy * 100) + '%' : '—'}</strong></div>
         <p>${acc.correct ?? '—'}/${acc.nScored ?? '—'} vs human labels · ${escapeHtml((data.classifier || {}).model || acc.model || '')}</p>
         <div class="recovery-method-stop"><b>NOTE</b>Diagnostic metric; mis-routed methods are still guided reruns</div>
-      </article>`;
+      </article>
+      ${data.oracle ? `
+      <article class="recovery-cause-card environment">
+        <div><span>Classifier cost (gold vs. ours)</span><strong>${pts(data.oracle.costPoints)}</strong></div>
+        <p>Gold-label recovery ${data.oracle.oraclePass}/${data.nTasks} vs. our ${data.oracle.ourPass}/${data.nTasks} · gold uses human cause labels</p>
+        <div class="recovery-method-stop"><b>RECOVERED</b>both ${data.oracle.recoveredBoth} · only gold ${data.oracle.onlyOracle} · only ours ${data.oracle.onlyOurs}</div>
+      </article>` : ''}`;
   }
 
   const tasksHost = $(`#${prefix}-tasks`);
@@ -1122,9 +1128,9 @@ function renderPipelineExperiment(data, prefix = 'pipeline-exp') {
     const badge = (pass, label) => `<span class="outcome ${pass ? 'pass' : 'fail'}">${label}${pass ? '✓' : '✗'}</span>`;
     tasksHost.innerHTML = (data.tasks || []).map(t => `
       <article class="recovery-task ${t.ourPass ? 'recovered' : 'excluded'}">
-        <div class="recovery-task-status">${badge(t.baselinePass, 'B ')}${badge(t.naivePass, 'N ')}${badge(t.ourPass, 'O ')}</div>
+        <div class="recovery-task-status">${badge(t.baselinePass, 'B ')}${badge(t.naivePass, 'N ')}${badge(t.ourPass, 'O ')}${t.oraclePass != null ? badge(t.oraclePass, 'G ') : ''}</div>
         <div class="recovery-task-main"><strong>${escapeHtml(t.task)}</strong><small>${escapeHtml(t.taskId)} · ${escapeHtml(t.difficulty || '')}</small></div>
-        <div class="recovery-task-result"><span>${escapeHtml(t.predictedCause || (t.baselinePass ? 'baseline pass' : '—'))}</span><small>${escapeHtml(t.outcome || '')}</small></div>
+        <div class="recovery-task-result"><span>${escapeHtml(t.predictedCause || (t.baselinePass ? 'baseline pass' : '—'))}${t.goldCause && t.goldCause !== t.predictedCause ? ` → gold: ${escapeHtml(t.goldCause)}` : ''}</span><small>${escapeHtml(t.outcome || '')}</small></div>
       </article>`).join('') || '<div class="analytics-empty">No pipeline-experiment results yet.</div>';
   }
 }
